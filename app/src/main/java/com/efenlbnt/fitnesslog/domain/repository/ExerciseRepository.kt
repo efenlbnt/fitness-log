@@ -1,6 +1,7 @@
 package com.efenlbnt.fitnesslog.domain.repository
 
 import com.efenlbnt.fitnesslog.domain.model.Exercise
+import com.efenlbnt.fitnesslog.domain.model.ExerciseRemoval
 import kotlinx.coroutines.flow.Flow
 
 interface ExerciseRepository {
@@ -19,7 +20,7 @@ interface ExerciseRepository {
 
     /**
      * Removes the exercise with [id] from the library: archives it if it is used in any workout or routine
-     * (history and charts are kept), otherwise deletes it permanently.
+     * (history and charts are kept), otherwise deletes it permanently. Returns which of the two happened.
      */
-    suspend fun deleteOrArchive(id: Long)
+    suspend fun deleteOrArchive(id: Long): ExerciseRemoval
 }

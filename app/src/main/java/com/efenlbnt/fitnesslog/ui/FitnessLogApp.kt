@@ -21,7 +21,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryRoute
 import com.efenlbnt.fitnesslog.ui.history.HistoryScreen
+import com.efenlbnt.fitnesslog.ui.navigation.ExercisesRoute
 import com.efenlbnt.fitnesslog.ui.navigation.HistoryRoute
 import com.efenlbnt.fitnesslog.ui.navigation.ProgressRoute
 import com.efenlbnt.fitnesslog.ui.navigation.SettingsRoute
@@ -58,6 +60,7 @@ fun FitnessLogApp(
                 .consumeWindowInsets(innerPadding),
         ) {
             composable<WorkoutRoute> { WorkoutScreen() }
+            composable<ExercisesRoute> { ExerciseLibraryRoute() }
             composable<HistoryRoute> { HistoryScreen() }
             composable<ProgressRoute> { ProgressScreen() }
             composable<SettingsRoute> { SettingsScreen() }

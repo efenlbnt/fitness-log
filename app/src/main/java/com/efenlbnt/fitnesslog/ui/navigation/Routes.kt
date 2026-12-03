@@ -6,6 +6,9 @@ import kotlinx.serialization.Serializable
 data object WorkoutRoute
 
 @Serializable
+data object ExercisesRoute
+
+@Serializable
 data object HistoryRoute
 
 @Serializable

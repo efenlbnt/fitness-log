@@ -6,6 +6,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import com.efenlbnt.fitnesslog.data.local.entity.ExerciseEntity
+import com.efenlbnt.fitnesslog.domain.model.ExerciseRemoval
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -38,7 +39,11 @@ abstract class ExerciseDao {
 
     /** Archives the exercise if a workout or routine references it, otherwise deletes it. */
     @Transaction
-    open suspend fun deleteOrArchive(id: Long) {
-        if (isReferenced(id)) archive(id) else deleteById(id)
+    open suspend fun deleteOrArchive(id: Long): ExerciseRemoval = if (isReferenced(id)) {
+        archive(id)
+        ExerciseRemoval.ARCHIVED
+    } else {
+        deleteById(id)
+        ExerciseRemoval.DELETED
     }
 }

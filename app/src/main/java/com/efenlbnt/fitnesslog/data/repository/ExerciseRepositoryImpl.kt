@@ -4,6 +4,7 @@ import com.efenlbnt.fitnesslog.data.local.dao.ExerciseDao
 import com.efenlbnt.fitnesslog.data.mapper.toDomain
 import com.efenlbnt.fitnesslog.data.mapper.toEntity
 import com.efenlbnt.fitnesslog.domain.model.Exercise
+import com.efenlbnt.fitnesslog.domain.model.ExerciseRemoval
 import com.efenlbnt.fitnesslog.domain.repository.ExerciseRepository
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -20,5 +21,5 @@ class ExerciseRepositoryImpl @Inject constructor(
 
     override suspend fun updateExercise(exercise: Exercise) = exerciseDao.update(exercise.toEntity())
 
-    override suspend fun deleteOrArchive(id: Long) = exerciseDao.deleteOrArchive(id)
+    override suspend fun deleteOrArchive(id: Long): ExerciseRemoval = exerciseDao.deleteOrArchive(id)
 }

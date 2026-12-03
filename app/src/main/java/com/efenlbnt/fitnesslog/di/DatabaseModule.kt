@@ -7,6 +7,7 @@ import com.efenlbnt.fitnesslog.data.local.dao.ExerciseDao
 import com.efenlbnt.fitnesslog.data.local.dao.RoutineDao
 import com.efenlbnt.fitnesslog.data.local.dao.WorkoutDao
 import com.efenlbnt.fitnesslog.data.local.dao.WorkoutSetDao
+import com.efenlbnt.fitnesslog.data.local.seed.ExerciseSeedCallback
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -21,7 +22,9 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): FitnessLogDatabase =
-        Room.databaseBuilder(context, FitnessLogDatabase::class.java, FitnessLogDatabase.NAME).build()
+        Room.databaseBuilder(context, FitnessLogDatabase::class.java, FitnessLogDatabase.NAME)
+            .addCallback(ExerciseSeedCallback(context))
+            .build()
 
     @Provides
     fun provideExerciseDao(database: FitnessLogDatabase): ExerciseDao = database.exerciseDao()

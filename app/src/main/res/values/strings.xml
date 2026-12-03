@@ -3,6 +3,7 @@
 
     <!-- Bottom navigation -->
     <string name="nav_workout">Workout</string>
+    <string name="nav_exercises">Exercises</string>
     <string name="nav_history">History</string>
     <string name="nav_progress">Progress</string>
     <string name="nav_settings">Settings</string>
@@ -16,4 +17,66 @@
     <string name="progress_placeholder">Charts and personal records will appear here.</string>
     <string name="settings_title">Settings</string>
     <string name="settings_placeholder">Units, reminders and Health Connect options will appear here.</string>
+
+    <!-- Exercise library -->
+    <string name="exercises_title">Exercises</string>
+    <string name="exercises_search_placeholder">Search exercises</string>
+    <string name="exercises_search_clear">Clear search</string>
+    <string name="exercises_add">Add exercise</string>
+    <string name="exercises_custom_label">Custom</string>
+    <string name="exercises_edit_action">Edit</string>
+    <string name="exercises_empty_title">No exercises yet</string>
+    <string name="exercises_empty_description">Tap + to add your own exercise.</string>
+    <string name="exercises_no_results_title">No matching exercises</string>
+    <string name="exercises_no_results_description">Try a different search or muscle group.</string>
+    <string name="exercises_message_deleted">Exercise deleted</string>
+    <string name="exercises_message_archived">Exercise archived; it will still appear in your past workouts</string>
+
+    <!-- Exercise editor sheet -->
+    <string name="exercises_editor_title_add">Add exercise</string>
+    <string name="exercises_editor_title_edit">Edit exercise</string>
+    <string name="exercises_editor_name_label">Name</string>
+    <string name="exercises_editor_name_counter" translatable="false">%1$d/%2$d</string>
+    <string name="exercises_editor_name_error_blank">Enter a name</string>
+    <string name="exercises_editor_name_error_too_long">Use at most %1$d characters</string>
+    <string name="exercises_editor_name_error_duplicate">An exercise with this name already exists</string>
+    <string name="exercises_editor_muscle_group_label">Muscle group</string>
+    <string name="exercises_editor_muscle_group_missing">Select a muscle group</string>
+    <string name="exercises_editor_equipment_label">Equipment</string>
+    <string name="exercises_editor_equipment_missing">Select equipment</string>
+    <string name="exercises_editor_type_label">Tracking type</string>
+    <string name="exercises_editor_save">Save</string>
+    <string name="exercises_editor_delete">Delete</string>
+    <string name="exercises_delete_dialog_title">Delete this exercise?</string>
+    <string name="exercises_delete_dialog_text">If it is used in a workout or routine, it will be archived instead, so your history stays intact.</string>
+    <string name="exercises_delete_dialog_cancel">Cancel</string>
+
+    <!-- Muscle groups -->
+    <string name="muscle_group_chest">Chest</string>
+    <string name="muscle_group_back">Back</string>
+    <string name="muscle_group_shoulders">Shoulders</string>
+    <string name="muscle_group_biceps">Biceps</string>
+    <string name="muscle_group_triceps">Triceps</string>
+    <string name="muscle_group_forearms">Forearms</string>
+    <string name="muscle_group_core">Core</string>
+    <string name="muscle_group_quads">Quads</string>
+    <string name="muscle_group_hamstrings">Hamstrings</string>
+    <string name="muscle_group_glutes">Glutes</string>
+    <string name="muscle_group_calves">Calves</string>
+    <string name="muscle_group_full_body">Full body</string>
+
+    <!-- Equipment -->
+    <string name="equipment_barbell">Barbell</string>
+    <string name="equipment_dumbbell">Dumbbell</string>
+    <string name="equipment_kettlebell">Kettlebell</string>
+    <string name="equipment_machine">Machine</string>
+    <string name="equipment_cable">Cable</string>
+    <string name="equipment_bodyweight">Bodyweight</string>
+    <string name="equipment_resistance_band">Resistance band</string>
+    <string name="equipment_other">Other</string>
+
+    <!-- Exercise types -->
+    <string name="exercise_type_weight_reps">Weight and reps</string>
+    <string name="exercise_type_bodyweight_reps">Bodyweight reps</string>
+    <string name="exercise_type_duration">Duration</string>
 </resources>

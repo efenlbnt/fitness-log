@@ -1,6 +1,7 @@
 package com.efenlbnt.fitnesslog.fake
 
 import com.efenlbnt.fitnesslog.domain.model.Exercise
+import com.efenlbnt.fitnesslog.domain.model.ExerciseRemoval
 import com.efenlbnt.fitnesslog.domain.repository.ExerciseRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,13 +38,11 @@ class FakeExerciseRepository(
         state.update { all -> all.map { if (it.id == exercise.id) exercise else it } }
     }
 
-    override suspend fun deleteOrArchive(id: Long) {
-        state.update { all ->
-            if (isExerciseInUse(id)) {
-                all.map { if (it.id == id) it.copy(isArchived = true) else it }
-            } else {
-                all.filterNot { it.id == id }
-            }
-        }
+    override suspend fun deleteOrArchive(id: Long): ExerciseRemoval = if (isExerciseInUse(id)) {
+        state.update { all -> all.map { if (it.id == id) it.copy(isArchived = true) else it } }
+        ExerciseRemoval.ARCHIVED
+    } else {
+        state.update { all -> all.filterNot { it.id == id } }
+        ExerciseRemoval.DELETED
     }
 }

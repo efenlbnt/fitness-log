@@ -3,6 +3,7 @@ package com.efenlbnt.fitnesslog.fake
 import app.cash.turbine.test
 import com.efenlbnt.fitnesslog.domain.model.Equipment
 import com.efenlbnt.fitnesslog.domain.model.Exercise
+import com.efenlbnt.fitnesslog.domain.model.ExerciseRemoval
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.MuscleGroup
 import kotlinx.coroutines.flow.first
@@ -41,8 +42,7 @@ class FakeExerciseRepositoryTest {
         val repository = FakeExerciseRepository(isExerciseInUse = { false })
         val id = repository.addExercise(exercise("Bench Press"))
 
-        repository.deleteOrArchive(id)
-
+        assertEquals(ExerciseRemoval.DELETED, repository.deleteOrArchive(id))
         assertTrue(repository.observeExercises().first().isEmpty())
         // Deleted for good: a new exercise does not reuse the id.
         assertEquals(id + 1, repository.addExercise(exercise("Squat")))
@@ -54,8 +54,7 @@ class FakeExerciseRepositoryTest {
         val kept = exercise("Squat").copy(id = 2)
         val repository = FakeExerciseRepository(listOf(archived, kept), isExerciseInUse = { it == 1L })
 
-        repository.deleteOrArchive(1)
-
+        assertEquals(ExerciseRemoval.ARCHIVED, repository.deleteOrArchive(1))
         assertEquals(listOf(kept), repository.observeExercises().first())
     }
 

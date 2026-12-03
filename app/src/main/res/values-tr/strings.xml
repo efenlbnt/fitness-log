@@ -3,6 +3,7 @@
 
     <!-- Bottom navigation -->
     <string name="nav_workout">Antrenman</string>
+    <string name="nav_exercises">Egzersizler</string>
     <string name="nav_history">Geçmiş</string>
     <string name="nav_progress">İlerleme</string>
     <string name="nav_settings">Ayarlar</string>
@@ -16,4 +17,65 @@
     <string name="progress_placeholder">Grafikler ve kişisel rekorların burada görünecek.</string>
     <string name="settings_title">Ayarlar</string>
     <string name="settings_placeholder">Birim, hatırlatıcı ve Health Connect seçenekleri burada olacak.</string>
+
+    <!-- Exercise library -->
+    <string name="exercises_title">Egzersizler</string>
+    <string name="exercises_search_placeholder">Egzersiz ara</string>
+    <string name="exercises_search_clear">Aramayı temizle</string>
+    <string name="exercises_add">Egzersiz ekle</string>
+    <string name="exercises_custom_label">Özel</string>
+    <string name="exercises_edit_action">Düzenle</string>
+    <string name="exercises_empty_title">Henüz egzersiz yok</string>
+    <string name="exercises_empty_description">Kendi egzersizini eklemek için + düğmesine dokun.</string>
+    <string name="exercises_no_results_title">Eşleşen egzersiz yok</string>
+    <string name="exercises_no_results_description">Farklı bir arama ya da kas grubu dene.</string>
+    <string name="exercises_message_deleted">Egzersiz silindi</string>
+    <string name="exercises_message_archived">Egzersiz arşivlendi; geçmişteki antrenmanlarda görünmeye devam edecek</string>
+
+    <!-- Exercise editor sheet -->
+    <string name="exercises_editor_title_add">Egzersiz ekle</string>
+    <string name="exercises_editor_title_edit">Egzersizi düzenle</string>
+    <string name="exercises_editor_name_label">Ad</string>
+    <string name="exercises_editor_name_error_blank">Bir ad gir</string>
+    <string name="exercises_editor_name_error_too_long">En fazla %1$d karakter olabilir</string>
+    <string name="exercises_editor_name_error_duplicate">Bu adda bir egzersiz zaten var</string>
+    <string name="exercises_editor_muscle_group_label">Kas grubu</string>
+    <string name="exercises_editor_muscle_group_missing">Bir kas grubu seç</string>
+    <string name="exercises_editor_equipment_label">Ekipman</string>
+    <string name="exercises_editor_equipment_missing">Bir ekipman seç</string>
+    <string name="exercises_editor_type_label">Kayıt türü</string>
+    <string name="exercises_editor_save">Kaydet</string>
+    <string name="exercises_editor_delete">Sil</string>
+    <string name="exercises_delete_dialog_title">Bu egzersiz silinsin mi?</string>
+    <string name="exercises_delete_dialog_text">Bir antrenmanda ya da rutinde kullanıldıysa silinmez, arşivlenir; geçmişin olduğu gibi kalır.</string>
+    <string name="exercises_delete_dialog_cancel">Vazgeç</string>
+
+    <!-- Muscle groups -->
+    <string name="muscle_group_chest">Göğüs</string>
+    <string name="muscle_group_back">Sırt</string>
+    <string name="muscle_group_shoulders">Omuz</string>
+    <string name="muscle_group_biceps">Biceps</string>
+    <string name="muscle_group_triceps">Triceps</string>
+    <string name="muscle_group_forearms">Ön kol</string>
+    <string name="muscle_group_core">Karın</string>
+    <string name="muscle_group_quads">Ön bacak</string>
+    <string name="muscle_group_hamstrings">Arka bacak</string>
+    <string name="muscle_group_glutes">Kalça</string>
+    <string name="muscle_group_calves">Baldır</string>
+    <string name="muscle_group_full_body">Tüm vücut</string>
+
+    <!-- Equipment -->
+    <string name="equipment_barbell">Barbell</string>
+    <string name="equipment_dumbbell">Dumbbell</string>
+    <string name="equipment_kettlebell">Kettlebell</string>
+    <string name="equipment_machine">Makine</string>
+    <string name="equipment_cable">Kablo</string>
+    <string name="equipment_bodyweight">Vücut ağırlığı</string>
+    <string name="equipment_resistance_band">Direnç bandı</string>
+    <string name="equipment_other">Diğer</string>
+
+    <!-- Exercise types -->
+    <string name="exercise_type_weight_reps">Ağırlık ve tekrar</string>
+    <string name="exercise_type_bodyweight_reps">Vücut ağırlığıyla tekrar</string>
+    <string name="exercise_type_duration">Süre</string>
 </resources>

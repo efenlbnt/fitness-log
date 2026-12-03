@@ -9,6 +9,7 @@ import com.efenlbnt.fitnesslog.data.local.exerciseEntity
 import com.efenlbnt.fitnesslog.data.local.inMemoryDatabase
 import com.efenlbnt.fitnesslog.data.local.routineExerciseEntity
 import com.efenlbnt.fitnesslog.data.local.workoutEntity
+import com.efenlbnt.fitnesslog.domain.model.ExerciseRemoval
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -51,8 +52,7 @@ class ExerciseDaoTest {
     fun deleteOrArchive_unreferenced_deletesRow() = runTest {
         val id = dao.insert(exerciseEntity("Bench Press"))
 
-        dao.deleteOrArchive(id)
-
+        assertEquals(ExerciseRemoval.DELETED, dao.deleteOrArchive(id))
         assertEquals(0, db.count("exercise"))
     }
 
@@ -62,8 +62,7 @@ class ExerciseDaoTest {
         val workoutId = db.workoutDao().insertWorkout(workoutEntity(startedAtMillis = 1_000))
         db.workoutDao().addExercise(workoutId, id)
 
-        dao.deleteOrArchive(id)
-
+        assertEquals(ExerciseRemoval.ARCHIVED, dao.deleteOrArchive(id))
         assertEquals(1, db.count("exercise", "id = $id AND is_archived = 1"))
         dao.observeActive().test { assertTrue(awaitItem().isEmpty()) }
     }
@@ -76,8 +75,7 @@ class ExerciseDaoTest {
             listOf(routineExerciseEntity(exerciseId = id, order = 0)),
         )
 
-        dao.deleteOrArchive(id)
-
+        assertEquals(ExerciseRemoval.ARCHIVED, dao.deleteOrArchive(id))
         assertEquals(1, db.count("exercise", "id = $id AND is_archived = 1"))
         dao.observeActive().test { assertTrue(awaitItem().isEmpty()) }
     }
