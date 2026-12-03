@@ -1,0 +1,25 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{kt,kts}]
+ktlint_code_style = android_studio
+max_line_length = 120
+# Trailing commas are idiomatic in Compose code (cleaner diffs for parameter lists).
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true
+# Composable functions use PascalCase by convention.
+ktlint_function_naming_ignore_when_annotated_with = Composable
+# android_studio style collapses multiline signatures that fit on one line, which fights the
+# usual Compose layout (one parameter per line). Leave signature wrapping to the author.
+ktlint_standard_function-signature = disabled
+ktlint_standard_class-signature = disabled
+
+[*.{yml,yaml}]
+indent_size = 2

@@ -6,3 +6,8 @@ Kapsam dışı ama ileride yapılabilecek fikirler.
 - Bulut yedekleme (Firebase/Supabase)
 - Plaka hesaplayıcı (barbell plate calculator)
 - Süperset ve drop set desteği
+- Uygulama launcher ikonu (adaptive icon) ve sekmeler için özel vector ikonlar (dambıl vb.) — Adım 10 adayı
+- Room eklenince yedekleme kuralları (`dataExtractionRules` / `fullBackupContent`) kararı — Adım 02 adayı
+- detekt 2.x kararlı çıkınca `dev.detekt` plugin'ine geçiş (Gradle 10 deprecation uyarıları)
+- Compose'a özel detekt kuralları (`io.nlopez.compose.rules:detekt`)
+- CI'da hata durumunda `app/build/reports/**` dosyalarını artifact olarak yükleme

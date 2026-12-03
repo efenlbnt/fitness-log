@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Fitness Log</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_workout">Antrenman</string>
+    <string name="nav_history">Geçmiş</string>
+    <string name="nav_progress">İlerleme</string>
+    <string name="nav_settings">Ayarlar</string>
+
+    <!-- Placeholder screens -->
+    <string name="workout_title">Antrenman</string>
+    <string name="workout_placeholder">Bir antrenman başlat ya da rutin seç. Yakında.</string>
+    <string name="history_title">Geçmiş</string>
+    <string name="history_placeholder">Tamamladığın antrenmanlar burada görünecek.</string>
+    <string name="progress_title">İlerleme</string>
+    <string name="progress_placeholder">Grafikler ve kişisel rekorların burada görünecek.</string>
+    <string name="settings_title">Ayarlar</string>
+    <string name="settings_placeholder">Birim, hatırlatıcı ve Health Connect seçenekleri burada olacak.</string>
+</resources>

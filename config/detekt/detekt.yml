@@ -1,0 +1,30 @@
+# Overrides on top of detekt's default config (buildUponDefaultConfig = true).
+
+naming:
+  FunctionNaming:
+    # Composable functions use PascalCase by convention.
+    ignoreAnnotated:
+      - Composable
+
+complexity:
+  LongParameterList:
+    # Composables commonly take many parameters (state, callbacks, modifier).
+    ignoreAnnotated:
+      - Composable
+  LongMethod:
+    ignoreAnnotated:
+      - Composable
+
+style:
+  MagicNumber:
+    # Previews and theme definitions are full of literal dp/color values.
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreAnnotated:
+      - Preview
+      - PreviewLightDark
+  UnusedPrivateMember:
+    # Private @Preview functions are only used by tooling.
+    ignoreAnnotated:
+      - Preview
+      - PreviewLightDark

@@ -1,3 +1,24 @@
 .DS_Store
 .env
 .claude/settings.local.json
+
+# Gradle
+.gradle/
+build/
+.kotlin/
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Build outputs
+*.apk
+*.aab
+
+# Signing keys
+*.keystore
+*.jks

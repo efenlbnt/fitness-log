@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Fitness Log</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_workout">Workout</string>
+    <string name="nav_history">History</string>
+    <string name="nav_progress">Progress</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Placeholder screens -->
+    <string name="workout_title">Workout</string>
+    <string name="workout_placeholder">Start a workout or pick a routine. Coming soon.</string>
+    <string name="history_title">History</string>
+    <string name="history_placeholder">Your completed workouts will appear here.</string>
+    <string name="progress_title">Progress</string>
+    <string name="progress_placeholder">Charts and personal records will appear here.</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_placeholder">Units, reminders and Health Connect options will appear here.</string>
+</resources>

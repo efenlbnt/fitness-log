@@ -1,0 +1,4 @@
+<resources>
+    <!-- Window background shown before Compose draws; matches the dark surface color. -->
+    <color name="window_background">#FF141312</color>
+</resources>
