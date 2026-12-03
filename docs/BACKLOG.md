@@ -11,3 +11,4 @@ Kapsam dışı ama ileride yapılabilecek fikirler.
 - detekt 2.x kararlı çıkınca `dev.detekt` plugin'ine geçiş (Gradle 10 deprecation uyarıları)
 - Compose'a özel detekt kuralları (`io.nlopez.compose.rules:detekt`)
 - CI'da hata durumunda `app/build/reports/**` dosyalarını artifact olarak yükleme
+- Hilt Kotlin 2.5 metadata desteği gelince Kotlin 2.5.x'e geçiş

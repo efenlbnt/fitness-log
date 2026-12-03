@@ -55,7 +55,7 @@ flowchart LR
 
 ## Build and run
 
-Requirements: JDK 17+, Android SDK with platform `android-36.1`.
+Requirements: JDK 17+, Android SDK with platform `android-37.1`.
 
 ```bash
 git clone https://github.com/efenlbnt/fitness-log.git
