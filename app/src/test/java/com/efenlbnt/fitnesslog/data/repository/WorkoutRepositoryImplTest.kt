@@ -1,0 +1,57 @@
+package com.efenlbnt.fitnesslog.data.repository
+
+import com.efenlbnt.fitnesslog.data.local.FitnessLogDatabase
+import com.efenlbnt.fitnesslog.data.local.entity.WorkoutExerciseEntity
+import com.efenlbnt.fitnesslog.data.local.exerciseEntity
+import com.efenlbnt.fitnesslog.data.local.inMemoryDatabase
+import com.efenlbnt.fitnesslog.data.local.setEntity
+import com.efenlbnt.fitnesslog.data.local.workoutEntity
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class WorkoutRepositoryImplTest {
+
+    private lateinit var db: FitnessLogDatabase
+    private lateinit var repository: WorkoutRepositoryImpl
+
+    @Before
+    fun setUp() {
+        db = inMemoryDatabase()
+        repository = WorkoutRepositoryImpl(db.workoutDao(), db.workoutSetDao())
+    }
+
+    @After
+    fun tearDown() = db.close()
+
+    @Test
+    fun observeWorkout_rowsInsertedInReverseOrder_areSortedByOrderInDomainModel() = runTest {
+        val workoutDao = db.workoutDao()
+        val setDao = db.workoutSetDao()
+        val benchId = db.exerciseDao().insert(exerciseEntity("Bench Press"))
+        val squatId = db.exerciseDao().insert(exerciseEntity("Squat"))
+        val workoutId = workoutDao.insertWorkout(workoutEntity(startedAtMillis = 1_000))
+        // Insert rows with descending positions so that row-id order and position order disagree.
+        workoutDao.insertWorkoutExercise(WorkoutExerciseEntity(workoutId = workoutId, exerciseId = squatId, order = 1))
+        val benchRowId = workoutDao.insertWorkoutExercise(
+            WorkoutExerciseEntity(workoutId = workoutId, exerciseId = benchId, order = 0),
+        )
+        setDao.insert(setEntity(benchRowId, order = 2, weightKg = 85.0))
+        setDao.insert(setEntity(benchRowId, order = 1, weightKg = 80.0))
+        setDao.insert(setEntity(benchRowId, order = 0, weightKg = 75.0))
+
+        val workout = repository.observeWorkout(workoutId).first()!!
+
+        assertEquals(listOf("Bench Press", "Squat"), workout.exercises.map { it.exercise.name })
+        assertEquals(listOf(0, 1), workout.exercises.map { it.order })
+        val sets = workout.exercises.first().sets
+        assertEquals(listOf(0, 1, 2), sets.map { it.order })
+        assertEquals(listOf(75.0, 80.0, 85.0), sets.map { it.weightKg })
+    }
+}

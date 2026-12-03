@@ -14,6 +14,10 @@ complexity:
   LongMethod:
     ignoreAnnotated:
       - Composable
+  TooManyFunctions:
+    # Repositories, their implementations, fakes and DAOs mirror one aggregate each.
+    thresholdInInterfaces: 15
+    thresholdInClasses: 15
 
 style:
   MagicNumber:

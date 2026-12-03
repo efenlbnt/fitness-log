@@ -1,0 +1,49 @@
+package com.efenlbnt.fitnesslog.data.repository
+
+import com.efenlbnt.fitnesslog.data.local.dao.WorkoutDao
+import com.efenlbnt.fitnesslog.data.local.dao.WorkoutSetDao
+import com.efenlbnt.fitnesslog.data.local.entity.WorkoutEntity
+import com.efenlbnt.fitnesslog.data.mapper.toDomain
+import com.efenlbnt.fitnesslog.data.mapper.toEntity
+import com.efenlbnt.fitnesslog.data.mapper.toValues
+import com.efenlbnt.fitnesslog.domain.model.Workout
+import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
+import com.efenlbnt.fitnesslog.domain.repository.WorkoutRepository
+import java.time.Instant
+import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+class WorkoutRepositoryImpl @Inject constructor(
+    private val workoutDao: WorkoutDao,
+    private val workoutSetDao: WorkoutSetDao,
+) : WorkoutRepository {
+
+    override fun observeActiveWorkout(): Flow<Workout?> = workoutDao.observeActive().map { it?.toDomain() }
+
+    override fun observeFinishedWorkouts(): Flow<List<Workout>> =
+        workoutDao.observeFinished().map { list -> list.map { it.toDomain() } }
+
+    override fun observeWorkout(id: Long): Flow<Workout?> = workoutDao.observeById(id).map { it?.toDomain() }
+
+    override suspend fun createWorkout(startedAt: Instant): Long =
+        workoutDao.insertWorkout(WorkoutEntity(startedAt = startedAt, finishedAt = null, note = null))
+
+    override suspend fun finishWorkout(workoutId: Long, finishedAt: Instant) =
+        workoutDao.finish(workoutId, finishedAt)
+
+    override suspend fun deleteWorkout(workoutId: Long) = workoutDao.deleteWorkout(workoutId)
+
+    override suspend fun addExercise(workoutId: Long, exerciseId: Long): Long =
+        workoutDao.addExercise(workoutId, exerciseId)
+
+    override suspend fun removeExercise(workoutExerciseId: Long) =
+        workoutDao.deleteWorkoutExercise(workoutExerciseId)
+
+    override suspend fun addSet(workoutExerciseId: Long, set: WorkoutSet): Long =
+        workoutSetDao.addSet(set.toEntity(workoutExerciseId))
+
+    override suspend fun updateSet(set: WorkoutSet) = workoutSetDao.updateValues(set.toValues())
+
+    override suspend fun deleteSet(setId: Long) = workoutSetDao.deleteById(setId)
+}

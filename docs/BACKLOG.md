@@ -12,3 +12,6 @@ Kapsam dışı ama ileride yapılabilecek fikirler.
 - Compose'a özel detekt kuralları (`io.nlopez.compose.rules:detekt`)
 - CI'da hata durumunda `app/build/reports/**` dosyalarını artifact olarak yükleme
 - Hilt Kotlin 2.5 metadata desteği gelince Kotlin 2.5.x'e geçiş
+- CI'da Robolectric android-all jar'larını (`~/.m2/repository/org/robolectric`) cache'leme
+- İleride sürükle-bırak sıralama gelirse `(parent_id, position)` unique index'i (migration ile)
+- Migration testleri için `app/schemas`'ı test asset'i olarak bağlama (`MigrationTestHelper`, ilk şema değişikliğinde)

@@ -55,7 +55,7 @@ flowchart LR
 
 ## Build and run
 
-Requirements: JDK 17+, Android SDK with platform `android-37.1`.
+Requirements: JDK 21+ (Robolectric tests on API 37 need Java 21), Android SDK with platform `android-37.1`.
 
 ```bash
 git clone https://github.com/efenlbnt/fitness-log.git
