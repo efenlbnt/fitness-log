@@ -10,7 +10,6 @@
 
     <!-- Placeholder screens -->
     <string name="workout_title">Workout</string>
-    <string name="workout_placeholder">Start a workout or pick a routine. Coming soon.</string>
     <string name="history_title">History</string>
     <string name="history_placeholder">Your completed workouts will appear here.</string>
     <string name="progress_title">Progress</string>
@@ -79,4 +78,62 @@
     <string name="exercise_type_weight_reps">Weight and reps</string>
     <string name="exercise_type_bodyweight_reps">Bodyweight reps</string>
     <string name="exercise_type_duration">Duration</string>
+
+    <!-- Workout tab -->
+    <string name="workout_start_title">Ready to train?</string>
+    <string name="workout_start_description">Start an empty workout and add exercises as you go.</string>
+    <string name="workout_start">Start workout</string>
+    <string name="workout_finish">Finish</string>
+    <string name="workout_more_options">More options</string>
+    <string name="workout_discard">Discard workout</string>
+    <string name="workout_elapsed">Elapsed time %1$s</string>
+    <string name="workout_add_exercises">Add exercises</string>
+    <string name="workout_no_exercises_title">No exercises yet</string>
+    <string name="workout_no_exercises_description">Add exercises to start logging your sets.</string>
+    <string name="workout_exercise_options">%1$s options</string>
+    <string name="workout_remove_exercise">Remove exercise</string>
+    <string name="workout_column_set">Set</string>
+    <string name="workout_column_previous">Previous</string>
+    <string name="workout_column_weight">kg</string>
+    <string name="workout_column_added_weight">+kg</string>
+    <string name="workout_column_reps">Reps</string>
+    <string name="workout_column_duration">Time (s)</string>
+    <string name="workout_add_set">Add set</string>
+    <string name="workout_set_options">Set %1$d options</string>
+    <string name="workout_delete_set">Delete set</string>
+    <string name="workout_complete_set">Complete set %1$d</string>
+    <string name="workout_field_weight">Set %1$d weight in kg</string>
+    <string name="workout_field_added_weight">Set %1$d added weight in kg</string>
+    <string name="workout_field_reps">Set %1$d reps</string>
+    <string name="workout_field_duration">Set %1$d time</string>
+    <string name="workout_field_required">Required</string>
+    <string name="workout_previous_none" translatable="false">—</string>
+    <string name="workout_previous_weight_reps">%1$s kg × %2$d</string>
+    <string name="workout_previous_added_weight_reps">+%1$s kg × %2$d</string>
+    <plurals name="workout_previous_reps">
+        <item quantity="one">%1$d rep</item>
+        <item quantity="other">%1$d reps</item>
+    </plurals>
+
+    <!-- Workout dialogs -->
+    <string name="workout_finish_dialog_title">Finish workout?</string>
+    <string name="workout_finish_dialog_text">Your workout will be saved to your history.</string>
+    <plurals name="workout_finish_dialog_incomplete">
+        <item quantity="one">%1$d set was not completed and will be deleted.</item>
+        <item quantity="other">%1$d sets were not completed and will be deleted.</item>
+    </plurals>
+    <string name="workout_no_completed_dialog_title">No sets completed</string>
+    <string name="workout_no_completed_dialog_text">Do you want to discard this workout?</string>
+    <string name="workout_discard_dialog_title">Discard workout?</string>
+    <string name="workout_discard_dialog_text">All exercises and sets of this workout will be deleted.</string>
+    <string name="workout_discard_dialog_confirm">Discard</string>
+    <string name="workout_dialog_cancel">Cancel</string>
+    <string name="workout_dialog_keep">Keep going</string>
+
+    <!-- Exercise picker -->
+    <string name="exercise_picker_title">Add exercises</string>
+    <string name="exercise_picker_close">Close</string>
+    <string name="exercise_picker_add">Add</string>
+    <string name="exercise_picker_add_count">Add (%1$d)</string>
+    <string name="exercise_picker_empty_description">Create exercises in the Exercises tab first.</string>
 </resources>

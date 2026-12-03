@@ -41,14 +41,20 @@ fun workoutEntity(startedAtMillis: Long, finishedAtMillis: Long? = null) = Worko
     note = null,
 )
 
-fun setEntity(workoutExerciseId: Long, order: Int = 0, weightKg: Double? = 60.0, reps: Int? = 8) = WorkoutSetEntity(
+fun setEntity(
+    workoutExerciseId: Long,
+    order: Int = 0,
+    weightKg: Double? = 60.0,
+    reps: Int? = 8,
+    completed: Boolean = false,
+) = WorkoutSetEntity(
     workoutExerciseId = workoutExerciseId,
     order = order,
     weightKg = weightKg,
     reps = reps,
     durationSec = null,
     rpe = null,
-    completed = false,
+    completed = completed,
 )
 
 fun routineExerciseEntity(exerciseId: Long, order: Int, targetSets: Int = 3) = RoutineExerciseEntity(

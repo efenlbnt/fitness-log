@@ -37,6 +37,19 @@ class FakeWorkoutRepository(
 
     override fun observeWorkout(id: Long): Flow<Workout?> = state.map { all -> all.find { it.id == id } }
 
+    override fun observePreviousSets(exerciseIds: Set<Long>): Flow<Map<Long, List<WorkoutSet>>> =
+        state.map { all ->
+            val finished = all.filter { it.finishedAt != null }
+                .sortedWith(compareByDescending<Workout> { it.startedAt }.thenByDescending { it.id })
+            exerciseIds.sorted().mapNotNull { exerciseId ->
+                finished.firstNotNullOfOrNull { workout ->
+                    workout.exercises.filter { it.exercise.id == exerciseId }
+                        .flatMap { exercise -> exercise.sets.filter { it.completed } }
+                        .ifEmpty { null }
+                }?.let { exerciseId to it }
+            }.toMap()
+        }
+
     override suspend fun createWorkout(startedAt: Instant): Long {
         val id = nextWorkoutId++
         state.update { it + Workout(id = id, startedAt = startedAt) }

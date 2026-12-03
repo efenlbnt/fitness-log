@@ -1,0 +1,26 @@
+<resources>
+    <!-- Rest timer banner -->
+    <string name="rest_timer_pane_title">Dinlenme sayacı</string>
+    <string name="rest_timer_label">Dinlenme</string>
+    <!-- %1$d: seconds removed from / added to the rest -->
+    <string name="rest_timer_shorten">−%1$d sn</string>
+    <string name="rest_timer_extend">+%1$d sn</string>
+    <string name="rest_timer_skip">Atla</string>
+    <plurals name="rest_timer_shorten_description">
+        <item quantity="one">Dinlenmeyi %1$d saniye kısalt</item>
+        <item quantity="other">Dinlenmeyi %1$d saniye kısalt</item>
+    </plurals>
+    <plurals name="rest_timer_extend_description">
+        <item quantity="one">Dinlenmeyi %1$d saniye uzat</item>
+        <item quantity="other">Dinlenmeyi %1$d saniye uzat</item>
+    </plurals>
+    <string name="rest_timer_skip_description">Dinlenmeyi atla</string>
+    <!-- Rest over notification (app in the background) -->
+    <string name="rest_alarm_channel_name">Dinlenme sayacı</string>
+    <string name="rest_alarm_channel_description">Dinlenme bitince seni uyarır</string>
+    <string name="rest_alarm_notification_title">Dinlenme bitti</string>
+    <string name="rest_alarm_notification_text">Sıradaki sete geçme zamanı.</string>
+    <!-- Snackbar shown once when exact alarms are not allowed -->
+    <string name="rest_alarm_exact_rationale">Dinlenme bildirimlerinin tam zamanında gelmesi için izin ver.</string>
+    <string name="rest_alarm_exact_rationale_action">İzin ver</string>
+</resources>

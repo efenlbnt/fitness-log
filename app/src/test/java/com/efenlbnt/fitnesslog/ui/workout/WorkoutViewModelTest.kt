@@ -1,0 +1,427 @@
+package com.efenlbnt.fitnesslog.ui.workout
+
+import com.efenlbnt.fitnesslog.data.repository.RestTimerImpl
+import com.efenlbnt.fitnesslog.domain.model.Workout
+import com.efenlbnt.fitnesslog.domain.model.WorkoutExercise
+import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
+import com.efenlbnt.fitnesslog.domain.repository.WorkoutRepository
+import com.efenlbnt.fitnesslog.domain.usecase.AddExercisesToWorkoutUseCase
+import com.efenlbnt.fitnesslog.domain.usecase.CompleteSetUseCase
+import com.efenlbnt.fitnesslog.domain.usecase.DiscardWorkoutUseCase
+import com.efenlbnt.fitnesslog.domain.usecase.FinishWorkoutUseCase
+import com.efenlbnt.fitnesslog.domain.usecase.ObserveActiveWorkoutUseCase
+import com.efenlbnt.fitnesslog.domain.usecase.SetField
+import com.efenlbnt.fitnesslog.domain.usecase.StartWorkoutUseCase
+import com.efenlbnt.fitnesslog.domain.usecase.bench
+import com.efenlbnt.fitnesslog.domain.usecase.plank
+import com.efenlbnt.fitnesslog.domain.usecase.pullUp
+import com.efenlbnt.fitnesslog.fake.FakeWorkoutRepository
+import com.efenlbnt.fitnesslog.testutil.MainDispatcherRule
+import com.efenlbnt.fitnesslog.testutil.MutableClock
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.AddSetClicked
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DeleteSetClicked
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DialogDismissed
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DiscardClicked
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DiscardConfirmed
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DurationChanged
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.ExercisesPicked
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.FinishClicked
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.FinishConfirmed
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.RemoveExerciseClicked
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.RepsChanged
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.SetCheckToggled
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.StartClicked
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.WeightChanged
+import java.time.Instant
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+/**
+ * Runs the ViewModel against the real use cases and [FakeWorkoutRepository]. The main dispatcher is unconfined,
+ * so every event (including its database writes) has been fully handled when [WorkoutViewModel.onEvent] returns.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class WorkoutViewModelTest {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    private val clock = MutableClock(Instant.ofEpochSecond(1_000))
+    private val restTimer = RestTimerImpl(clock)
+
+    private lateinit var repository: WorkoutRepository
+    private lateinit var viewModel: WorkoutViewModel
+
+    /** Creates the ViewModel and keeps [WorkoutViewModel.uiState] subscribed for the whole test. */
+    private fun TestScope.createViewModel(
+        repository: WorkoutRepository = FakeWorkoutRepository(exercises = listOf(bench, pullUp, plank)),
+        language: String = "en",
+    ) {
+        this@WorkoutViewModelTest.repository = repository
+        viewModel = WorkoutViewModel(
+            observeActiveWorkout = ObserveActiveWorkoutUseCase(repository),
+            startWorkout = StartWorkoutUseCase(repository, clock),
+            addExercisesToWorkout = AddExercisesToWorkoutUseCase(repository),
+            completeSet = CompleteSetUseCase(repository, restTimer),
+            finishWorkout = FinishWorkoutUseCase(repository, restTimer, clock),
+            discardWorkout = DiscardWorkoutUseCase(repository, restTimer),
+            repository = repository,
+            currentLocale = { Locale.forLanguageTag(language) },
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+    }
+
+    /** Starts a workout with [exercises] (one empty set each). */
+    private fun TestScope.createActiveWorkout(
+        vararg exercises: Long,
+        language: String = "en",
+        history: List<Workout> = emptyList(),
+    ) {
+        createViewModel(FakeWorkoutRepository(listOf(bench, pullUp, plank), history), language)
+        viewModel.onEvent(StartClicked)
+        if (exercises.isNotEmpty()) viewModel.onEvent(ExercisesPicked(exercises.toList()))
+    }
+
+    private val state get() = viewModel.uiState.value
+
+    private val active get() = state as WorkoutUiState.Active
+
+    private fun sets(exerciseIndex: Int = 0) = active.exercises[exerciseIndex].sets
+
+    private fun setId(exerciseIndex: Int = 0, setIndex: Int = 0) = sets(exerciseIndex)[setIndex].setId
+
+    private suspend fun stored(setId: Long): WorkoutSet = repository.observeActiveWorkout().first()!!
+        .exercises.flatMap { it.sets }.single { it.id == setId }
+
+    // region Loading, starting, exercises
+
+    @Test
+    fun state_isLoadingUntilTheDatabaseAnswers_thenFollowsTheActiveWorkout() = runTest {
+        val activeWorkout = MutableSharedFlow<Workout?>(replay = 1)
+        val fake = FakeWorkoutRepository()
+        createViewModel(
+            object : WorkoutRepository by fake {
+                override fun observeActiveWorkout(): Flow<Workout?> = activeWorkout
+            },
+        )
+        assertEquals(WorkoutUiState.Loading, state)
+
+        activeWorkout.emit(null)
+        assertEquals(WorkoutUiState.NoActiveWorkout(isStarting = false), state)
+
+        activeWorkout.emit(Workout(id = 7, startedAt = clock.instant()))
+        assertEquals(WorkoutUiState.Active(workoutId = 7, startedAt = clock.instant(), exercises = emptyList()), state)
+    }
+
+    @Test
+    fun start_opensAnEmptyWorkout_andStartingAgainKeepsIt() = runTest {
+        createViewModel()
+
+        viewModel.onEvent(StartClicked)
+        val workoutId = active.workoutId
+        assertEquals(clock.instant(), active.startedAt)
+        assertTrue(active.exercises.isEmpty())
+
+        viewModel.onEvent(StartClicked)
+        assertEquals(workoutId, active.workoutId)
+    }
+
+    @Test
+    fun exercisesPicked_areAppendedInPickedOrder_eachWithOneEmptySet() = runTest {
+        createActiveWorkout(plank.id, bench.id)
+
+        assertEquals(listOf("Plank", "Bench Press"), active.exercises.map { it.name })
+        active.exercises.forEach { exercise ->
+            val set = exercise.sets.single()
+            assertEquals(1, set.number)
+            assertFalse(set.completed)
+            assertEquals(SetInput(), viewModel.setInputs[set.setId] ?: SetInput())
+        }
+    }
+
+    @Test
+    fun removeExercise_removesItWithItsSets() = runTest {
+        createActiveWorkout(bench.id, pullUp.id)
+        val removedSetId = setId(exerciseIndex = 0)
+
+        viewModel.onEvent(RemoveExerciseClicked(active.exercises[0].workoutExerciseId))
+
+        assertEquals(listOf("Pull-up"), active.exercises.map { it.name })
+        assertFalse(removedSetId in viewModel.setInputs)
+    }
+
+    @Test
+    fun addAndDeleteSet_renumbersTheRemainingSets() = runTest {
+        createActiveWorkout(bench.id)
+        val workoutExerciseId = active.exercises[0].workoutExerciseId
+        viewModel.onEvent(AddSetClicked(workoutExerciseId))
+        viewModel.onEvent(AddSetClicked(workoutExerciseId))
+        assertEquals(listOf(1, 2, 3), sets().map { it.number })
+        val (first, second, third) = sets().map { it.setId }
+
+        viewModel.onEvent(DeleteSetClicked(first))
+
+        assertEquals(listOf(second to 1, third to 2), sets().map { it.setId to it.number })
+        assertFalse(first in viewModel.setInputs)
+    }
+
+    @Test
+    fun exercisesPicked_beforeTheActiveWorkoutHasLoaded_areStillAdded() = runTest {
+        // E.g. the process died on the picker: the recreated ViewModel gets the result before its first emission.
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val inProgress = Workout(id = 1, startedAt = clock.instant())
+        createViewModel(FakeWorkoutRepository(listOf(bench, pullUp, plank), listOf(inProgress)))
+        assertEquals(WorkoutUiState.Loading, state)
+
+        viewModel.onEvent(ExercisesPicked(listOf(bench.id)))
+        advanceUntilIdle()
+
+        assertEquals(listOf("Bench Press"), active.exercises.map { it.name })
+    }
+
+    // endregion
+
+    // region Entering values
+
+    @Test
+    fun typedValues_keepTheirText_andAreSavedParsed() = runTest {
+        createActiveWorkout(bench.id, plank.id)
+        val benchSet = setId(exerciseIndex = 0)
+        val plankSet = setId(exerciseIndex = 1)
+
+        viewModel.onEvent(WeightChanged(benchSet, "82,5"))
+        viewModel.onEvent(RepsChanged(benchSet, "8"))
+        viewModel.onEvent(DurationChanged(plankSet, "1:30"))
+
+        assertEquals(SetInput(weight = "82,5", reps = "8"), viewModel.setInputs[benchSet])
+        assertEquals(SetInput(duration = "1:30"), viewModel.setInputs[plankSet])
+        assertEquals(WorkoutSet(id = benchSet, order = 0, weightKg = 82.5, reps = 8), stored(benchSet))
+        assertEquals(90, stored(plankSet).durationSec)
+    }
+
+    @Test
+    fun unparseableText_isKeptInTheField_butSavedAsNull() = runTest {
+        createActiveWorkout(bench.id)
+        val id = setId()
+        viewModel.onEvent(WeightChanged(id, "80"))
+
+        viewModel.onEvent(WeightChanged(id, "80kg"))
+
+        assertEquals("80kg", viewModel.setInputs.getValue(id).weight)
+        assertNull(stored(id).weightKg)
+    }
+
+    // endregion
+
+    // region Completing sets
+
+    @Test
+    fun complete_fillsEmptyFieldsFromPreviousWorkout_andWritesValuesBackToTheFields() = runTest {
+        createActiveWorkout(bench.id, language = "tr", history = listOf(finishedBench(82.5 to 8)))
+        val id = setId()
+        assertEquals(82.5, sets().single().hint?.weightKg)
+        viewModel.onEvent(RepsChanged(id, "10"))
+
+        viewModel.onEvent(SetCheckToggled(id))
+
+        assertTrue(sets().single().completed)
+        assertEquals(WorkoutSet(id = id, order = 0, weightKg = 82.5, reps = 10, completed = true), stored(id))
+        // Typed reps are kept; the weight taken from the hint is written back in the Turkish format.
+        assertEquals(SetInput(weight = "82,5", reps = "10"), viewModel.setInputs[id])
+        assertNotNull(restTimer.state.value)
+    }
+
+    @Test
+    fun hint_isThePreviousWorkoutsSameSet_otherwiseTheSetAbove() = runTest {
+        createActiveWorkout(bench.id, history = listOf(finishedBench(80.0 to 8, 85.0 to 6)))
+        val workoutExerciseId = active.exercises[0].workoutExerciseId
+        viewModel.onEvent(AddSetClicked(workoutExerciseId))
+        viewModel.onEvent(AddSetClicked(workoutExerciseId))
+        viewModel.onEvent(WeightChanged(setId(setIndex = 1), "90"))
+
+        val hints = sets().map { it.hint?.weightKg to it.hint?.reps }
+
+        // Sets 1 and 2 have a previous set; set 3 falls back to set 2 as entered (90 typed, reps empty).
+        assertEquals(listOf(80.0 to 8, 85.0 to 6, 90.0 to null), hints)
+    }
+
+    @Test
+    fun complete_withoutHint_marksMissingFields_untilTheyAreEdited() = runTest {
+        createActiveWorkout(bench.id)
+        val id = setId()
+
+        viewModel.onEvent(SetCheckToggled(id))
+
+        assertFalse(sets().single().completed)
+        assertEquals(setOf(SetField.WEIGHT, SetField.REPS), sets().single().missingFields)
+        assertFalse(stored(id).completed)
+
+        viewModel.onEvent(WeightChanged(id, "60"))
+        assertEquals(setOf(SetField.REPS), sets().single().missingFields)
+    }
+
+    @Test
+    fun clearingARequiredFieldOfACompletedSet_uncompletesIt() = runTest {
+        createActiveWorkout(bench.id)
+        val id = setId()
+        viewModel.onEvent(WeightChanged(id, "60"))
+        viewModel.onEvent(RepsChanged(id, "8"))
+        viewModel.onEvent(SetCheckToggled(id))
+        assertTrue(stored(id).completed)
+
+        viewModel.onEvent(RepsChanged(id, ""))
+
+        assertFalse(sets().single().completed)
+        assertEquals(WorkoutSet(id = id, order = 0, weightKg = 60.0), stored(id))
+    }
+
+    @Test
+    fun clearingAnOptionalField_keepsTheSetCompleted() = runTest {
+        // Bodyweight exercise: the (added) weight is optional.
+        createActiveWorkout(pullUp.id)
+        val id = setId()
+        viewModel.onEvent(WeightChanged(id, "10"))
+        viewModel.onEvent(RepsChanged(id, "8"))
+        viewModel.onEvent(SetCheckToggled(id))
+
+        viewModel.onEvent(WeightChanged(id, ""))
+
+        assertEquals(WorkoutSet(id = id, order = 0, reps = 8, completed = true), stored(id))
+    }
+
+    @Test
+    fun editRightAfterCompleting_buildsOnTheCompletedSet_soDatabaseAndUiAgree() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        createViewModel()
+        viewModel.onEvent(StartClicked)
+        advanceUntilIdle()
+        viewModel.onEvent(ExercisesPicked(listOf(bench.id)))
+        advanceUntilIdle()
+        val id = setId()
+        viewModel.onEvent(WeightChanged(id, "60"))
+        viewModel.onEvent(RepsChanged(id, "8"))
+        advanceUntilIdle()
+
+        // The edit arrives before the completion's database write has run.
+        viewModel.onEvent(SetCheckToggled(id))
+        viewModel.onEvent(RepsChanged(id, "10"))
+        advanceUntilIdle()
+
+        assertEquals(WorkoutSet(id = id, order = 0, weightKg = 60.0, reps = 10, completed = true), stored(id))
+        assertTrue(sets().single().completed)
+        assertEquals(SetInput(weight = "60", reps = "10"), viewModel.setInputs[id])
+    }
+
+    @Test
+    fun completedDuration_isWrittenBackInSeconds() = runTest {
+        createActiveWorkout(plank.id)
+        val id = setId()
+        viewModel.onEvent(DurationChanged(id, "1:30"))
+
+        viewModel.onEvent(SetCheckToggled(id))
+
+        assertEquals(SetInput(duration = "90"), viewModel.setInputs[id])
+    }
+
+    @Test
+    fun togglingACompletedSet_uncompletesItAndKeepsItsValues() = runTest {
+        createActiveWorkout(bench.id)
+        val id = setId()
+        viewModel.onEvent(WeightChanged(id, "60"))
+        viewModel.onEvent(RepsChanged(id, "8"))
+        viewModel.onEvent(SetCheckToggled(id))
+
+        viewModel.onEvent(SetCheckToggled(id))
+
+        assertEquals(WorkoutSet(id = id, order = 0, weightKg = 60.0, reps = 8, completed = false), stored(id))
+    }
+
+    // endregion
+
+    // region Finish and discard
+
+    @Test
+    fun finish_withoutCompletedSets_offersToDiscard() = runTest {
+        createActiveWorkout(bench.id)
+
+        viewModel.onEvent(FinishClicked)
+        assertEquals(WorkoutDialog.NoCompletedSets, active.dialog)
+
+        viewModel.onEvent(DialogDismissed)
+        assertNull(active.dialog)
+    }
+
+    @Test
+    fun finish_confirmed_deletesIncompleteSets_andReturnsToStart() = runTest {
+        createActiveWorkout(bench.id, plank.id)
+        val workoutId = active.workoutId
+        val benchSetId = setId(exerciseIndex = 0)
+        viewModel.onEvent(AddSetClicked(active.exercises[0].workoutExerciseId))
+        viewModel.onEvent(WeightChanged(benchSetId, "60"))
+        viewModel.onEvent(RepsChanged(benchSetId, "8"))
+        viewModel.onEvent(SetCheckToggled(benchSetId))
+
+        viewModel.onEvent(FinishClicked)
+        assertEquals(WorkoutDialog.ConfirmFinish(incompleteSetCount = 2), active.dialog)
+
+        viewModel.onEvent(FinishConfirmed)
+
+        assertEquals(WorkoutUiState.NoActiveWorkout(), state)
+        val finished = repository.observeFinishedWorkouts().first().single()
+        assertEquals(workoutId, finished.id)
+        assertEquals(clock.instant(), finished.finishedAt)
+        // Only the completed bench set is kept; the plank had no completed set and is removed.
+        assertEquals(listOf(listOf(benchSetId)), finished.exercises.map { exercise -> exercise.sets.map { it.id } })
+    }
+
+    @Test
+    fun discard_asksFirst_thenDeletesTheWorkout() = runTest {
+        createActiveWorkout(bench.id)
+
+        viewModel.onEvent(DiscardClicked)
+        assertEquals(WorkoutDialog.ConfirmDiscard, active.dialog)
+
+        viewModel.onEvent(DiscardConfirmed)
+
+        assertEquals(WorkoutUiState.NoActiveWorkout(), state)
+        assertNull(repository.observeActiveWorkout().first())
+        assertTrue(repository.observeFinishedWorkouts().first().isEmpty())
+    }
+
+    // endregion
+
+    /** A finished workout with one bench press set per (weight, reps) pair. */
+    private fun finishedBench(vararg sets: Pair<Double, Int>) = Workout(
+        id = 100,
+        startedAt = Instant.EPOCH,
+        finishedAt = Instant.EPOCH.plusSeconds(3_600),
+        exercises = listOf(
+            WorkoutExercise(
+                id = 100,
+                exercise = bench,
+                order = 0,
+                sets = sets.mapIndexed { index, (weight, reps) ->
+                    WorkoutSet(id = 100L + index, order = index, weightKg = weight, reps = reps, completed = true)
+                },
+            ),
+        ),
+    )
+}

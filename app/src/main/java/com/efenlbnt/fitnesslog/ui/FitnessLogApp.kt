@@ -9,9 +9,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -21,8 +25,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.efenlbnt.fitnesslog.ui.exercisepicker.ExercisePickerScreen
+import com.efenlbnt.fitnesslog.ui.exercisepicker.PICKED_EXERCISE_IDS
 import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryRoute
 import com.efenlbnt.fitnesslog.ui.history.HistoryScreen
+import com.efenlbnt.fitnesslog.ui.navigation.ExercisePickerRoute
 import com.efenlbnt.fitnesslog.ui.navigation.ExercisesRoute
 import com.efenlbnt.fitnesslog.ui.navigation.HistoryRoute
 import com.efenlbnt.fitnesslog.ui.navigation.ProgressRoute
@@ -30,6 +37,7 @@ import com.efenlbnt.fitnesslog.ui.navigation.SettingsRoute
 import com.efenlbnt.fitnesslog.ui.navigation.TopLevelDestination
 import com.efenlbnt.fitnesslog.ui.navigation.WorkoutRoute
 import com.efenlbnt.fitnesslog.ui.progress.ProgressScreen
+import com.efenlbnt.fitnesslog.ui.resttimer.RestTimerHost
 import com.efenlbnt.fitnesslog.ui.settings.SettingsScreen
 import com.efenlbnt.fitnesslog.ui.theme.FitnessLogTheme
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutScreen
@@ -42,14 +50,19 @@ fun FitnessLogApp(
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+    val showBottomBar = currentDestination?.hasRoute(ExercisePickerRoute::class) != true
 
     Scaffold(
         modifier = modifier,
+        // Shown on every tab while a rest is running; handles the status bar inset itself.
+        topBar = { RestTimerHost() },
         bottomBar = {
-            FitnessLogNavigationBar(
-                currentDestination = currentDestination,
-                onDestinationClick = { destination -> navController.navigateToTopLevel(destination) },
-            )
+            if (showBottomBar) {
+                FitnessLogNavigationBar(
+                    currentDestination = currentDestination,
+                    onDestinationClick = { destination -> navController.navigateToTopLevel(destination) },
+                )
+            }
         },
     ) { innerPadding ->
         NavHost(
@@ -59,7 +72,28 @@ fun FitnessLogApp(
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding),
         ) {
-            composable<WorkoutRoute> { WorkoutScreen() }
+            composable<WorkoutRoute> { entry ->
+                val pickedExerciseIds by remember(entry) {
+                    entry.savedStateHandle.getStateFlow<LongArray?>(PICKED_EXERCISE_IDS, null)
+                }.collectAsStateWithLifecycle()
+                WorkoutScreen(
+                    pickedExerciseIds = pickedExerciseIds,
+                    onPickedExerciseIdsConsumed = { entry.savedStateHandle[PICKED_EXERCISE_IDS] = null },
+                    onAddExercisesClick = dropUnlessResumed { navController.navigate(ExercisePickerRoute) },
+                )
+            }
+            composable<ExercisePickerRoute> { entry ->
+                ExercisePickerScreen(
+                    onCloseClick = dropUnlessResumed { navController.popBackStack() },
+                    onExercisesPicked = { ids ->
+                        // Same guard as dropUnlessResumed: a second tap must not pop the screen below.
+                        if (entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
+                            navController.previousBackStackEntry?.savedStateHandle?.set(PICKED_EXERCISE_IDS, ids)
+                            navController.popBackStack()
+                        }
+                    },
+                )
+            }
             composable<ExercisesRoute> { ExerciseLibraryRoute() }
             composable<HistoryRoute> { HistoryScreen() }
             composable<ProgressRoute> { ProgressScreen() }

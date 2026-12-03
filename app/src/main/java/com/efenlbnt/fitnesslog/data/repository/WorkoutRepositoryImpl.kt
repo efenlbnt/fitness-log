@@ -26,6 +26,11 @@ class WorkoutRepositoryImpl @Inject constructor(
 
     override fun observeWorkout(id: Long): Flow<Workout?> = workoutDao.observeById(id).map { it?.toDomain() }
 
+    override fun observePreviousSets(exerciseIds: Set<Long>): Flow<Map<Long, List<WorkoutSet>>> =
+        workoutSetDao.observePreviousSets(exerciseIds.toList()).map { rows ->
+            rows.groupBy(keySelector = { it.exerciseId }, valueTransform = { it.set.toDomain() })
+        }
+
     override suspend fun createWorkout(startedAt: Instant): Long =
         workoutDao.insertWorkout(WorkoutEntity(startedAt = startedAt, finishedAt = null, note = null))
 

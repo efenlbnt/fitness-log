@@ -7,7 +7,7 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 | 01 | Proje iskeleti ve CI | ✅ Tamamlandı | 2026-12-03 | Lint/test/build + 2/2 cihaz testi yeşil; SDK 37'ye yükseltildi |
 | 02 | Domain modeli ve Room veritabanı | ✅ Tamamlandı | 2026-12-03 | Room v1 (6 tablo), DAO testleri Robolectric ile CI'da; fake repository'ler `src/test/.../fake` |
 | 03 | Egzersiz kütüphanesi | ✅ Tamamlandı | 2026-12-03 | 64 hazır egzersiz (seed), 5. sekme, arama + filtre, özel egzersiz ekle/düzenle/sil; 66 unit + 2 cihaz testi yeşil |
-| 04 | Aktif antrenman kaydı akışı | ⏳ Bekliyor | | |
+| 04 | Aktif antrenman kaydı akışı | ✅ Tamamlandı | 2026-12-03 | Başlat/egzersiz ekle/set kaydet/bitir/iptal, önceki değer ipuçları, dinlenme sayacı + arka plan bildirimi; 153 unit (Robolectric+Hilt akış testi dahil) + 2 cihaz testi yeşil |
 | 05 | Rutinler (antrenman şablonları) | ⏳ Bekliyor | | |
 | 06 | Antrenman geçmişi ve detay | ⏳ Bekliyor | | |
 | 07 | İlerleme grafikleri ve kişisel rekorlar | ⏳ Bekliyor | | |
@@ -32,6 +32,14 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 - 2026-12-03 — **TextField deseni:** TextField değerleri (arama, form adları) ViewModel'de senkron Compose `mutableStateOf` ile tutulur (Google "Effective state management for TextField"); geri kalan her şey `StateFlow<UiState>`. Sebep: değer async `combine/stateIn` hattından dönünce hızlı yazımda harfler karışıyordu ("press" → "pessr"). Adım 04 ve 09'daki formlar da bu deseni kullanır.
 - 2026-12-03 — Gradle daemon JVM'i Temurin 21'e sabitlendi (`gradle/gradle-daemon-jvm.properties` + `settings.gradle.kts`'de foojay-resolver-convention 1.0.0; kullanıcı onayı). Sebep: Android Studio JBR'ı 25'e çıktı, detekt 1.23.8 onda çalışmıyor. CI zaten Temurin 21. Gradle'ı başlatmak için JAVA_HOME (JBR) yine gerekli.
 - 2026-12-03 — Ekran görüntüleri İngilizce, `docs/media/NN-*.png` adlandırması, 1200 px yüksekliğe küçültülmüş.
+- 2026-12-03 — Antrenman akışı (kullanıcı kararları): tek aktif antrenman (DB'de `finishedAt = null`, uygulama öldürülünce sürer). Yeni set boş açılır; ipucu `ActiveWorkout.hintFor` = önceki bitmiş antrenmanın aynı sıradaki tamamlanmış seti, yoksa üstteki setin girilen değerleri. Tike basınca boş alanlar **alan bazında** ipucundan dolar ("ekranda ne görünüyorsa o kaydedilir"). Bitirirken tamamlanmamış setler uyarıyla silinir, setsiz egzersiz çıkar; hiç tamamlanmış set yoksa bitirilmez, iptal önerilir. "Bitir" her zaman onay sorar. Aynı egzersiz iki kez eklenebilir. Antrenman notu Adım 06'da.
+- 2026-12-03 — Use case'ler `domain/usecase/` (Start, ObserveActive, AddExercises, CompleteSet, Finish, Discard); tek repository çağrılı işler (değer güncelleme, set ekleme/silme, egzersiz çıkarma) için use case yok, VM repository'yi doğrudan kullanır. `java.time.Clock` DI ile.
+- 2026-12-03 — Girdi: ağırlıkta "," ve "." kabul (en fazla 2 ondalık), süre alanı saniye ("1:30" da ayrıştırılır; "Önceki" sütunu m:ss gösterir). Her değişiklik hemen DB'ye yazılır.
+- 2026-12-03 — Dinlenme sayacı: sabit 90 sn (`DEFAULT_REST_SEC`, Adım 09'da ayar), ±15, atla. Bellek içi `@Singleton RestTimer` (süreç ölünce kaybolur); `CompleteSetUseCase` başlatır, Finish/Discard durdurur. Banner uygulama düzeyinde `Scaffold(topBar)`, ön planda sıfırda titreşir.
+- 2026-12-03 — Arka plan bildirimi: AlarmManager (exact izin varsa exact, yoksa gecikebilen inexact — kullanıcı onayı); `USE_EXACT_ALARM` yok. Ön plandaysa bildirim gösterilmez. POST_NOTIFICATIONS ilk "Antrenman başlat"ta istenir; exact alarm açıklaması bir kez snackbar. DataStore tek örnek (`DataStoreModule`, dosya `settings`) — Adım 09 aynı örneği kullanmalı.
+- 2026-12-03 — Seçici sonucu `savedStateHandle` ile döner (`PICKED_EXERCISE_IDS`, `LongArray`); Adım 05'te rutin düzenleyici aynı seçiciyi kullanır.
+- 2026-12-03 — Testler: Compose UI akış testleri Robolectric + Hilt ile `src/test`'te (CI'da koşar): `@HiltAndroidTest`, `HiltTestApplication`, `TestDatabaseModule` (in-memory Room), `GrantPermissionsRule`. `FitnessLogAppTest` (cihaz) gerçek uygulama grafiğiyle duman testi.
+- 2026-12-03 — Süreç: paralel ajanlar aynı anda Gradle çalıştırınca `app/build` (KSP önbelleği) bozuluyor. Paralel gruplarda ajanlar yalnızca kendi hedefli testlerini koşar (`--tests`), tam doğrulamayı şef tek başına ve temiz build ile yapar.
 - Yerelde `local.properties` (`sdk.dir=$HOME/Library/Android/sdk`) gerekli; gitignore'da olduğu için temiz checkout'ta yeniden oluşturulmalı.
 - Yerelde komut satırında Java yok: gradle komutları `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"` ile çalıştırılıyor.
 
@@ -39,5 +47,6 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 2026-12-03 — Adım 01 tamamlandı: Compose iskeleti, Hilt, type-safe navigasyonlu 4 sekme, M3 tema, ktlint/detekt, GitHub Actions, README/LICENSE. Code review: onay, kritik bulgu yok. Ardından compileSdk/targetSdk 37'ye yükseltildi.
 2026-12-03 — Adım 02 tamamlandı: domain modelleri + repository arayüzleri, Room v1 + DAO'lar + Hilt, fake repository'ler, Robolectric DAO testleri. Code review bulguları (CI JDK 21, fake/gerçek sözleşme uyumu) düzeltildi.
 2026-12-03 — Adım 03 tamamlandı: seed (64 egzersiz), Egzersizler sekmesi (arama, kas grubu filtresi, gruplu liste, boş durumlar), özel egzersiz bottom sheet'i (doğrulama, silme onayı, arşiv mesajı), 22 ViewModel testi + seed testleri. Emülatörde uçtan uca denendi; TextField harf karışması hatası bulunup düzeltildi. Code review: düzeltmelerle onay, kritik bulgu yok.
-Ertelenen sorular: antrenmana ad/routineId (Adım 05/06), not düzenleme (Adım 04/06), silmede geri al yaklaşımı (Adım 06).
-Sıradaki: Adım 04 — Aktif antrenman kaydı akışı.
+2026-12-03 — Adım 04 tamamlandı: use case'ler + ipucu sorgusu, aktif antrenman ekranı ve çoklu seçimli egzersiz seçici, dinlenme sayacı banner'ı, AlarmManager ile arka plan bildirimi ve izin akışları, Robolectric + Hilt kritik akış testi. Emülatörde uçtan uca denendi. Code review: onay; 3 önemli bulgu (seçimin kaybolması, tamamlama/yazım yarışı, UI→data bağımlılığı) ve küçükler düzeltildi.
+Ertelenen sorular: antrenmana ad/routineId (Adım 05/06), not düzenleme (Adım 06), silmede geri al yaklaşımı (Adım 06).
+Sıradaki: Adım 05 — Rutinler (antrenman şablonları).

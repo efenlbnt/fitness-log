@@ -54,4 +54,24 @@ class WorkoutRepositoryImplTest {
         assertEquals(listOf(0, 1, 2), sets.map { it.order })
         assertEquals(listOf(75.0, 80.0, 85.0), sets.map { it.weightKg })
     }
+
+    @Test
+    fun observePreviousSets_groupsSetsByExerciseId() = runTest {
+        val workoutDao = db.workoutDao()
+        val setDao = db.workoutSetDao()
+        val benchId = db.exerciseDao().insert(exerciseEntity("Bench Press"))
+        val squatId = db.exerciseDao().insert(exerciseEntity("Squat"))
+        val workoutId = workoutDao.insertWorkout(workoutEntity(startedAtMillis = 1_000, finishedAtMillis = 2_000))
+        val benchRowId = workoutDao.addExercise(workoutId, benchId)
+        val squatRowId = workoutDao.addExercise(workoutId, squatId)
+        setDao.addSet(setEntity(benchRowId, weightKg = 60.0, completed = true))
+        setDao.addSet(setEntity(squatRowId, weightKg = 100.0, completed = true))
+        setDao.addSet(setEntity(benchRowId, weightKg = 62.5, completed = true))
+
+        val previous = repository.observePreviousSets(setOf(benchId, squatId)).first()
+
+        assertEquals(setOf(benchId, squatId), previous.keys)
+        assertEquals(listOf(0 to 60.0, 1 to 62.5), previous.getValue(benchId).map { it.order to it.weightKg })
+        assertEquals(listOf(100.0), previous.getValue(squatId).map { it.weightKg })
+    }
 }

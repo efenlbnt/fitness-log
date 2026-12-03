@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Rest timer: short vibration when the rest is over. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Rest timer: notification when the rest is over while the app is in the background. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Rest timer: the alarm behind that notification fires on time (falls back to an inexact alarm). -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
     <application
         android:name=".FitnessLogApplication"
         android:allowBackup="true"
@@ -15,6 +22,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <receiver
+            android:name=".data.restalarm.RestOverReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

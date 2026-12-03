@@ -21,3 +21,12 @@ Kapsam dışı ama ileride yapılabilecek fikirler.
 - Egzersiz editör sheet'i için Compose UI testi (kaydedince kapanma, scrim'e dokununca tek `EditorDismissed`) — Hilt test altyapısıyla birlikte, Adım 10 adayı
 - Uygulama içi dil seçimi gelirse (Adım 09) egzersiz listesinin locale'i `StateFlow` olarak `combine`'a eklenmeli; şu an dil değişiminde liste bir sonraki emisyona kadar eski dilde kalabilir
 - RESISTANCE_BAND ekipmanlı hazır egzersizler (seed'de yok)
+- Süre girişi için dk/sn ayrı alanlar ya da ":" yazılabilen klavye (sayı klavyesinde ":" yok; şu an saniye giriliyor)
+- TextField deseninin `TextFieldState`'e taşınması (değer tabanlı `BasicTextField` bu BOM'da deprecated) — Adım 10 adayı
+- Tamamlanmış seti olan egzersizi antrenmandan çıkarırken onay sorulması
+- Antrenman bitirilince "Antrenman kaydedildi" snackbar'ı
+- Cihaz testi (`FitnessLogAppTest`) için HiltTestRunner + in-memory DB (`androidx.test:runner` gerekir); şu an gerçek uygulama grafiğiyle salt okuma yapan duman testi, kritik akış Robolectric'te
+- Antrenman çoklu yazımlarını (egzersiz + ilk set, bitirirken silme + finish) repository'de `@Transaction`'lı metotlara taşıma — Adım 06/10 adayı
+- Aktif antrenman ekranında locale tek kaynaktan (VM `Locale.getDefault()` vs. Composable `LocalConfiguration`) — Adım 09'daki uygulama içi dil seçimiyle birlikte
+- Application'da `MainScope()` yerine Hilt'ten `@ApplicationScope CoroutineScope` — Adım 09 (WorkManager) ile birlikte
+- Sayaç başlayınca/atlanınca eski "Dinlenme bitti" bildirimini kaldırma; exact alarm izni sonradan verilince çalışan alarmı exact'e çevirme (`ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`)

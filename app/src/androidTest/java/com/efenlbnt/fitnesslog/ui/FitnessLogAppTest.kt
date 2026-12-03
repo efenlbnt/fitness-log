@@ -5,39 +5,32 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
+import com.efenlbnt.fitnesslog.MainActivity
 import com.efenlbnt.fitnesslog.R
-import com.efenlbnt.fitnesslog.ui.theme.FitnessLogTheme
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Bottom bar navigation of the real app. The screens use `hiltViewModel()`, so the test starts [MainActivity]
+ * in the app's own Hilt graph. It only reads data, and checks the workout tab by its title, which is shown
+ * whether or not a workout is in progress on the device.
+ */
 @RunWith(AndroidJUnit4::class)
 class FitnessLogAppTest {
 
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createAndroidComposeRule<MainActivity>()
 
-    private fun string(@StringRes id: Int): String =
-        InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
-
-    @Before
-    fun setUp() {
-        composeRule.setContent {
-            FitnessLogTheme {
-                FitnessLogApp()
-            }
-        }
-    }
+    private fun string(@StringRes id: Int): String = composeRule.activity.getString(id)
 
     @Test
     fun startsOnWorkoutTab() {
-        composeRule.onNodeWithText(string(R.string.workout_placeholder)).assertIsDisplayed()
+        workoutTitle().assertIsDisplayed()
         tab(R.string.nav_workout).assertIsSelected()
     }
 
@@ -47,7 +40,6 @@ class FitnessLogAppTest {
             R.string.nav_history to R.string.history_placeholder,
             R.string.nav_progress to R.string.progress_placeholder,
             R.string.nav_settings to R.string.settings_placeholder,
-            R.string.nav_workout to R.string.workout_placeholder,
         )
 
         tabs.forEach { (label, placeholder) ->
@@ -56,8 +48,14 @@ class FitnessLogAppTest {
             tab(label).assertIsSelected()
             composeRule.onNodeWithText(string(placeholder)).assertIsDisplayed()
         }
+
+        tab(R.string.nav_workout).performClick()
+        tab(R.string.nav_workout).assertIsSelected()
+        workoutTitle().assertIsDisplayed()
     }
 
     // Nav bar items merge their label into a clickable node; screen titles with the same text are not clickable.
     private fun tab(@StringRes label: Int) = composeRule.onNode(hasText(string(label)) and hasClickAction())
+
+    private fun workoutTitle() = composeRule.onNode(hasText(string(R.string.workout_title)) and !hasClickAction())
 }

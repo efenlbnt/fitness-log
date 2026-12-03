@@ -22,7 +22,6 @@ import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.MessageShown
 import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.MuscleGroupFilterClicked
 import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.QueryChanged
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.text.Collator
 import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -213,37 +212,3 @@ class ExerciseLibraryViewModel internal constructor(
         const val STOP_TIMEOUT_MS = 5_000L
     }
 }
-
-private const val TURKISH = "tr"
-
-/** Filters by [muscleGroup] (all if `null`) AND [query], then groups in [MuscleGroup] order. */
-private fun List<Exercise>.toGroups(query: String, muscleGroup: MuscleGroup?, locale: Locale): List<ExerciseGroup> {
-    val normalizedQuery = query.normalizeForSearch()
-    val useTurkishNames = locale.language == TURKISH
-    val collator = Collator.getInstance(locale)
-    val byMuscleGroup = filter { muscleGroup == null || it.muscleGroup == muscleGroup }
-        .filter { it.matches(normalizedQuery) }
-        .groupBy { it.muscleGroup }
-    return MuscleGroup.entries.mapNotNull { group ->
-        byMuscleGroup[group]?.let { exercises ->
-            ExerciseGroup(
-                muscleGroup = group,
-                exercises = exercises
-                    .map { it.toListItem(useTurkishNames) }
-                    .sortedWith(compareBy(collator) { it.displayName }),
-            )
-        }
-    }
-}
-
-/** Searches both names; [normalizedQuery] must already be normalized. An empty query matches everything. */
-private fun Exercise.matches(normalizedQuery: String): Boolean = normalizedQuery.isEmpty() ||
-    name.normalizeForSearch().contains(normalizedQuery) ||
-    nameTr?.normalizeForSearch()?.contains(normalizedQuery) == true
-
-private fun Exercise.toListItem(useTurkishNames: Boolean) = ExerciseListItem(
-    id = id,
-    displayName = if (useTurkishNames) nameTr ?: name else name,
-    equipment = equipment,
-    isCustom = isCustom,
-)

@@ -98,4 +98,29 @@ class FakeWorkoutRepositoryTest {
         assertEquals(entry + 1, newEntry)
         assertEquals(setId + 1, repository.addSet(newEntry, WorkoutSet(order = 0, reps = 5)))
     }
+
+    @Test
+    fun observePreviousSets_usesCompletedSetsOfLatestFinishedWorkoutWithAny_andIgnoresActiveWorkout() = runTest {
+        suspend fun workout(startedAt: Long, finish: Boolean, vararg sets: WorkoutSet) {
+            val id = repository.createWorkout(Instant.ofEpochSecond(startedAt))
+            val entry = repository.addExercise(id, bench.id)
+            sets.forEach { repository.addSet(entry, it) }
+            if (finish) repository.finishWorkout(id, Instant.ofEpochSecond(startedAt + 50))
+        }
+        workout(100, finish = true, WorkoutSet(order = 0, weightKg = 50.0, reps = 10, completed = true))
+        workout(
+            200,
+            finish = true,
+            WorkoutSet(order = 0, weightKg = 60.0, reps = 8, completed = true),
+            WorkoutSet(order = 0, weightKg = 65.0, reps = 6),
+            WorkoutSet(order = 0, weightKg = 62.5, reps = 7, completed = true),
+        )
+        workout(300, finish = true, WorkoutSet(order = 0, weightKg = 70.0, reps = 5))
+        workout(400, finish = false, WorkoutSet(order = 0, weightKg = 100.0, reps = 1, completed = true))
+
+        val previous = repository.observePreviousSets(setOf(bench.id, squat.id)).first()
+
+        assertEquals(setOf(bench.id), previous.keys)
+        assertEquals(listOf(60.0 to 8, 62.5 to 7), previous.getValue(bench.id).map { it.weightKg to it.reps })
+    }
 }

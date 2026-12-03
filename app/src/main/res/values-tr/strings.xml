@@ -10,7 +10,6 @@
 
     <!-- Placeholder screens -->
     <string name="workout_title">Antrenman</string>
-    <string name="workout_placeholder">Bir antrenman başlat ya da rutin seç. Yakında.</string>
     <string name="history_title">Geçmiş</string>
     <string name="history_placeholder">Tamamladığın antrenmanlar burada görünecek.</string>
     <string name="progress_title">İlerleme</string>
@@ -78,4 +77,61 @@
     <string name="exercise_type_weight_reps">Ağırlık ve tekrar</string>
     <string name="exercise_type_bodyweight_reps">Vücut ağırlığıyla tekrar</string>
     <string name="exercise_type_duration">Süre</string>
+
+    <!-- Workout tab -->
+    <string name="workout_start_title">Antrenmana hazır mısın?</string>
+    <string name="workout_start_description">Boş bir antrenman başlat, egzersizleri ilerledikçe ekle.</string>
+    <string name="workout_start">Antrenman başlat</string>
+    <string name="workout_finish">Bitir</string>
+    <string name="workout_more_options">Diğer seçenekler</string>
+    <string name="workout_discard">Antrenmanı iptal et</string>
+    <string name="workout_elapsed">Geçen süre %1$s</string>
+    <string name="workout_add_exercises">Egzersiz ekle</string>
+    <string name="workout_no_exercises_title">Henüz egzersiz yok</string>
+    <string name="workout_no_exercises_description">Setlerini kaydetmeye başlamak için egzersiz ekle.</string>
+    <string name="workout_exercise_options">%1$s seçenekleri</string>
+    <string name="workout_remove_exercise">Egzersizi çıkar</string>
+    <string name="workout_column_set">Set</string>
+    <string name="workout_column_previous">Önceki</string>
+    <string name="workout_column_weight">kg</string>
+    <string name="workout_column_added_weight">+kg</string>
+    <string name="workout_column_reps">Tekrar</string>
+    <string name="workout_column_duration">Süre (sn)</string>
+    <string name="workout_add_set">Set ekle</string>
+    <string name="workout_set_options">Set %1$d seçenekleri</string>
+    <string name="workout_delete_set">Seti sil</string>
+    <string name="workout_complete_set">Set %1$d tamamla</string>
+    <string name="workout_field_weight">Set %1$d ağırlık, kg</string>
+    <string name="workout_field_added_weight">Set %1$d ek ağırlık, kg</string>
+    <string name="workout_field_reps">Set %1$d tekrar</string>
+    <string name="workout_field_duration">Set %1$d süre</string>
+    <string name="workout_field_required">Gerekli</string>
+    <string name="workout_previous_weight_reps">%1$s kg × %2$d</string>
+    <string name="workout_previous_added_weight_reps">+%1$s kg × %2$d</string>
+    <plurals name="workout_previous_reps">
+        <item quantity="one">%1$d tekrar</item>
+        <item quantity="other">%1$d tekrar</item>
+    </plurals>
+
+    <!-- Workout dialogs -->
+    <string name="workout_finish_dialog_title">Antrenman bitirilsin mi?</string>
+    <string name="workout_finish_dialog_text">Antrenmanın geçmişine kaydedilecek.</string>
+    <plurals name="workout_finish_dialog_incomplete">
+        <item quantity="one">%1$d set tamamlanmadı ve silinecek.</item>
+        <item quantity="other">%1$d set tamamlanmadı ve silinecek.</item>
+    </plurals>
+    <string name="workout_no_completed_dialog_title">Hiç set tamamlanmadı</string>
+    <string name="workout_no_completed_dialog_text">Antrenmanı iptal etmek ister misin?</string>
+    <string name="workout_discard_dialog_title">Antrenman iptal edilsin mi?</string>
+    <string name="workout_discard_dialog_text">Bu antrenmandaki tüm egzersizler ve setler silinecek.</string>
+    <string name="workout_discard_dialog_confirm">İptal et</string>
+    <string name="workout_dialog_cancel">Vazgeç</string>
+    <string name="workout_dialog_keep">Devam et</string>
+
+    <!-- Exercise picker -->
+    <string name="exercise_picker_title">Egzersiz ekle</string>
+    <string name="exercise_picker_close">Kapat</string>
+    <string name="exercise_picker_add">Ekle</string>
+    <string name="exercise_picker_add_count">Ekle (%1$d)</string>
+    <string name="exercise_picker_empty_description">Önce Egzersizler sekmesinde egzersiz oluştur.</string>
 </resources>

@@ -20,6 +20,15 @@ interface WorkoutRepository {
     /** Emits the workout with [id] with its exercises and sets, or `null` if it does not exist. */
     fun observeWorkout(id: Long): Flow<Workout?>
 
+    /**
+     * Emits, for each of [exerciseIds], the completed sets of that exercise from the most recently started
+     * finished workout in which it has at least one completed set, in set order. Used as "previous" hints;
+     * the in-progress workout is never used since it is not finished. Exercises without such a workout are
+     * absent from the map. If the exercise occurs more than once in that workout, the sets of all occurrences
+     * are concatenated in exercise order.
+     */
+    fun observePreviousSets(exerciseIds: Set<Long>): Flow<Map<Long, List<WorkoutSet>>>
+
     /** Creates an empty in-progress workout started at [startedAt] and returns its id. */
     suspend fun createWorkout(startedAt: Instant): Long
 

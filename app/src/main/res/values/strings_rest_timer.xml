@@ -1,0 +1,26 @@
+<resources>
+    <!-- Rest timer banner -->
+    <string name="rest_timer_pane_title">Rest timer</string>
+    <string name="rest_timer_label">Rest</string>
+    <!-- %1$d: seconds removed from / added to the rest -->
+    <string name="rest_timer_shorten">−%1$d s</string>
+    <string name="rest_timer_extend">+%1$d s</string>
+    <string name="rest_timer_skip">Skip</string>
+    <plurals name="rest_timer_shorten_description">
+        <item quantity="one">Shorten rest by %1$d second</item>
+        <item quantity="other">Shorten rest by %1$d seconds</item>
+    </plurals>
+    <plurals name="rest_timer_extend_description">
+        <item quantity="one">Extend rest by %1$d second</item>
+        <item quantity="other">Extend rest by %1$d seconds</item>
+    </plurals>
+    <string name="rest_timer_skip_description">Skip rest</string>
+    <!-- Rest over notification (app in the background) -->
+    <string name="rest_alarm_channel_name">Rest timer</string>
+    <string name="rest_alarm_channel_description">Alerts you when a rest is over</string>
+    <string name="rest_alarm_notification_title">Rest is over</string>
+    <string name="rest_alarm_notification_text">Time for your next set.</string>
+    <!-- Snackbar shown once when exact alarms are not allowed -->
+    <string name="rest_alarm_exact_rationale">Allow alarms so rest notifications arrive on time.</string>
+    <string name="rest_alarm_exact_rationale_action">Allow</string>
+</resources>
