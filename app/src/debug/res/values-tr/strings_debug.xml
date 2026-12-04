@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only (sample data tools on the settings screen). -->
+<resources>
+    <string name="debug_section_title">Geliştirici araçları</string>
+    <string name="debug_generate">Örnek veri üret</string>
+    <string name="debug_clear">Tüm verileri sil</string>
+    <string name="debug_generate_dialog_title">Örnek veri üretilsin mi?</string>
+    <string name="debug_generate_dialog_text">Tüm antrenmanlar ve rutinler silinip yerine 12 haftalık örnek antrenman ve 3 rutin yazılacak. Egzersiz kütüphanesi değişmez.</string>
+    <string name="debug_clear_dialog_title">Tüm veriler silinsin mi?</string>
+    <string name="debug_clear_dialog_text">Tüm antrenmanlar (devam eden dahil) ve rutinler silinecek. Egzersiz kütüphanesi değişmez.</string>
+    <string name="debug_dialog_generate">Üret</string>
+    <string name="debug_dialog_clear">Sil</string>
+    <string name="debug_dialog_cancel">İptal</string>
+    <string name="debug_result_generated">Örnek veri oluşturuldu: %1$d antrenman, %2$d rutin.</string>
+    <string name="debug_result_cleared">Tüm antrenmanlar ve rutinler silindi.</string>
+    <string name="debug_result_failed">Başarısız: %1$s</string>
+</resources>

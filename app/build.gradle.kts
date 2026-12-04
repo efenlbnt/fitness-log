@@ -69,6 +69,8 @@ ktlint {
 detekt {
     buildUponDefaultConfig = true
     config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    // The default only covers src/main and src/test; also check the build-type source sets.
+    source.setFrom("src/main/java", "src/test/java", "src/debug/java", "src/release/java", "src/testDebug/java")
 }
 
 dependencies {

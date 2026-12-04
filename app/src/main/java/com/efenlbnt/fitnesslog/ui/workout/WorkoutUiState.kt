@@ -3,6 +3,7 @@ package com.efenlbnt.fitnesslog.ui.workout
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.SetField
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
+import com.efenlbnt.fitnesslog.ui.records.RecordCelebration
 import com.efenlbnt.fitnesslog.ui.routines.RoutineNameError
 import com.efenlbnt.fitnesslog.ui.routines.RoutineSummaryUi
 import java.time.Instant
@@ -15,13 +16,17 @@ sealed interface WorkoutUiState {
      * @property isStarting `true` while a workout is being created; the start button is disabled meanwhile.
      * @property routines Saved routines, sorted by name.
      * @property userMessage One-off message to show in a snackbar; send [WorkoutUiEvent.MessageShown] once shown.
+     * Not shown while [celebration] is open.
      * @property saveAsRoutine The "save as routine" dialog, `null` if it is not open.
+     * @property celebration Records broken by the workout finished last, if it broke an estimated 1RM record; send
+     * [WorkoutUiEvent.RecordCelebrationDismissed] once closed.
      */
     data class NoActiveWorkout(
         val isStarting: Boolean = false,
         val routines: List<RoutineSummaryUi> = emptyList(),
         val userMessage: WorkoutMessage? = null,
         val saveAsRoutine: SaveAsRoutineDialog? = null,
+        val celebration: RecordCelebration? = null,
     ) : WorkoutUiState
 
     /**

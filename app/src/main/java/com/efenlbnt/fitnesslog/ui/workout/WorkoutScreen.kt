@@ -50,6 +50,7 @@ import com.efenlbnt.fitnesslog.R
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.SetField
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
+import com.efenlbnt.fitnesslog.ui.records.RecordCelebrationDialog
 import com.efenlbnt.fitnesslog.ui.restalarm.ExactAlarmRationaleEffect
 import com.efenlbnt.fitnesslog.ui.restalarm.rememberNotificationPermissionThen
 import com.efenlbnt.fitnesslog.ui.routines.RoutineSummaryUi
@@ -57,6 +58,7 @@ import com.efenlbnt.fitnesslog.ui.theme.FitnessLogTheme
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DiscardClicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.ExercisesPicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.FinishClicked
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.RecordCelebrationDismissed
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.StartClicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.StartRoutineClicked
 import java.time.Duration
@@ -133,7 +135,8 @@ fun WorkoutScreen(
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-    (uiState as? WorkoutUiState.NoActiveWorkout)?.userMessage?.let { message ->
+    // The celebration comes first; the "workout saved" snackbar (offering "save as routine") once it is closed.
+    (uiState as? WorkoutUiState.NoActiveWorkout)?.takeIf { it.celebration == null }?.userMessage?.let { message ->
         UserMessageEffect(message = message, snackbarHostState = snackbarHostState, onEvent = onEvent)
     }
     Scaffold(
@@ -204,8 +207,16 @@ fun WorkoutScreen(
     when (uiState) {
         is WorkoutUiState.Active -> WorkoutDialogHost(dialog = uiState.dialog, onEvent = onEvent)
 
-        is WorkoutUiState.NoActiveWorkout -> uiState.saveAsRoutine?.let { dialog ->
-            SaveAsRoutineDialog(name = routineName, error = dialog.nameError, onEvent = onEvent)
+        is WorkoutUiState.NoActiveWorkout -> {
+            uiState.celebration?.let { celebration ->
+                RecordCelebrationDialog(
+                    celebration = celebration,
+                    onDismiss = { onEvent(RecordCelebrationDismissed) },
+                )
+            }
+            uiState.saveAsRoutine?.let { dialog ->
+                SaveAsRoutineDialog(name = routineName, error = dialog.nameError, onEvent = onEvent)
+            }
         }
 
         WorkoutUiState.Loading -> Unit

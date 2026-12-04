@@ -18,6 +18,7 @@ import com.efenlbnt.fitnesslog.domain.repository.WorkoutRepository
 import com.efenlbnt.fitnesslog.domain.usecase.AddExercisesToWorkoutUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.CompleteSetResult
 import com.efenlbnt.fitnesslog.domain.usecase.CompleteSetUseCase
+import com.efenlbnt.fitnesslog.domain.usecase.DetectNewRecordsUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.DiscardWorkoutUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.FinishWorkoutResult
 import com.efenlbnt.fitnesslog.domain.usecase.FinishWorkoutUseCase
@@ -26,6 +27,8 @@ import com.efenlbnt.fitnesslog.domain.usecase.SaveWorkoutAsRoutineUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.StartWorkoutFromRoutineUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.StartWorkoutUseCase
 import com.efenlbnt.fitnesslog.ui.exercises.displayName
+import com.efenlbnt.fitnesslog.ui.records.RecordCelebration
+import com.efenlbnt.fitnesslog.ui.records.toCelebration
 import com.efenlbnt.fitnesslog.ui.routines.RoutineSummaryUi
 import com.efenlbnt.fitnesslog.ui.routines.validateRoutineName
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.AddSetClicked
@@ -37,6 +40,7 @@ import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.ExercisesPicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.FinishClicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.FinishConfirmed
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.MessageShown
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.RecordCelebrationDismissed
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.RemoveExerciseClicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.RoutineNameChanged
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.SaveAsRoutineClicked
@@ -49,6 +53,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.text.Collator
 import java.util.Locale
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -88,6 +93,7 @@ class WorkoutViewModel internal constructor(
     private val finishWorkout: FinishWorkoutUseCase,
     private val discardWorkout: DiscardWorkoutUseCase,
     private val saveWorkoutAsRoutine: SaveWorkoutAsRoutineUseCase,
+    private val detectNewRecords: DetectNewRecordsUseCase,
     private val repository: WorkoutRepository,
     routineRepository: RoutineRepository,
     private val currentLocale: () -> Locale,
@@ -103,6 +109,7 @@ class WorkoutViewModel internal constructor(
         finishWorkout: FinishWorkoutUseCase,
         discardWorkout: DiscardWorkoutUseCase,
         saveWorkoutAsRoutine: SaveWorkoutAsRoutineUseCase,
+        detectNewRecords: DetectNewRecordsUseCase,
         repository: WorkoutRepository,
         routineRepository: RoutineRepository,
     ) : this(
@@ -114,6 +121,7 @@ class WorkoutViewModel internal constructor(
         finishWorkout,
         discardWorkout,
         saveWorkoutAsRoutine,
+        detectNewRecords,
         repository,
         routineRepository,
         { Locale.getDefault() },
@@ -189,6 +197,7 @@ class WorkoutViewModel internal constructor(
             is RoutineNameChanged -> changeRoutineName(event.text)
             SaveRoutineConfirmed -> saveAsRoutine()
             MessageShown -> startScreen.update { it.copy(userMessage = null) }
+            RecordCelebrationDismissed -> startScreen.update { it.copy(celebration = null) }
         }
     }
 
@@ -297,7 +306,8 @@ class WorkoutViewModel internal constructor(
             when (finishWorkout(workout.id)) {
                 FinishWorkoutResult.FINISHED -> {
                     finishedWorkout = workout
-                    startScreen.update { it.copy(userMessage = WorkoutMessage.WORKOUT_SAVED) }
+                    // Detecting records only reads, so it does not hold up the write queue.
+                    viewModelScope.launch { reportFinished(workout.id) }
                 }
 
                 FinishWorkoutResult.NO_COMPLETED_SETS -> dialog.value = WorkoutDialog.NoCompletedSets
@@ -306,6 +316,30 @@ class WorkoutViewModel internal constructor(
                 FinishWorkoutResult.NOT_FOUND -> Unit
             }
         }
+    }
+
+    /**
+     * Shows the "workout saved" message together with the record celebration, if any, so the snackbar does not
+     * appear before the celebration. Skipped if another workout was started meanwhile ([start] forgets
+     * [finishedWorkout]), so neither ends up on that workout's start screen.
+     */
+    private suspend fun reportFinished(workoutId: Long) {
+        val celebration = recordCelebration(workoutId)
+        if (finishedWorkout?.id != workoutId) return
+        startScreen.update { it.copy(userMessage = WorkoutMessage.WORKOUT_SAVED, celebration = celebration) }
+    }
+
+    /**
+     * The celebration for the records the finished workout with [workoutId] broke, `null` if there is none. Failing
+     * to detect records only skips the celebration: the workout is already saved.
+     */
+    @Suppress("TooGenericExceptionCaught", "SwallowedException")
+    private suspend fun recordCelebration(workoutId: Long): RecordCelebration? = try {
+        detectNewRecords(workoutId).toCelebration(currentLocale())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
     }
 
     private fun dismissDialog() {

@@ -1,0 +1,42 @@
+<resources>
+    <!-- İlerleme sekmesi. Ekran başlığı strings.xml'deki progress_title. -->
+    <string name="progress_empty_title">Henüz ilerleme yok</string>
+    <string name="progress_empty_description">Ağırlıklı setler içeren antrenmanları tamamladıkça grafiklerin ve kişisel rekorların burada görünecek.</string>
+
+    <!-- Özet -->
+    <string name="progress_workouts_this_week">Bu hafta antrenman</string>
+    <string name="progress_volume_this_week">Bu hafta hacim</string>
+    <string name="progress_streak_title">Haftalık seri</string>
+    <plurals name="progress_streak_weeks">
+        <item quantity="one">%1$d hafta</item>
+        <item quantity="other">%1$d hafta</item>
+    </plurals>
+    <string name="progress_streak_days">Bu hafta %1$d/%2$d gün</string>
+    <string name="progress_streak_days_reached">Hedefe ulaşıldı · bu hafta %1$d gün</string>
+    <string name="progress_streak_hint">Serini uzatmak için bir haftada %1$d farklı gün antrenman yap.</string>
+
+    <!-- Haftalık hacim grafiği -->
+    <string name="progress_volume_chart_title">Haftalık hacim</string>
+    <string name="progress_volume_chart_subtitle">Son 12 hafta · kg</string>
+    <string name="progress_volume_chart_empty">Son 12 haftada hacim kaydedilmedi.</string>
+    <string name="progress_volume_chart_description">Son 12 haftanın haftalık hacmi; en yüksek %1$s kg, bu hafta %2$s kg</string>
+
+    <!-- Tahmini 1RM grafiği -->
+    <string name="progress_one_rep_max_title">Tahmini 1RM</string>
+    <string name="progress_one_rep_max_subtitle">Her antrenmanın en iyi seti (Epley) · kg</string>
+    <string name="progress_one_rep_max_no_exercises">Tahmini maksimumunu ve kişisel rekorlarını takip etmek için ağırlık ve tekrar içeren setler kaydet.</string>
+    <string name="progress_exercise_label">Egzersiz</string>
+    <string name="progress_range_month">1A</string>
+    <string name="progress_range_three_months">3A</string>
+    <string name="progress_range_year">1Y</string>
+    <string name="progress_range_all">Tümü</string>
+    <string name="progress_range_month_description">Son 1 ay</string>
+    <string name="progress_range_three_months_description">Son 3 ay</string>
+    <string name="progress_range_year_description">Son 1 yıl</string>
+    <string name="progress_range_all_description">Tüm zamanlar</string>
+    <string name="progress_range_empty">Bu aralıkta veri yok</string>
+    <string name="progress_one_rep_max_chart_description">%1$s tahmini 1RM; ilk %2$s kg, son %3$s kg, en yüksek %4$s kg</string>
+
+    <!-- Seçili egzersizin kişisel rekorları -->
+    <string name="progress_records_title">Kişisel rekorlar</string>
+</resources>

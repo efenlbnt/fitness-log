@@ -67,8 +67,8 @@ private fun PlaceholderContentPreview() {
         Surface {
             PlaceholderContent(
                 icon = Icons.Filled.Star,
-                title = stringResource(R.string.progress_title),
-                description = stringResource(R.string.progress_placeholder),
+                title = stringResource(R.string.settings_title),
+                description = stringResource(R.string.settings_placeholder),
             )
         }
     }

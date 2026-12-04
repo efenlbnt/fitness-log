@@ -37,7 +37,7 @@ class FitnessLogAppTest {
     fun clickingEachTabShowsItsScreen() {
         val tabs = listOf(
             R.string.nav_history to R.string.history_title,
-            R.string.nav_progress to R.string.progress_placeholder,
+            R.string.nav_progress to R.string.progress_title,
             R.string.nav_settings to R.string.settings_placeholder,
         )
 

@@ -40,6 +40,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.efenlbnt.fitnesslog.R
 import com.efenlbnt.fitnesslog.ui.components.PlaceholderContent
+import com.efenlbnt.fitnesslog.ui.components.currentLocale
+import com.efenlbnt.fitnesslog.ui.components.formatSkeleton
 import com.efenlbnt.fitnesslog.ui.history.HistoryUiEvent.DayClicked
 import com.efenlbnt.fitnesslog.ui.history.HistoryUiEvent.DayFilterCleared
 import com.efenlbnt.fitnesslog.ui.history.HistoryUiEvent.DeleteWorkout

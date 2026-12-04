@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.efenlbnt.fitnesslog.R
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
+import com.efenlbnt.fitnesslog.ui.components.currentLocale
 import com.efenlbnt.fitnesslog.ui.workout.HeaderCell
 import com.efenlbnt.fitnesslog.ui.workout.SetTableRow
 import com.efenlbnt.fitnesslog.ui.workout.formatDuration

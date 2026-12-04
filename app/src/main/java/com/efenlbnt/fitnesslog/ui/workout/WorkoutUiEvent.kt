@@ -70,4 +70,7 @@ sealed interface WorkoutUiEvent {
 
     /** The current [WorkoutUiState.NoActiveWorkout.userMessage] has been shown. */
     data object MessageShown : WorkoutUiEvent
+
+    /** The [WorkoutUiState.NoActiveWorkout.celebration] was closed. */
+    data object RecordCelebrationDismissed : WorkoutUiEvent
 }

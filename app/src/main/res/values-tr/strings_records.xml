@@ -1,0 +1,12 @@
+<resources>
+    <!-- Celebration after finishing a workout that broke a personal record -->
+    <string name="records_celebration_title">Yeni kişisel rekor!</string>
+    <string name="records_celebration_dismiss">Harika!</string>
+    <string name="records_badge_value">%1$s · %2$s</string>
+    <string name="records_badge_previous">Önceki: %1$s</string>
+
+    <!-- Rekor türleri; kutlama ve ilerleme sekmesi ortak kullanır -->
+    <string name="record_type_heaviest_weight">En ağır set</string>
+    <string name="record_type_estimated_one_rep_max">Tahmini 1RM</string>
+    <string name="record_type_workout_volume">En yüksek hacim</string>
+</resources>

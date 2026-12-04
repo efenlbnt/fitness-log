@@ -1,6 +1,7 @@
 package com.efenlbnt.fitnesslog.ui.workout
 
 import com.efenlbnt.fitnesslog.data.repository.RestTimerImpl
+import com.efenlbnt.fitnesslog.domain.model.RecordType
 import com.efenlbnt.fitnesslog.domain.model.RestTimerState
 import com.efenlbnt.fitnesslog.domain.model.Routine
 import com.efenlbnt.fitnesslog.domain.model.RoutineExercise
@@ -8,9 +9,11 @@ import com.efenlbnt.fitnesslog.domain.model.SetField
 import com.efenlbnt.fitnesslog.domain.model.Workout
 import com.efenlbnt.fitnesslog.domain.model.WorkoutExercise
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
+import com.efenlbnt.fitnesslog.domain.model.estimatedOneRepMaxKg
 import com.efenlbnt.fitnesslog.domain.repository.WorkoutRepository
 import com.efenlbnt.fitnesslog.domain.usecase.AddExercisesToWorkoutUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.CompleteSetUseCase
+import com.efenlbnt.fitnesslog.domain.usecase.DetectNewRecordsUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.DiscardWorkoutUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.FinishWorkoutUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.ObserveActiveWorkoutUseCase
@@ -24,6 +27,8 @@ import com.efenlbnt.fitnesslog.fake.FakeRoutineRepository
 import com.efenlbnt.fitnesslog.fake.FakeWorkoutRepository
 import com.efenlbnt.fitnesslog.testutil.MainDispatcherRule
 import com.efenlbnt.fitnesslog.testutil.MutableClock
+import com.efenlbnt.fitnesslog.ui.records.RecordBadgeUi
+import com.efenlbnt.fitnesslog.ui.records.RecordCelebration
 import com.efenlbnt.fitnesslog.ui.routines.RoutineNameError
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.AddSetClicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DeleteSetClicked
@@ -35,6 +40,7 @@ import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.ExercisesPicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.FinishClicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.FinishConfirmed
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.MessageShown
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.RecordCelebrationDismissed
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.RemoveExerciseClicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.RepsChanged
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.RoutineNameChanged
@@ -46,11 +52,14 @@ import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.StartRoutineClicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.WeightChanged
 import java.time.Instant
 import java.util.Locale
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -87,6 +96,7 @@ class WorkoutViewModelTest {
     private fun TestScope.createViewModel(
         repository: WorkoutRepository = FakeWorkoutRepository(exercises = listOf(bench, pullUp, plank)),
         language: String = "en",
+        detectNewRecords: DetectNewRecordsUseCase = DetectNewRecordsUseCase(repository),
     ) {
         this@WorkoutViewModelTest.repository = repository
         viewModel = WorkoutViewModel(
@@ -98,6 +108,7 @@ class WorkoutViewModelTest {
             finishWorkout = FinishWorkoutUseCase(repository, restTimer, clock),
             discardWorkout = DiscardWorkoutUseCase(repository, restTimer),
             saveWorkoutAsRoutine = SaveWorkoutAsRoutineUseCase(repository, routineRepository),
+            detectNewRecords = detectNewRecords,
             repository = repository,
             routineRepository = routineRepository,
             currentLocale = { Locale.forLanguageTag(language) },
@@ -568,6 +579,130 @@ class WorkoutViewModelTest {
             RoutineExercise(exercise = pullUp, order = 1, targetSets = 2),
         ),
     )
+
+    // endregion
+
+    // region Records
+
+    @Test
+    fun finish_breakingTheEstimated1rmRecord_celebratesWithEveryBrokenRecord() = runTest {
+        createActiveWorkout(bench.id, history = listOf(finishedBench(80.0 to 5)))
+
+        finishWithBench(85.0 to 5)
+
+        val expected = RecordCelebration(
+            listOf(
+                RecordBadgeUi("Bench Press", RecordType.HEAVIEST_WEIGHT, valueKg = 85.0, previousKg = 80.0),
+                RecordBadgeUi(
+                    "Bench Press",
+                    RecordType.ESTIMATED_ONE_REP_MAX,
+                    valueKg = estimatedOneRepMaxKg(85.0, 5),
+                    previousKg = estimatedOneRepMaxKg(80.0, 5),
+                ),
+                RecordBadgeUi("Bench Press", RecordType.WORKOUT_VOLUME, valueKg = 425.0, previousKg = 400.0),
+            ),
+        )
+        assertEquals(expected, startState.celebration)
+        assertEquals(WorkoutMessage.WORKOUT_SAVED, startState.userMessage)
+    }
+
+    @Test
+    fun finish_breakingOnlyTheVolumeRecord_doesNotCelebrate() = runTest {
+        createActiveWorkout(bench.id, history = listOf(finishedBench(80.0 to 5)))
+        val workoutId = active.workoutId
+
+        // Same best set (weight and e1RM tie), but more volume.
+        finishWithBench(80.0 to 5, 60.0 to 5)
+
+        assertEquals(listOf(RecordType.WORKOUT_VOLUME), DetectNewRecordsUseCase(repository)(workoutId).map { it.type })
+        assertEquals(WorkoutUiState.NoActiveWorkout(userMessage = WorkoutMessage.WORKOUT_SAVED), state)
+    }
+
+    @Test
+    fun finish_breakingOnlyTheHeaviestWeightRecord_doesNotCelebrate() = runTest {
+        createActiveWorkout(bench.id, history = listOf(finishedBench(80.0 to 10)))
+        val workoutId = active.workoutId
+
+        // Heavier, but the single rep estimates a lower 1RM than 80 kg × 10.
+        finishWithBench(85.0 to 1)
+
+        assertEquals(listOf(RecordType.HEAVIEST_WEIGHT), DetectNewRecordsUseCase(repository)(workoutId).map { it.type })
+        assertEquals(WorkoutUiState.NoActiveWorkout(userMessage = WorkoutMessage.WORKOUT_SAVED), state)
+    }
+
+    @Test
+    fun finish_ofTheFirstWorkout_doesNotCelebrate() = runTest {
+        createActiveWorkout(bench.id)
+
+        finishWithBench(100.0 to 5)
+
+        assertEquals(WorkoutUiState.NoActiveWorkout(userMessage = WorkoutMessage.WORKOUT_SAVED), state)
+    }
+
+    @Test
+    fun dismissingTheCelebration_clearsIt_andKeepsTheMessageForAfterwards() = runTest {
+        createActiveWorkout(bench.id, history = listOf(finishedBench(80.0 to 5)))
+        finishWithBench(85.0 to 5)
+        assertNotNull(startState.celebration)
+
+        viewModel.onEvent(RecordCelebrationDismissed)
+
+        assertEquals(WorkoutUiState.NoActiveWorkout(userMessage = WorkoutMessage.WORKOUT_SAVED), state)
+    }
+
+    @Test
+    fun finish_whenDetectingRecordsFails_stillFinishes_withoutCelebration() = runTest {
+        val fake = FakeWorkoutRepository(listOf(bench, pullUp, plank), listOf(finishedBench(80.0 to 5)))
+        val failing = object : WorkoutRepository by fake {
+            override fun observeFinishedWorkouts(): Flow<List<Workout>> = flow { error("Database closed") }
+        }
+        createViewModel(fake, detectNewRecords = DetectNewRecordsUseCase(failing))
+        viewModel.onEvent(StartClicked)
+        viewModel.onEvent(ExercisesPicked(listOf(bench.id)))
+        val workoutId = active.workoutId
+
+        finishWithBench(85.0 to 5)
+
+        assertEquals(WorkoutUiState.NoActiveWorkout(userMessage = WorkoutMessage.WORKOUT_SAVED), state)
+        assertNotNull(repository.observeFinishedWorkouts().first().find { it.id == workoutId }?.finishedAt)
+        viewModel.onEvent(SaveAsRoutineClicked)
+        assertEquals(SaveAsRoutineDialog(), startState.saveAsRoutine)
+    }
+
+    @Test
+    fun startingAWorkout_whileRecordsAreDetected_dropsTheCelebrationAndMessage() = runTest {
+        val fake = FakeWorkoutRepository(listOf(bench, pullUp, plank), listOf(finishedBench(80.0 to 5)))
+        val detectionMayRun = CompletableDeferred<Unit>()
+        val gated = object : WorkoutRepository by fake {
+            override fun observeFinishedWorkouts(): Flow<List<Workout>> = flow {
+                detectionMayRun.await()
+                emitAll(fake.observeFinishedWorkouts())
+            }
+        }
+        createViewModel(fake, detectNewRecords = DetectNewRecordsUseCase(gated))
+        viewModel.onEvent(StartClicked)
+        viewModel.onEvent(ExercisesPicked(listOf(bench.id)))
+        finishWithBench(85.0 to 5)
+
+        // The next workout is started (and discarded) before the records of the finished one are known.
+        viewModel.onEvent(StartClicked)
+        viewModel.onEvent(DiscardConfirmed)
+        detectionMayRun.complete(Unit)
+
+        assertEquals(WorkoutUiState.NoActiveWorkout(), state)
+    }
+
+    /** Logs one completed bench press set per (weight, reps) pair in the first exercise, then finishes. */
+    private fun finishWithBench(vararg sets: Pair<Double, Int>) {
+        repeat(sets.size - 1) { viewModel.onEvent(AddSetClicked(active.exercises[0].workoutExerciseId)) }
+        sets.forEachIndexed { index, (weight, reps) ->
+            val id = setId(setIndex = index)
+            viewModel.onEvent(WeightChanged(id, weight.toString()))
+            viewModel.onEvent(RepsChanged(id, reps.toString()))
+            viewModel.onEvent(SetCheckToggled(id))
+        }
+        viewModel.onEvent(FinishConfirmed)
+    }
 
     // endregion
 

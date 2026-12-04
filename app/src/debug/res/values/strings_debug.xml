@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only (sample data tools on the settings screen). -->
+<resources>
+    <string name="debug_section_title">Developer tools</string>
+    <string name="debug_generate">Generate sample data</string>
+    <string name="debug_clear">Delete all data</string>
+    <string name="debug_generate_dialog_title">Generate sample data?</string>
+    <string name="debug_generate_dialog_text">All workouts and routines will be deleted and replaced with 12 weeks of sample workouts and 3 routines. The exercise library is not changed.</string>
+    <string name="debug_clear_dialog_title">Delete all data?</string>
+    <string name="debug_clear_dialog_text">All workouts (including one in progress) and routines will be deleted. The exercise library is not changed.</string>
+    <string name="debug_dialog_generate">Generate</string>
+    <string name="debug_dialog_clear">Delete</string>
+    <string name="debug_dialog_cancel">Cancel</string>
+    <string name="debug_result_generated">Sample data created: %1$d workouts, %2$d routines.</string>
+    <string name="debug_result_cleared">All workouts and routines deleted.</string>
+    <string name="debug_result_failed">Failed: %1$s</string>
+</resources>

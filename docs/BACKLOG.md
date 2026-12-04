@@ -36,3 +36,7 @@ Kapsam dışı ama ileride yapılabilecek fikirler.
 - `workout.started_at` index'i (geçmiş tarih aralığı sorgusu için; şema değişikliği gerekir)
 - `ui/history`'nin `ui/workout`/`ui/routines`'ten kullandığı ortak parçaları (`SetInput`, ayrıştırıcılar, set tablosu bileşenleri, `RoutineNameField`) `ui/components`'e taşıma — Adım 10 adayı
 - Geçmişte düzenlemede egzersiz ekleme ve antrenman tarih/saatini değiştirme
+- BODYWEIGHT_REPS (en çok tekrar) ve DURATION (en uzun süre) egzersizleri için rekorlar ve ilerleme grafiği
+- 1RM grafiğinde gerçek zaman ekseni (şu an index tabanlı, noktalar eşit aralıklı) ve veri değişince animasyon (`CartesianChartModelProducer`)
+- Haftalık seri hedefini (`WEEKLY_STREAK_TARGET_DAYS = 4`) ayarlardan değiştirilebilir yapma — Adım 09 adayı
+- İlerleme özetinde "bugün"ün gece yarısı/hafta dönümünde yeniden hesaplanması (şu an yalnızca DB değişince)

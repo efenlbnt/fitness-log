@@ -36,6 +36,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.efenlbnt.fitnesslog.R
+import com.efenlbnt.fitnesslog.ui.components.currentLocale
+import com.efenlbnt.fitnesslog.ui.components.formatSkeleton
 import com.efenlbnt.fitnesslog.ui.theme.FitnessLogTheme
 import java.time.DayOfWeek
 import java.time.LocalDate

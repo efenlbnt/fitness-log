@@ -1,7 +1,20 @@
 # Overrides on top of detekt's default config (buildUponDefaultConfig = true).
+#
+# Rules that detekt's default config skips in test sources list `excludes` again below with `**/testDebug/**` added
+# (debug-only unit tests); the rest of each list is detekt's default.
 
 naming:
   FunctionNaming:
+    excludes: &testSources
+      - '**/test/**'
+      - '**/testDebug/**'
+      - '**/androidTest/**'
+      - '**/commonTest/**'
+      - '**/jvmTest/**'
+      - '**/androidUnitTest/**'
+      - '**/androidInstrumentedTest/**'
+      - '**/jsTest/**'
+      - '**/iosTest/**'
     # Composable functions use PascalCase by convention.
     ignoreAnnotated:
       - Composable
@@ -15,12 +28,42 @@ complexity:
     ignoreAnnotated:
       - Composable
   TooManyFunctions:
+    excludes: *testSources
     # Repositories, their implementations, fakes and DAOs mirror one aggregate each.
     thresholdInInterfaces: 20
     thresholdInClasses: 20
 
+exceptions:
+  InstanceOfCheckForException:
+    excludes: *testSources
+  ThrowingExceptionsWithoutMessageOrCause:
+    excludes: *testSources
+  TooGenericExceptionCaught:
+    excludes: *testSources
+
+performance:
+  ForEachOnRange:
+    excludes: *testSources
+  SpreadOperator:
+    excludes: *testSources
+
+potential-bugs:
+  UnsafeCallOnNullableType:
+    excludes: *testSources
+
 style:
   MagicNumber:
+    excludes:
+      - '**/test/**'
+      - '**/testDebug/**'
+      - '**/androidTest/**'
+      - '**/commonTest/**'
+      - '**/jvmTest/**'
+      - '**/androidUnitTest/**'
+      - '**/androidInstrumentedTest/**'
+      - '**/jsTest/**'
+      - '**/iosTest/**'
+      - '**/*.kts'
     # Previews and theme definitions are full of literal dp/color values.
     ignorePropertyDeclaration: true
     ignoreCompanionObjectPropertyDeclaration: true

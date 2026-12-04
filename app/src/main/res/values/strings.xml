@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">Fitness Log</string>
+    <!-- %1$s: a weight or volume, already formatted -->
+    <string name="unit_kg" translatable="false">%1$s kg</string>
 
     <!-- Bottom navigation -->
     <string name="nav_workout">Workout</string>
@@ -12,7 +14,6 @@
     <string name="workout_title">Workout</string>
     <string name="history_title">History</string>
     <string name="progress_title">Progress</string>
-    <string name="progress_placeholder">Charts and personal records will appear here.</string>
     <string name="settings_title">Settings</string>
     <string name="settings_placeholder">Units, reminders and Health Connect options will appear here.</string>
 
@@ -207,7 +208,6 @@
     <string name="history_stats_separator" translatable="false">" · "</string>
     <string name="history_duration_hours_minutes">%1$d h %2$d min</string>
     <string name="history_duration_minutes">%1$d min</string>
-    <string name="history_volume" translatable="false">%1$s kg</string>
     <plurals name="history_exercise_count">
         <item quantity="one">%1$d exercise</item>
         <item quantity="other">%1$d exercises</item>

@@ -1,0 +1,14 @@
+<resources>
+    <!-- Celebration after finishing a workout that broke a personal record -->
+    <string name="records_celebration_title">New personal record!</string>
+    <string name="records_celebration_dismiss">Nice!</string>
+    <!-- %1$s: record type, %2$s: new value with its unit (unit_kg) -->
+    <string name="records_badge_value">%1$s · %2$s</string>
+    <!-- %1$s: the record before this workout, with its unit (unit_kg) -->
+    <string name="records_badge_previous">Previous: %1$s</string>
+
+    <!-- Record types, shared by the celebration and the progress tab -->
+    <string name="record_type_heaviest_weight">Heaviest set</string>
+    <string name="record_type_estimated_one_rep_max">Est. 1RM</string>
+    <string name="record_type_workout_volume">Best volume</string>
+</resources>
