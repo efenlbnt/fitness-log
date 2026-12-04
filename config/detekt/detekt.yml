@@ -16,8 +16,8 @@ complexity:
       - Composable
   TooManyFunctions:
     # Repositories, their implementations, fakes and DAOs mirror one aggregate each.
-    thresholdInInterfaces: 15
-    thresholdInClasses: 15
+    thresholdInInterfaces: 20
+    thresholdInClasses: 20
 
 style:
   MagicNumber:

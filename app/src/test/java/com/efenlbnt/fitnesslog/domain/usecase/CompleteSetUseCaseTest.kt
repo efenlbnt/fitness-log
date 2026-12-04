@@ -4,6 +4,7 @@ import com.efenlbnt.fitnesslog.data.repository.RestTimerImpl
 import com.efenlbnt.fitnesslog.domain.model.DEFAULT_REST_SEC
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.RestTimerState
+import com.efenlbnt.fitnesslog.domain.model.SetField
 import com.efenlbnt.fitnesslog.domain.model.Workout
 import com.efenlbnt.fitnesslog.domain.model.WorkoutExercise
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet

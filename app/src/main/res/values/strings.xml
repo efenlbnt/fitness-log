@@ -11,7 +11,6 @@
     <!-- Placeholder screens -->
     <string name="workout_title">Workout</string>
     <string name="history_title">History</string>
-    <string name="history_placeholder">Your completed workouts will appear here.</string>
     <string name="progress_title">Progress</string>
     <string name="progress_placeholder">Charts and personal records will appear here.</string>
     <string name="settings_title">Settings</string>
@@ -193,4 +192,53 @@
     <string name="routine_editor_discard_dialog_text">Your changes to this routine will be lost.</string>
     <string name="routine_editor_discard_dialog_confirm">Discard</string>
     <string name="routine_editor_discard_dialog_keep">Keep editing</string>
+
+    <!-- History -->
+    <string name="history_previous_month">Previous month</string>
+    <string name="history_next_month">Next month</string>
+    <string name="history_day_today">Today</string>
+    <string name="history_day_has_workout">Workout logged</string>
+    <string name="history_show_whole_month">Show whole month</string>
+    <string name="history_workout_default_name">Workout</string>
+    <string name="history_empty_month_title">No workouts this month</string>
+    <string name="history_empty_day_title">No workouts on this day</string>
+    <string name="history_empty_description">Workouts you finish will appear here.</string>
+    <string name="history_date_time" translatable="false">%1$s · %2$s</string>
+    <string name="history_stats_separator" translatable="false">" · "</string>
+    <string name="history_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="history_duration_minutes">%1$d min</string>
+    <string name="history_volume" translatable="false">%1$s kg</string>
+    <plurals name="history_exercise_count">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <string name="history_workout_deleted">Workout deleted</string>
+    <string name="history_undo">Undo</string>
+    <string name="history_restore_failed">Couldn\'t undo</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+
+    <!-- Workout detail -->
+    <string name="workout_detail_back">Back</string>
+    <string name="workout_detail_edit">Edit</string>
+    <string name="workout_detail_delete">Delete</string>
+    <string name="workout_detail_time_range" translatable="false">%1$s–%2$s</string>
+    <string name="workout_detail_duration">Duration</string>
+    <string name="workout_detail_volume">Volume</string>
+    <string name="workout_detail_note">Note</string>
+    <string name="workout_detail_column_duration">Time</string>
+    <string name="workout_detail_not_found_title">Workout not found</string>
+    <string name="workout_detail_not_found_description">It may have been deleted.</string>
+    <string name="workout_detail_edit_title">Edit workout</string>
+    <string name="workout_detail_cancel_edit">Cancel editing</string>
+    <string name="workout_detail_save">Save</string>
+    <string name="workout_detail_name_label">Name (optional)</string>
+    <string name="workout_detail_note_label">Note (optional)</string>
+    <string name="workout_detail_counter" translatable="false">%1$d/%2$d</string>
+    <string name="workout_detail_delete_set">Delete set %1$d</string>
+    <string name="workout_detail_no_sets">A workout needs at least one set. To delete it, use Delete in the menu.</string>
+    <string name="workout_detail_missing_values">Fill in the highlighted fields</string>
+    <string name="workout_detail_discard_dialog_title">Discard changes?</string>
+    <string name="workout_detail_discard_dialog_text">Your changes to this workout will be lost.</string>
+    <string name="workout_detail_discard_dialog_confirm">Discard</string>
+    <string name="workout_detail_discard_dialog_keep">Keep editing</string>
 </resources>

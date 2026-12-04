@@ -55,8 +55,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.efenlbnt.fitnesslog.R
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
+import com.efenlbnt.fitnesslog.domain.model.SetField
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
-import com.efenlbnt.fitnesslog.domain.usecase.SetField
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.AddSetClicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DeleteSetClicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DurationChanged
@@ -121,7 +121,7 @@ internal fun ExerciseCard(
 }
 
 @Composable
-private fun ExerciseMenu(exerciseName: String, onRemoveClick: () -> Unit) {
+internal fun ExerciseMenu(exerciseName: String, onRemoveClick: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
@@ -169,7 +169,7 @@ private fun SetTableHeader(type: ExerciseType) {
 }
 
 @Composable
-private fun HeaderCell(text: String, modifier: Modifier) {
+internal fun HeaderCell(text: String, modifier: Modifier) {
     Text(
         text = text,
         modifier = modifier,
@@ -182,7 +182,7 @@ private fun HeaderCell(text: String, modifier: Modifier) {
 }
 
 @Composable
-private fun SetTableRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+internal fun SetTableRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -297,7 +297,7 @@ private fun SetNumber(number: Int, onDeleteClick: () -> Unit) {
  * (the hint) is shown faded while the field is empty, and [isError] outlines it in the error color.
  */
 @Composable
-private fun SetValueField(
+internal fun SetValueField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String?,

@@ -1,5 +1,7 @@
 package com.efenlbnt.fitnesslog.data.mapper
 
+import com.efenlbnt.fitnesslog.data.local.entity.WorkoutEntity
+import com.efenlbnt.fitnesslog.data.local.entity.WorkoutExerciseEntity
 import com.efenlbnt.fitnesslog.data.local.entity.WorkoutSetEntity
 import com.efenlbnt.fitnesslog.data.local.entity.WorkoutSetValues
 import com.efenlbnt.fitnesslog.data.local.relation.WorkoutExerciseWithDetails
@@ -16,6 +18,25 @@ fun WorkoutWithExercises.toDomain(): Workout = Workout(
     note = workout.note,
     name = workout.name,
     exercises = exercises.map { it.toDomain() }.sortedBy { it.order },
+)
+
+/** Exercises and sets are mapped separately, see [WorkoutExercise.toEntity] and [WorkoutSet.toEntity]. */
+fun Workout.toEntity(): WorkoutEntity = WorkoutEntity(
+    id = id,
+    startedAt = startedAt,
+    finishedAt = finishedAt,
+    note = note,
+    name = name,
+)
+
+/** Sets are mapped separately, see [WorkoutSet.toEntity]. */
+fun WorkoutExercise.toEntity(workoutId: Long): WorkoutExerciseEntity = WorkoutExerciseEntity(
+    id = id,
+    workoutId = workoutId,
+    exerciseId = exercise.id,
+    order = order,
+    targetReps = targetReps,
+    restSec = restSec,
 )
 
 fun WorkoutExerciseWithDetails.toDomain(): WorkoutExercise = WorkoutExercise(

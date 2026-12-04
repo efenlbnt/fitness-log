@@ -32,4 +32,7 @@ Kapsam dışı ama ileride yapılabilecek fikirler.
 - Rutin editöründe kaydedilmemiş değişikliklerin süreç ölümünde korunması (`SavedStateHandle`)
 - Rutin aralıklarını (set 1..10, tekrar 1..100, dinlenme 0..600) domain'e taşıma; `SaveWorkoutAsRoutineUseCase` şu an aralık dışı değer yazabiliyor (ör. 12 set) — editör gösteriyor ama artırmaya izin vermiyor
 - `RoutineIcons.kt`'deki elle tanımlı ikonları `res/drawable` vektörlerine taşıma (isteğe bağlı)
-- `WorkoutViewModel`'i başlat ekranı (rutinler, rutin olarak kaydet) ve aktif antrenman olarak ikiye bölme; şu an `CyclomaticComplexMethod` + `TooManyFunctions` suppress'leriyle — Adım 10 adayı
+- `WorkoutViewModel`'i başlat ekranı (rutinler, rutin olarak kaydet) ve aktif antrenman olarak ikiye bölme (büyük; `CyclomaticComplexMethod` suppress'i duruyor) — Adım 10 adayı
+- `workout.started_at` index'i (geçmiş tarih aralığı sorgusu için; şema değişikliği gerekir)
+- `ui/history`'nin `ui/workout`/`ui/routines`'ten kullandığı ortak parçaları (`SetInput`, ayrıştırıcılar, set tablosu bileşenleri, `RoutineNameField`) `ui/components`'e taşıma — Adım 10 adayı
+- Geçmişte düzenlemede egzersiz ekleme ve antrenman tarih/saatini değiştirme

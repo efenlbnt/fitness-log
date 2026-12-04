@@ -11,7 +11,6 @@
     <!-- Placeholder screens -->
     <string name="workout_title">Antrenman</string>
     <string name="history_title">Geçmiş</string>
-    <string name="history_placeholder">Tamamladığın antrenmanlar burada görünecek.</string>
     <string name="progress_title">İlerleme</string>
     <string name="progress_placeholder">Grafikler ve kişisel rekorların burada görünecek.</string>
     <string name="settings_title">Ayarlar</string>
@@ -188,4 +187,48 @@
     <string name="routine_editor_discard_dialog_text">Bu rutinde yaptığın değişiklikler kaybolacak.</string>
     <string name="routine_editor_discard_dialog_confirm">Kaydetme</string>
     <string name="routine_editor_discard_dialog_keep">Düzenlemeye devam et</string>
+
+    <!-- History -->
+    <string name="history_previous_month">Önceki ay</string>
+    <string name="history_next_month">Sonraki ay</string>
+    <string name="history_day_today">Bugün</string>
+    <string name="history_day_has_workout">Antrenman var</string>
+    <string name="history_show_whole_month">Tüm ayı göster</string>
+    <string name="history_workout_default_name">Antrenman</string>
+    <string name="history_empty_month_title">Bu ay antrenman yok</string>
+    <string name="history_empty_day_title">Bu gün antrenman yok</string>
+    <string name="history_empty_description">Bitirdiğin antrenmanlar burada görünecek.</string>
+    <string name="history_duration_hours_minutes">%1$d sa %2$d dk</string>
+    <string name="history_duration_minutes">%1$d dk</string>
+    <plurals name="history_exercise_count">
+        <item quantity="one">%1$d egzersiz</item>
+        <item quantity="other">%1$d egzersiz</item>
+    </plurals>
+    <string name="history_workout_deleted">Antrenman silindi</string>
+    <string name="history_undo">Geri al</string>
+    <string name="history_restore_failed">Geri alınamadı</string>
+    <string name="error_generic">Bir sorun oluştu. Lütfen tekrar dene.</string>
+
+    <!-- Workout detail -->
+    <string name="workout_detail_back">Geri</string>
+    <string name="workout_detail_edit">Düzenle</string>
+    <string name="workout_detail_delete">Sil</string>
+    <string name="workout_detail_duration">Süre</string>
+    <string name="workout_detail_volume">Hacim</string>
+    <string name="workout_detail_note">Not</string>
+    <string name="workout_detail_column_duration">Süre</string>
+    <string name="workout_detail_not_found_title">Antrenman bulunamadı</string>
+    <string name="workout_detail_not_found_description">Silinmiş olabilir.</string>
+    <string name="workout_detail_edit_title">Antrenmanı düzenle</string>
+    <string name="workout_detail_cancel_edit">Düzenlemeyi iptal et</string>
+    <string name="workout_detail_save">Kaydet</string>
+    <string name="workout_detail_name_label">Ad (isteğe bağlı)</string>
+    <string name="workout_detail_note_label">Not (isteğe bağlı)</string>
+    <string name="workout_detail_delete_set">%1$d. seti sil</string>
+    <string name="workout_detail_no_sets">Antrenmanda en az bir set olmalı; silmek istersen menüden Sil\'i kullan.</string>
+    <string name="workout_detail_missing_values">İşaretli alanları doldur</string>
+    <string name="workout_detail_discard_dialog_title">Değişiklikler kaydedilmesin mi?</string>
+    <string name="workout_detail_discard_dialog_text">Bu antrenmanda yaptığın değişiklikler kaybolacak.</string>
+    <string name="workout_detail_discard_dialog_confirm">Kaydetme</string>
+    <string name="workout_detail_discard_dialog_keep">Düzenlemeye devam et</string>
 </resources>

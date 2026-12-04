@@ -24,6 +24,9 @@ class WorkoutRepositoryImpl @Inject constructor(
     override fun observeFinishedWorkouts(): Flow<List<Workout>> =
         workoutDao.observeFinished().map { list -> list.map { it.toDomain() } }
 
+    override fun observeFinishedWorkouts(from: Instant, until: Instant): Flow<List<Workout>> =
+        workoutDao.observeFinishedBetween(from, until).map { list -> list.map { it.toDomain() } }
+
     override fun observeWorkout(id: Long): Flow<Workout?> = workoutDao.observeById(id).map { it?.toDomain() }
 
     override fun observePreviousSets(exerciseIds: Set<Long>): Flow<Map<Long, List<WorkoutSet>>> =
@@ -39,6 +42,12 @@ class WorkoutRepositoryImpl @Inject constructor(
 
     override suspend fun deleteWorkout(workoutId: Long) = workoutDao.deleteWorkout(workoutId)
 
+    override suspend fun updateFinishedWorkout(workout: Workout) =
+        workoutDao.updateFinished(workout.id, workout.name, workout.note, workout.exerciseEntities())
+
+    override suspend fun restoreWorkout(workout: Workout) =
+        workoutDao.restore(workout.toEntity(), workout.exerciseEntities())
+
     override suspend fun addExercise(workoutId: Long, exerciseId: Long, targetReps: Int?, restSec: Int?): Long =
         workoutDao.addExercise(workoutId, exerciseId, targetReps, restSec)
 
@@ -51,4 +60,8 @@ class WorkoutRepositoryImpl @Inject constructor(
     override suspend fun updateSet(set: WorkoutSet) = workoutSetDao.updateValues(set.toValues())
 
     override suspend fun deleteSet(setId: Long) = workoutSetDao.deleteById(setId)
+}
+
+private fun Workout.exerciseEntities() = exercises.map { exercise ->
+    exercise.toEntity(workoutId = id) to exercise.sets.map { it.toEntity(workoutExerciseId = exercise.id) }
 }

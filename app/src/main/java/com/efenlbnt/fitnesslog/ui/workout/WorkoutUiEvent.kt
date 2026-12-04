@@ -1,6 +1,6 @@
 package com.efenlbnt.fitnesslog.ui.workout
 
-import com.efenlbnt.fitnesslog.domain.usecase.SetField
+import com.efenlbnt.fitnesslog.domain.model.SetField
 
 /** User actions on the workout tab. */
 sealed interface WorkoutUiEvent {

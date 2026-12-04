@@ -17,6 +17,12 @@ interface WorkoutRepository {
     /** Emits finished workouts with their exercises and sets, newest [Workout.startedAt] first. */
     fun observeFinishedWorkouts(): Flow<List<Workout>>
 
+    /**
+     * Emits finished workouts whose [Workout.startedAt] is in `[from, until)` (from inclusive, until exclusive) with
+     * their exercises and sets, newest [Workout.startedAt] first. The in-progress workout is never included.
+     */
+    fun observeFinishedWorkouts(from: Instant, until: Instant): Flow<List<Workout>>
+
     /** Emits the workout with [id] with its exercises and sets, or `null` if it does not exist. */
     fun observeWorkout(id: Long): Flow<Workout?>
 
@@ -37,6 +43,21 @@ interface WorkoutRepository {
 
     /** Deletes the workout with [workoutId] together with its exercises and sets. */
     suspend fun deleteWorkout(workoutId: Long)
+
+    /**
+     * In one transaction, sets the [Workout.name] and [Workout.note] of the finished workout with the same id as
+     * [workout] and replaces its exercises and sets with the given ones (`order` values stored as given). Items
+     * with id 0 are inserted as new rows; existing ids are kept. `startedAt` and `finishedAt` are not changed.
+     * Fails if there is no finished workout with this id.
+     */
+    suspend fun updateFinishedWorkout(workout: Workout)
+
+    /**
+     * Writes back a workout removed by [deleteWorkout] (a copy taken before deleting) with its exercises and sets,
+     * keeping all ids, in one transaction. Fails, writing nothing, if a workout with this id exists or a
+     * referenced exercise no longer exists (e.g. it was deleted from the library in the meantime).
+     */
+    suspend fun restoreWorkout(workout: Workout)
 
     /**
      * Appends the exercise with [exerciseId] to the end of the workout with the given [targetReps] and [restSec]

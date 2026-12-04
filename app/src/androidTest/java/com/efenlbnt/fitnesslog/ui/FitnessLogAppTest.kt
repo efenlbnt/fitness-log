@@ -6,7 +6,6 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.efenlbnt.fitnesslog.MainActivity
@@ -17,8 +16,8 @@ import org.junit.runner.RunWith
 
 /**
  * Bottom bar navigation of the real app. The screens use `hiltViewModel()`, so the test starts [MainActivity]
- * in the app's own Hilt graph. It only reads data, and checks the workout tab by its title, which is shown
- * whether or not a workout is in progress on the device.
+ * in the app's own Hilt graph. It only reads data, and checks the workout and history tabs by their titles, which
+ * are shown whatever is stored on the device.
  */
 @RunWith(AndroidJUnit4::class)
 class FitnessLogAppTest {
@@ -37,16 +36,17 @@ class FitnessLogAppTest {
     @Test
     fun clickingEachTabShowsItsScreen() {
         val tabs = listOf(
-            R.string.nav_history to R.string.history_placeholder,
+            R.string.nav_history to R.string.history_title,
             R.string.nav_progress to R.string.progress_placeholder,
             R.string.nav_settings to R.string.settings_placeholder,
         )
 
-        tabs.forEach { (label, placeholder) ->
+        tabs.forEach { (label, content) ->
             tab(label).performClick()
 
             tab(label).assertIsSelected()
-            composeRule.onNodeWithText(string(placeholder)).assertIsDisplayed()
+            // Not clickable: the history title has the same text as its tab.
+            composeRule.onNode(hasText(string(content)) and !hasClickAction()).assertIsDisplayed()
         }
 
         tab(R.string.nav_workout).performClick()

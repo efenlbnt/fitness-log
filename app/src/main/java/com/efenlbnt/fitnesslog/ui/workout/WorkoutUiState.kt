@@ -1,8 +1,8 @@
 package com.efenlbnt.fitnesslog.ui.workout
 
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
+import com.efenlbnt.fitnesslog.domain.model.SetField
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
-import com.efenlbnt.fitnesslog.domain.usecase.SetField
 import com.efenlbnt.fitnesslog.ui.routines.RoutineNameError
 import com.efenlbnt.fitnesslog.ui.routines.RoutineSummaryUi
 import java.time.Instant

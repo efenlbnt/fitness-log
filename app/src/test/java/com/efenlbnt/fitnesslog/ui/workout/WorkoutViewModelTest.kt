@@ -4,6 +4,7 @@ import com.efenlbnt.fitnesslog.data.repository.RestTimerImpl
 import com.efenlbnt.fitnesslog.domain.model.RestTimerState
 import com.efenlbnt.fitnesslog.domain.model.Routine
 import com.efenlbnt.fitnesslog.domain.model.RoutineExercise
+import com.efenlbnt.fitnesslog.domain.model.SetField
 import com.efenlbnt.fitnesslog.domain.model.Workout
 import com.efenlbnt.fitnesslog.domain.model.WorkoutExercise
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
@@ -14,7 +15,6 @@ import com.efenlbnt.fitnesslog.domain.usecase.DiscardWorkoutUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.FinishWorkoutUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.ObserveActiveWorkoutUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.SaveWorkoutAsRoutineUseCase
-import com.efenlbnt.fitnesslog.domain.usecase.SetField
 import com.efenlbnt.fitnesslog.domain.usecase.StartWorkoutFromRoutineUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.StartWorkoutUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.bench

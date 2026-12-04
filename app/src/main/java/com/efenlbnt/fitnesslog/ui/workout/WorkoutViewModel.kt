@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.efenlbnt.fitnesslog.domain.model.ActiveWorkout
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.Routine
+import com.efenlbnt.fitnesslog.domain.model.SetField
 import com.efenlbnt.fitnesslog.domain.model.Workout
 import com.efenlbnt.fitnesslog.domain.model.WorkoutExercise
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
@@ -22,7 +23,6 @@ import com.efenlbnt.fitnesslog.domain.usecase.FinishWorkoutResult
 import com.efenlbnt.fitnesslog.domain.usecase.FinishWorkoutUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.ObserveActiveWorkoutUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.SaveWorkoutAsRoutineUseCase
-import com.efenlbnt.fitnesslog.domain.usecase.SetField
 import com.efenlbnt.fitnesslog.domain.usecase.StartWorkoutFromRoutineUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.StartWorkoutUseCase
 import com.efenlbnt.fitnesslog.ui.exercises.displayName
@@ -76,8 +76,8 @@ import kotlinx.coroutines.sync.withLock
  * @param currentLocale App language, for exercise names and the decimal separator of weights. Tests pass a fixed
  * locale through this internal constructor.
  */
-// One use case per action, all injected by Hilt; one private handler per event.
-@Suppress("LongParameterList", "TooManyFunctions")
+// One use case per action, all injected by Hilt.
+@Suppress("LongParameterList")
 @HiltViewModel
 class WorkoutViewModel internal constructor(
     observeActiveWorkout: ObserveActiveWorkoutUseCase,
@@ -425,7 +425,7 @@ private fun WorkoutSet.valueOf(field: SetField): Any? = when (field) {
     SetField.DURATION -> durationSec
 }
 
-private fun WorkoutSet.toInput(locale: Locale) = SetInput(
+internal fun WorkoutSet.toInput(locale: Locale) = SetInput(
     weight = weightKg?.let { formatWeight(it, locale) }.orEmpty(),
     reps = reps?.toString().orEmpty(),
     // Seconds, not "1:30": the number keyboard has no ":" and editing "1:30" would break it.

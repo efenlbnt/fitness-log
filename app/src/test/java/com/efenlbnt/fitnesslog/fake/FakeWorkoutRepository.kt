@@ -35,6 +35,9 @@ class FakeWorkoutRepository(
     override fun observeFinishedWorkouts(): Flow<List<Workout>> =
         state.map { all -> all.filter { it.finishedAt != null }.sortedByDescending { it.startedAt } }
 
+    override fun observeFinishedWorkouts(from: Instant, until: Instant): Flow<List<Workout>> =
+        observeFinishedWorkouts().map { finished -> finished.filter { it.startedAt >= from && it.startedAt < until } }
+
     override fun observeWorkout(id: Long): Flow<Workout?> = state.map { all -> all.find { it.id == id } }
 
     override fun observePreviousSets(exerciseIds: Set<Long>): Flow<Map<Long, List<WorkoutSet>>> =
@@ -62,6 +65,30 @@ class FakeWorkoutRepository(
 
     override suspend fun deleteWorkout(workoutId: Long) {
         state.update { all -> all.filterNot { it.id == workoutId } }
+    }
+
+    override suspend fun updateFinishedWorkout(workout: Workout) {
+        require(state.value.any { it.id == workout.id && it.finishedAt != null }) {
+            "No finished workout with id ${workout.id}"
+        }
+        val exercises = workout.exercises.map { exercise ->
+            exercise.copy(
+                id = exercise.id.ifZero { nextWorkoutExerciseId++ },
+                sets = exercise.sets.map { it.copy(id = it.id.ifZero { nextSetId++ }) }.sortedBy { it.order },
+            )
+        }.sortedBy { it.order }
+        state.update { all ->
+            all.map { stored ->
+                if (stored.id != workout.id) return@map stored
+                stored.copy(name = workout.name, note = workout.note, exercises = exercises)
+            }
+        }
+    }
+
+    /** Unlike Room, does not check that the referenced exercises still exist. */
+    override suspend fun restoreWorkout(workout: Workout) {
+        require(state.value.none { it.id == workout.id }) { "Workout ${workout.id} already exists" }
+        state.update { it + workout }
     }
 
     override suspend fun addExercise(workoutId: Long, exerciseId: Long, targetReps: Int?, restSec: Int?): Long {
@@ -116,4 +143,6 @@ class FakeWorkoutRepository(
     private fun updateWorkoutExercises(transform: (WorkoutExercise) -> WorkoutExercise) {
         state.update { all -> all.map { workout -> workout.copy(exercises = workout.exercises.map(transform)) } }
     }
+
+    private fun Long.ifZero(newId: () -> Long): Long = if (this == 0L) newId() else this
 }

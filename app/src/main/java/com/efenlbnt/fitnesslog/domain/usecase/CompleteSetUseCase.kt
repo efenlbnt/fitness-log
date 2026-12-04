@@ -2,17 +2,12 @@ package com.efenlbnt.fitnesslog.domain.usecase
 
 import com.efenlbnt.fitnesslog.domain.model.DEFAULT_REST_SEC
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
+import com.efenlbnt.fitnesslog.domain.model.SetField
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
+import com.efenlbnt.fitnesslog.domain.model.missingFields
 import com.efenlbnt.fitnesslog.domain.repository.RestTimer
 import com.efenlbnt.fitnesslog.domain.repository.WorkoutRepository
 import javax.inject.Inject
-
-/** A value of a set that the exercise type requires. */
-enum class SetField {
-    WEIGHT,
-    REPS,
-    DURATION,
-}
 
 sealed interface CompleteSetResult {
     /** [set] is the completed set with the values to save (including ones taken from the hint). */
@@ -82,17 +77,4 @@ private fun WorkoutSet.fillFrom(previous: WorkoutSet, type: ExerciseType): Worko
         copy(weightKg = weightKg ?: previous.weightKg, reps = reps ?: previous.reps)
 
     ExerciseType.DURATION -> copy(durationSec = durationSec ?: previous.durationSec)
-}
-
-private fun WorkoutSet.missingFields(type: ExerciseType): Set<SetField> = buildSet {
-    when (type) {
-        ExerciseType.WEIGHT_REPS -> {
-            if (weightKg == null) add(SetField.WEIGHT)
-            if (reps == null) add(SetField.REPS)
-        }
-
-        ExerciseType.BODYWEIGHT_REPS -> if (reps == null) add(SetField.REPS)
-
-        ExerciseType.DURATION -> if (durationSec == null) add(SetField.DURATION)
-    }
 }

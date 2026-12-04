@@ -28,3 +28,10 @@ data object ExercisePickerRoute
  */
 @Serializable
 data class RoutineEditorRoute(val routineId: Long = 0L)
+
+/**
+ * A finished workout from the history: details, editing and deleting. The bottom bar is hidden here. Deleting puts
+ * the id into `DELETED_WORKOUT_ID` of the previous back stack entry, which deletes it and offers to undo.
+ */
+@Serializable
+data class WorkoutDetailRoute(val workoutId: Long)

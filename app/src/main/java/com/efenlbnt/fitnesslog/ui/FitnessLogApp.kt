@@ -25,10 +25,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.efenlbnt.fitnesslog.ui.exercisepicker.ExercisePickerScreen
 import com.efenlbnt.fitnesslog.ui.exercisepicker.PICKED_EXERCISE_IDS
 import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryRoute
+import com.efenlbnt.fitnesslog.ui.history.DELETED_WORKOUT_ID
 import com.efenlbnt.fitnesslog.ui.history.HistoryScreen
+import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailScreen
 import com.efenlbnt.fitnesslog.ui.navigation.ExercisePickerRoute
 import com.efenlbnt.fitnesslog.ui.navigation.ExercisesRoute
 import com.efenlbnt.fitnesslog.ui.navigation.HistoryRoute
@@ -36,6 +39,7 @@ import com.efenlbnt.fitnesslog.ui.navigation.ProgressRoute
 import com.efenlbnt.fitnesslog.ui.navigation.RoutineEditorRoute
 import com.efenlbnt.fitnesslog.ui.navigation.SettingsRoute
 import com.efenlbnt.fitnesslog.ui.navigation.TopLevelDestination
+import com.efenlbnt.fitnesslog.ui.navigation.WorkoutDetailRoute
 import com.efenlbnt.fitnesslog.ui.navigation.WorkoutRoute
 import com.efenlbnt.fitnesslog.ui.progress.ProgressScreen
 import com.efenlbnt.fitnesslog.ui.resttimer.RestTimerHost
@@ -53,7 +57,9 @@ fun FitnessLogApp(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val showBottomBar = currentDestination?.let {
-        it.hasRoute(ExercisePickerRoute::class) || it.hasRoute(RoutineEditorRoute::class)
+        it.hasRoute(ExercisePickerRoute::class) ||
+            it.hasRoute(RoutineEditorRoute::class) ||
+            it.hasRoute(WorkoutDetailRoute::class)
     } != true
 
     Scaffold(
@@ -117,7 +123,30 @@ fun FitnessLogApp(
                 )
             }
             composable<ExercisesRoute> { ExerciseLibraryRoute() }
-            composable<HistoryRoute> { HistoryScreen() }
+            composable<HistoryRoute> { entry ->
+                val deletedWorkoutId by remember(entry) {
+                    entry.savedStateHandle.getStateFlow<Long?>(DELETED_WORKOUT_ID, null)
+                }.collectAsStateWithLifecycle()
+                HistoryScreen(
+                    deletedWorkoutId = deletedWorkoutId,
+                    onDeletedWorkoutIdConsumed = { entry.savedStateHandle[DELETED_WORKOUT_ID] = null },
+                    onWorkoutClick = { workoutId ->
+                        if (entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
+                            navController.navigate(WorkoutDetailRoute(workoutId))
+                        }
+                    },
+                )
+            }
+            composable<WorkoutDetailRoute> { entry ->
+                WorkoutDetailScreen(
+                    onBackClick = dropUnlessResumed { navController.popBackStack() },
+                    onDeleteClick = dropUnlessResumed {
+                        val workoutId = entry.toRoute<WorkoutDetailRoute>().workoutId
+                        navController.previousBackStackEntry?.savedStateHandle?.set(DELETED_WORKOUT_ID, workoutId)
+                        navController.popBackStack()
+                    },
+                )
+            }
             composable<ProgressRoute> { ProgressScreen() }
             composable<SettingsRoute> { SettingsScreen() }
         }

@@ -48,8 +48,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.efenlbnt.fitnesslog.R
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
+import com.efenlbnt.fitnesslog.domain.model.SetField
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
-import com.efenlbnt.fitnesslog.domain.usecase.SetField
 import com.efenlbnt.fitnesslog.ui.restalarm.ExactAlarmRationaleEffect
 import com.efenlbnt.fitnesslog.ui.restalarm.rememberNotificationPermissionThen
 import com.efenlbnt.fitnesslog.ui.routines.RoutineSummaryUi
