@@ -29,8 +29,8 @@ interface WorkoutRepository {
      */
     fun observePreviousSets(exerciseIds: Set<Long>): Flow<Map<Long, List<WorkoutSet>>>
 
-    /** Creates an empty in-progress workout started at [startedAt] and returns its id. */
-    suspend fun createWorkout(startedAt: Instant): Long
+    /** Creates an empty in-progress workout started at [startedAt] with the given [name] and returns its id. */
+    suspend fun createWorkout(startedAt: Instant, name: String? = null): Long
 
     /** Marks the workout with [workoutId] as finished at [finishedAt]. */
     suspend fun finishWorkout(workoutId: Long, finishedAt: Instant)
@@ -38,8 +38,11 @@ interface WorkoutRepository {
     /** Deletes the workout with [workoutId] together with its exercises and sets. */
     suspend fun deleteWorkout(workoutId: Long)
 
-    /** Appends the exercise with [exerciseId] to the end of the workout and returns the new workout-exercise id. */
-    suspend fun addExercise(workoutId: Long, exerciseId: Long): Long
+    /**
+     * Appends the exercise with [exerciseId] to the end of the workout with the given [targetReps] and [restSec]
+     * and returns the new workout-exercise id.
+     */
+    suspend fun addExercise(workoutId: Long, exerciseId: Long, targetReps: Int? = null, restSec: Int? = null): Long
 
     /** Removes the workout exercise with [workoutExerciseId] together with its sets. */
     suspend fun removeExercise(workoutExerciseId: Long)

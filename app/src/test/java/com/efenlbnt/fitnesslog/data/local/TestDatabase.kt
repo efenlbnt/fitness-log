@@ -39,6 +39,7 @@ fun workoutEntity(startedAtMillis: Long, finishedAtMillis: Long? = null) = Worko
     startedAt = Instant.ofEpochMilli(startedAtMillis),
     finishedAt = finishedAtMillis?.let(Instant::ofEpochMilli),
     note = null,
+    name = null,
 )
 
 fun setEntity(

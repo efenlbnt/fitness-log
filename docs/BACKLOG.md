@@ -14,7 +14,6 @@ Kapsam dışı ama ileride yapılabilecek fikirler.
 - Hilt Kotlin 2.5 metadata desteği gelince Kotlin 2.5.x'e geçiş
 - CI'da Robolectric android-all jar'larını (`~/.m2/repository/org/robolectric`) cache'leme
 - İleride sürükle-bırak sıralama gelirse `(parent_id, position)` unique index'i (migration ile)
-- Migration testleri için `app/schemas`'ı test asset'i olarak bağlama (`MigrationTestHelper`, ilk şema değişikliğinde)
 - Room 3 (`androidx.room3`, 3.0.x kararlı) geçişi: yeni artifact grubu ve SQLiteDriver tabanlı API; büyük değişiklik, seed callback'i `onCreate(SQLiteConnection)`'a taşınmalı — Adım 10 sonrası adayı
 - Egzersiz kütüphanesi snackbar'ı: aynı mesaj (ör. iki silme) snackbar görünürken tekrar gelirse ikincisi gösterilmiyor → mesaja benzersiz id ekle — Adım 10 adayı
 - ViewModel yazma işlemlerinde (ekle/güncelle/sil) Room hatası yakalanmıyor → genel hata mesajı — Adım 10 adayı
@@ -24,9 +23,13 @@ Kapsam dışı ama ileride yapılabilecek fikirler.
 - Süre girişi için dk/sn ayrı alanlar ya da ":" yazılabilen klavye (sayı klavyesinde ":" yok; şu an saniye giriliyor)
 - TextField deseninin `TextFieldState`'e taşınması (değer tabanlı `BasicTextField` bu BOM'da deprecated) — Adım 10 adayı
 - Tamamlanmış seti olan egzersizi antrenmandan çıkarırken onay sorulması
-- Antrenman bitirilince "Antrenman kaydedildi" snackbar'ı
 - Cihaz testi (`FitnessLogAppTest`) için HiltTestRunner + in-memory DB (`androidx.test:runner` gerekir); şu an gerçek uygulama grafiğiyle salt okuma yapan duman testi, kritik akış Robolectric'te
-- Antrenman çoklu yazımlarını (egzersiz + ilk set, bitirirken silme + finish) repository'de `@Transaction`'lı metotlara taşıma — Adım 06/10 adayı
+- Antrenman çoklu yazımlarını (egzersiz + ilk set, bitirirken silme + finish, rutinden başlatma) repository'de `@Transaction`'lı metotlara taşıma — Adım 06/10 adayı
 - Aktif antrenman ekranında locale tek kaynaktan (VM `Locale.getDefault()` vs. Composable `LocalConfiguration`) — Adım 09'daki uygulama içi dil seçimiyle birlikte
 - Application'da `MainScope()` yerine Hilt'ten `@ApplicationScope CoroutineScope` — Adım 09 (WorkManager) ile birlikte
 - Sayaç başlayınca/atlanınca eski "Dinlenme bitti" bildirimini kaldırma; exact alarm izni sonradan verilince çalışan alarmı exact'e çevirme (`ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`)
+- Rutin egzersizi için hedef süre (DURATION egzersizleri; şu an yalnızca set sayısı)
+- Rutin editöründe kaydedilmemiş değişikliklerin süreç ölümünde korunması (`SavedStateHandle`)
+- Rutin aralıklarını (set 1..10, tekrar 1..100, dinlenme 0..600) domain'e taşıma; `SaveWorkoutAsRoutineUseCase` şu an aralık dışı değer yazabiliyor (ör. 12 set) — editör gösteriyor ama artırmaya izin vermiyor
+- `RoutineIcons.kt`'deki elle tanımlı ikonları `res/drawable` vektörlerine taşıma (isteğe bağlı)
+- `WorkoutViewModel`'i başlat ekranı (rutinler, rutin olarak kaydet) ve aktif antrenman olarak ikiye bölme; şu an `CyclomaticComplexMethod` + `TooManyFunctions` suppress'leriyle — Adım 10 adayı

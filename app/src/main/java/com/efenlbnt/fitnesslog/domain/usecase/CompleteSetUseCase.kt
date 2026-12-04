@@ -36,11 +36,15 @@ class CompleteSetUseCase @Inject constructor(
     private val repository: WorkoutRepository,
     private val restTimer: RestTimer,
 ) {
-    /** [prepare]s the set and, if it is complete, [save]s it. */
-    suspend operator fun invoke(set: WorkoutSet, type: ExerciseType, previous: WorkoutSet?): CompleteSetResult =
-        prepare(set, type, previous).also { result ->
-            if (result is CompleteSetResult.Completed) save(result.set)
-        }
+    /** [prepare]s the set and, if it is complete, [save]s it with [restSec]. */
+    suspend operator fun invoke(
+        set: WorkoutSet,
+        type: ExerciseType,
+        previous: WorkoutSet?,
+        restSec: Int?,
+    ): CompleteSetResult = prepare(set, type, previous).also { result ->
+        if (result is CompleteSetResult.Completed) save(result.set, restSec)
+    }
 
     /**
      * Fills the empty fields of [set] from [previous] and checks the required ones, without saving anything.
@@ -60,10 +64,16 @@ class CompleteSetUseCase @Inject constructor(
         }
     }
 
-    /** Saves [completed] (the set of a [CompleteSetResult.Completed] from [prepare]) and starts the rest timer. */
-    suspend fun save(completed: WorkoutSet) {
+    /**
+     * Saves [completed] (the set of a [CompleteSetResult.Completed] from [prepare]) and starts the rest timer.
+     *
+     * @param restSec Rest time of the set's exercise ([com.efenlbnt.fitnesslog.domain.model.WorkoutExercise.restSec]);
+     * `null` uses [DEFAULT_REST_SEC]. `0` means no rest: a running timer is stopped instead.
+     */
+    suspend fun save(completed: WorkoutSet, restSec: Int?) {
         repository.updateSet(completed)
-        restTimer.start(DEFAULT_REST_SEC)
+        val rest = restSec ?: DEFAULT_REST_SEC
+        if (rest > 0) restTimer.start(rest) else restTimer.skip()
     }
 }
 

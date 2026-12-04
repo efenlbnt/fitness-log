@@ -33,4 +33,8 @@ data class WorkoutExerciseEntity(
     @ColumnInfo(name = "workout_id") val workoutId: Long,
     @ColumnInfo(name = "exercise_id") val exerciseId: Long,
     @ColumnInfo(name = "position") val order: Int,
+    /** Copied from the routine exercise (added in v2). */
+    @ColumnInfo(name = "target_reps") val targetReps: Int?,
+    /** Copied from the routine exercise (added in v2). */
+    @ColumnInfo(name = "rest_sec") val restSec: Int?,
 )

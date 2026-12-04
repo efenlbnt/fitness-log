@@ -8,7 +8,7 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 | 02 | Domain modeli ve Room veritabanı | ✅ Tamamlandı | 2026-12-03 | Room v1 (6 tablo), DAO testleri Robolectric ile CI'da; fake repository'ler `src/test/.../fake` |
 | 03 | Egzersiz kütüphanesi | ✅ Tamamlandı | 2026-12-03 | 64 hazır egzersiz (seed), 5. sekme, arama + filtre, özel egzersiz ekle/düzenle/sil; 66 unit + 2 cihaz testi yeşil |
 | 04 | Aktif antrenman kaydı akışı | ✅ Tamamlandı | 2026-12-03 | Başlat/egzersiz ekle/set kaydet/bitir/iptal, önceki değer ipuçları, dinlenme sayacı + arka plan bildirimi; 153 unit (Robolectric+Hilt akış testi dahil) + 2 cihaz testi yeşil |
-| 05 | Rutinler (antrenman şablonları) | ⏳ Bekliyor | | |
+| 05 | Rutinler (antrenman şablonları) | ✅ Tamamlandı | 2026-12-04 | Rutin editörü (sürükle-bırak), başlat ekranında rutin kartları, rutinden başlatma, rutin olarak kaydet; şema v2 + migration testi; 199 unit + 2 cihaz testi yeşil |
 | 06 | Antrenman geçmişi ve detay | ⏳ Bekliyor | | |
 | 07 | İlerleme grafikleri ve kişisel rekorlar | ⏳ Bekliyor | | |
 | 08 | Health Connect entegrasyonu | ⏳ Bekliyor | | |
@@ -40,6 +40,10 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 - 2026-12-03 — Seçici sonucu `savedStateHandle` ile döner (`PICKED_EXERCISE_IDS`, `LongArray`); Adım 05'te rutin düzenleyici aynı seçiciyi kullanır.
 - 2026-12-03 — Testler: Compose UI akış testleri Robolectric + Hilt ile `src/test`'te (CI'da koşar): `@HiltAndroidTest`, `HiltTestApplication`, `TestDatabaseModule` (in-memory Room), `GrantPermissionsRule`. `FitnessLogAppTest` (cihaz) gerçek uygulama grafiğiyle duman testi.
 - 2026-12-03 — Süreç: paralel ajanlar aynı anda Gradle çalıştırınca `app/build` (KSP önbelleği) bozuluyor. Paralel gruplarda ajanlar yalnızca kendi hedefli testlerini koşar (`--tests`), tam doğrulamayı şef tek başına ve temiz build ile yapar.
+- 2026-12-04 — Rutinler (kullanıcı kararları): rutinler Antrenman sekmesi başlat ekranında kart; editör ayrı rota (`RoutineEditorRoute(routineId = 0L)`), sürükle-bırak `sh.calvin.reorderable` 3.1.0 + TalkBack "yukarı/aşağı taşı". Hedef set 1..10 (varsayılan 3), tekrar boş/1..100 (DURATION'da yok), dinlenme boş/0..600 sn (0 = dinlenme yok). Ad kırpılmış boş değil, ≤50; aynı ad serbest. Kaydedilmemiş değişiklikte geri onayı.
+- 2026-12-04 — Şema v2 (`AutoMigration(1, 2)`): `workout.name`, `workout_exercise.target_reps`, `workout_exercise.rest_sec` (nullable). Rutinden başlatılan antrenmana rutin **adı**, hedef tekrar ve dinlenme **kopyalanır** (routineId tutulmaz). Migration testi Robolectric + `MigrationTestHelper`; şema JSON'ları **debug** sourceSet asset'i (unit testler `mergeDebugAssets` çıktısını görür; debug APK'da birkaç KB).
+- 2026-12-04 — İpucu kuralı: önceki antrenmanın aynı sıradaki seti, yoksa üstteki set; boş `reps` `targetReps` ile dolar; hiçbiri yoksa yalnızca `reps = targetReps`. Dinlenme `workoutExercise.restSec ?: 90`.
+- 2026-12-04 — "Rutin olarak kaydet": bitirince "Antrenman kaydedildi" snackbar eylemi → ad diyaloğu; targetSets = set sayısı, targetReps = ilk setin tekrarı. `FinishWorkoutResult.NOT_FOUND` (iptal/bitir yarışında mesaj ve kaydet seçeneği yok). Rutin bulunamazsa rutinden başlatma sessizce hiçbir şey yapmaz.
 - Yerelde `local.properties` (`sdk.dir=$HOME/Library/Android/sdk`) gerekli; gitignore'da olduğu için temiz checkout'ta yeniden oluşturulmalı.
 - Yerelde komut satırında Java yok: gradle komutları `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"` ile çalıştırılıyor.
 
@@ -48,5 +52,6 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 2026-12-03 — Adım 02 tamamlandı: domain modelleri + repository arayüzleri, Room v1 + DAO'lar + Hilt, fake repository'ler, Robolectric DAO testleri. Code review bulguları (CI JDK 21, fake/gerçek sözleşme uyumu) düzeltildi.
 2026-12-03 — Adım 03 tamamlandı: seed (64 egzersiz), Egzersizler sekmesi (arama, kas grubu filtresi, gruplu liste, boş durumlar), özel egzersiz bottom sheet'i (doğrulama, silme onayı, arşiv mesajı), 22 ViewModel testi + seed testleri. Emülatörde uçtan uca denendi; TextField harf karışması hatası bulunup düzeltildi. Code review: düzeltmelerle onay, kritik bulgu yok.
 2026-12-03 — Adım 04 tamamlandı: use case'ler + ipucu sorgusu, aktif antrenman ekranı ve çoklu seçimli egzersiz seçici, dinlenme sayacı banner'ı, AlarmManager ile arka plan bildirimi ve izin akışları, Robolectric + Hilt kritik akış testi. Emülatörde uçtan uca denendi. Code review: onay; 3 önemli bulgu (seçimin kaybolması, tamamlama/yazım yarışı, UI→data bağımlılığı) ve küçükler düzeltildi.
-Ertelenen sorular: antrenmana ad/routineId (Adım 05/06), not düzenleme (Adım 06), silmede geri al yaklaşımı (Adım 06).
-Sıradaki: Adım 05 — Rutinler (antrenman şablonları).
+2026-12-04 — Adım 05 tamamlandı: rutin editörü + kartlar, şema v2 (AutoMigration + migration testi), rutinden başlatma (ad/hedef tekrar/dinlenme), egzersize özel dinlenme, "rutin olarak kaydet", Robolectric rutin akış testi. Emülatörde uçtan uca denendi. Code review: 2 önemli bulgu (iptal/bitir yarışında çökme yolu, DURATION'da kullanılmayan hedef tekrar) ve küçükler düzeltildi.
+Ertelenen sorular: not düzenleme (Adım 06), silmede geri al yaklaşımı (Adım 06).
+Sıradaki: Adım 06 — Antrenman geçmişi ve detay.

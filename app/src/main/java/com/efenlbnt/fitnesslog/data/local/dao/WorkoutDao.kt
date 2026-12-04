@@ -45,10 +45,21 @@ abstract class WorkoutDao {
 
     /** Appends the exercise at position max+1 (0 if the workout is empty) and returns the new row id. */
     @Transaction
-    open suspend fun addExercise(workoutId: Long, exerciseId: Long): Long {
+    open suspend fun addExercise(
+        workoutId: Long,
+        exerciseId: Long,
+        targetReps: Int? = null,
+        restSec: Int? = null,
+    ): Long {
         val order = (maxExerciseOrder(workoutId) ?: -1) + 1
         return insertWorkoutExercise(
-            WorkoutExerciseEntity(workoutId = workoutId, exerciseId = exerciseId, order = order),
+            WorkoutExerciseEntity(
+                workoutId = workoutId,
+                exerciseId = exerciseId,
+                order = order,
+                targetReps = targetReps,
+                restSec = restSec,
+            ),
         )
     }
 

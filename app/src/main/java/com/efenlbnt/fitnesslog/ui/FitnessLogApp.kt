@@ -33,11 +33,13 @@ import com.efenlbnt.fitnesslog.ui.navigation.ExercisePickerRoute
 import com.efenlbnt.fitnesslog.ui.navigation.ExercisesRoute
 import com.efenlbnt.fitnesslog.ui.navigation.HistoryRoute
 import com.efenlbnt.fitnesslog.ui.navigation.ProgressRoute
+import com.efenlbnt.fitnesslog.ui.navigation.RoutineEditorRoute
 import com.efenlbnt.fitnesslog.ui.navigation.SettingsRoute
 import com.efenlbnt.fitnesslog.ui.navigation.TopLevelDestination
 import com.efenlbnt.fitnesslog.ui.navigation.WorkoutRoute
 import com.efenlbnt.fitnesslog.ui.progress.ProgressScreen
 import com.efenlbnt.fitnesslog.ui.resttimer.RestTimerHost
+import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorScreen
 import com.efenlbnt.fitnesslog.ui.settings.SettingsScreen
 import com.efenlbnt.fitnesslog.ui.theme.FitnessLogTheme
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutScreen
@@ -50,7 +52,9 @@ fun FitnessLogApp(
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
-    val showBottomBar = currentDestination?.hasRoute(ExercisePickerRoute::class) != true
+    val showBottomBar = currentDestination?.let {
+        it.hasRoute(ExercisePickerRoute::class) || it.hasRoute(RoutineEditorRoute::class)
+    } != true
 
     Scaffold(
         modifier = modifier,
@@ -80,6 +84,24 @@ fun FitnessLogApp(
                     pickedExerciseIds = pickedExerciseIds,
                     onPickedExerciseIdsConsumed = { entry.savedStateHandle[PICKED_EXERCISE_IDS] = null },
                     onAddExercisesClick = dropUnlessResumed { navController.navigate(ExercisePickerRoute) },
+                    onNewRoutineClick = dropUnlessResumed { navController.navigate(RoutineEditorRoute()) },
+                    onEditRoutineClick = { routineId ->
+                        if (entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
+                            navController.navigate(RoutineEditorRoute(routineId))
+                        }
+                    },
+                )
+            }
+            composable<RoutineEditorRoute> { entry ->
+                val pickedExerciseIds by remember(entry) {
+                    entry.savedStateHandle.getStateFlow<LongArray?>(PICKED_EXERCISE_IDS, null)
+                }.collectAsStateWithLifecycle()
+                RoutineEditorScreen(
+                    pickedExerciseIds = pickedExerciseIds,
+                    onPickedExerciseIdsConsumed = { entry.savedStateHandle[PICKED_EXERCISE_IDS] = null },
+                    onAddExercisesClick = dropUnlessResumed { navController.navigate(ExercisePickerRoute) },
+                    // Pops nothing if the editor is already gone, so a repeated call cannot pop the screen below.
+                    onClose = { navController.popBackStack<RoutineEditorRoute>(inclusive = true) },
                 )
             }
             composable<ExercisePickerRoute> { entry ->

@@ -123,4 +123,17 @@ class FakeWorkoutRepositoryTest {
         assertEquals(setOf(bench.id), previous.keys)
         assertEquals(listOf(60.0 to 8, 62.5 to 7), previous.getValue(bench.id).map { it.weightKg to it.reps })
     }
+
+    @Test
+    fun createWorkoutAndAddExercise_storeNameTargetRepsAndRestSec_defaultingToNull() = runTest {
+        val named = repository.createWorkout(Instant.ofEpochSecond(100), name = "Push Day")
+        repository.addExercise(named, bench.id, targetReps = 8, restSec = 120)
+        repository.addExercise(named, bench.id)
+        val unnamed = repository.createWorkout(Instant.ofEpochSecond(200))
+
+        val workout = repository.observeWorkout(named).first()!!
+        assertEquals("Push Day", workout.name)
+        assertEquals(listOf(8 to 120, null to null), workout.exercises.map { it.targetReps to it.restSec })
+        assertNull(repository.observeWorkout(unnamed).first()!!.name)
+    }
 }

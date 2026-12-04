@@ -1,0 +1,79 @@
+package com.efenlbnt.fitnesslog.ui.routines
+
+/** Maximum length of a routine name, after trimming. */
+const val ROUTINE_NAME_MAX_LENGTH = 50
+
+/** Allowed target sets per routine exercise; a newly added exercise gets [DEFAULT_TARGET_SETS]. */
+internal val TARGET_SETS_RANGE = 1..10
+internal const val DEFAULT_TARGET_SETS = 3
+
+/** Allowed target reps; an empty field means "no target". */
+internal val TARGET_REPS_RANGE = 1..100
+
+/** Allowed rest time in seconds; an empty field means the default rest time. */
+internal val REST_SEC_RANGE = 0..600
+
+/**
+ * State of the routine editor. The name and the exercise rows are not part of it: see
+ * [RoutineEditorViewModel.name] and [RoutineEditorViewModel.exercises].
+ *
+ * @property isNew `true` when creating a routine; the delete action is only offered for existing ones.
+ * @property isLoading `true` while the routine to edit is being read.
+ * @property isMissing The routine to edit does not exist (anymore), e.g. it was deleted.
+ * @property nameError Set when saving with an invalid name; cleared when the name changes.
+ * @property showNoExercisesError Set when saving without exercises; cleared when exercises are added.
+ * @property dialog Confirmation dialog to show, `null` if none.
+ * @property isSaving `true` while the routine is being saved or deleted; saving again is ignored meanwhile.
+ * @property isClosed The editor is done (saved, deleted or left); the screen should navigate back.
+ */
+data class RoutineEditorUiState(
+    val isNew: Boolean,
+    val isLoading: Boolean = false,
+    val isMissing: Boolean = false,
+    val nameError: RoutineNameError? = null,
+    val showNoExercisesError: Boolean = false,
+    val dialog: RoutineEditorDialog? = null,
+    val isSaving: Boolean = false,
+    val isClosed: Boolean = false,
+)
+
+enum class RoutineNameError {
+    /** Empty after trimming. */
+    BLANK,
+
+    /** Longer than [ROUTINE_NAME_MAX_LENGTH] after trimming. */
+    TOO_LONG,
+}
+
+sealed interface RoutineEditorDialog {
+    /** Asks before deleting the routine being edited. */
+    data object ConfirmDelete : RoutineEditorDialog
+
+    /** Asks before leaving with unsaved changes. */
+    data object DiscardChanges : RoutineEditorDialog
+}
+
+/**
+ * An exercise row of the editor, in the order shown.
+ *
+ * @property key Unique within the editor (the same exercise may be added twice); stable while reordering.
+ * @property name Exercise name, already resolved for the app language.
+ * @property showsReps `false` for duration exercises: they have no target reps, so the field is hidden and
+ * nothing is saved for it.
+ * @property reps Target reps field text as typed (digits only); empty means no target.
+ * @property rest Rest time field text in seconds as typed (digits only); empty means the default rest time.
+ */
+data class RoutineExerciseRow(
+    val key: Long,
+    val exerciseId: Long,
+    val name: String,
+    val targetSets: Int,
+    val showsReps: Boolean = true,
+    val reps: String = "",
+    val rest: String = "",
+) {
+    val isRepsValid: Boolean
+        get() = !showsReps || reps.isEmpty() || reps.toIntOrNull()?.let { it in TARGET_REPS_RANGE } == true
+
+    val isRestValid: Boolean get() = rest.isEmpty() || rest.toIntOrNull()?.let { it in REST_SEC_RANGE } == true
+}

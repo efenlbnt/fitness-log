@@ -7,6 +7,12 @@ sealed interface WorkoutUiEvent {
     /** Starts a workout; ignored while one is being started. */
     data object StartClicked : WorkoutUiEvent
 
+    /**
+     * Starts a workout from the routine with [routineId] (from a routine card on the start screen); ignored while a
+     * workout is being started, and if the routine no longer exists.
+     */
+    data class StartRoutineClicked(val routineId: Long) : WorkoutUiEvent
+
     /** Exercises chosen in the exercise picker, in the order they should be appended. */
     data class ExercisesPicked(val exerciseIds: List<Long>) : WorkoutUiEvent
 
@@ -50,5 +56,18 @@ sealed interface WorkoutUiEvent {
     /** Discards the workout (from [WorkoutDialog.ConfirmDiscard] or [WorkoutDialog.NoCompletedSets]). */
     data object DiscardConfirmed : WorkoutUiEvent
 
+    /** Closes the open dialog (a confirmation dialog or [SaveAsRoutineDialog]). */
     data object DialogDismissed : WorkoutUiEvent
+
+    /** The action of the [WorkoutMessage.WORKOUT_SAVED] snackbar: opens [SaveAsRoutineDialog]. */
+    data object SaveAsRoutineClicked : WorkoutUiEvent
+
+    /** The text of the routine name field in [SaveAsRoutineDialog] changed. */
+    data class RoutineNameChanged(val text: String) : WorkoutUiEvent
+
+    /** Saves the workout finished last as a routine, if the name is valid; otherwise shows the name error. */
+    data object SaveRoutineConfirmed : WorkoutUiEvent
+
+    /** The current [WorkoutUiState.NoActiveWorkout.userMessage] has been shown. */
+    data object MessageShown : WorkoutUiEvent
 }

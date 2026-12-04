@@ -31,16 +31,16 @@ class WorkoutRepositoryImpl @Inject constructor(
             rows.groupBy(keySelector = { it.exerciseId }, valueTransform = { it.set.toDomain() })
         }
 
-    override suspend fun createWorkout(startedAt: Instant): Long =
-        workoutDao.insertWorkout(WorkoutEntity(startedAt = startedAt, finishedAt = null, note = null))
+    override suspend fun createWorkout(startedAt: Instant, name: String?): Long =
+        workoutDao.insertWorkout(WorkoutEntity(startedAt = startedAt, finishedAt = null, note = null, name = name))
 
     override suspend fun finishWorkout(workoutId: Long, finishedAt: Instant) =
         workoutDao.finish(workoutId, finishedAt)
 
     override suspend fun deleteWorkout(workoutId: Long) = workoutDao.deleteWorkout(workoutId)
 
-    override suspend fun addExercise(workoutId: Long, exerciseId: Long): Long =
-        workoutDao.addExercise(workoutId, exerciseId)
+    override suspend fun addExercise(workoutId: Long, exerciseId: Long, targetReps: Int?, restSec: Int?): Long =
+        workoutDao.addExercise(workoutId, exerciseId, targetReps, restSec)
 
     override suspend fun removeExercise(workoutExerciseId: Long) =
         workoutDao.deleteWorkoutExercise(workoutExerciseId)

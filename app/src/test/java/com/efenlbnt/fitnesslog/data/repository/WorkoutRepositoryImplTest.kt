@@ -6,10 +6,12 @@ import com.efenlbnt.fitnesslog.data.local.exerciseEntity
 import com.efenlbnt.fitnesslog.data.local.inMemoryDatabase
 import com.efenlbnt.fitnesslog.data.local.setEntity
 import com.efenlbnt.fitnesslog.data.local.workoutEntity
+import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,9 +40,23 @@ class WorkoutRepositoryImplTest {
         val squatId = db.exerciseDao().insert(exerciseEntity("Squat"))
         val workoutId = workoutDao.insertWorkout(workoutEntity(startedAtMillis = 1_000))
         // Insert rows with descending positions so that row-id order and position order disagree.
-        workoutDao.insertWorkoutExercise(WorkoutExerciseEntity(workoutId = workoutId, exerciseId = squatId, order = 1))
+        workoutDao.insertWorkoutExercise(
+            WorkoutExerciseEntity(
+                workoutId = workoutId,
+                exerciseId = squatId,
+                order = 1,
+                targetReps = null,
+                restSec = null,
+            ),
+        )
         val benchRowId = workoutDao.insertWorkoutExercise(
-            WorkoutExerciseEntity(workoutId = workoutId, exerciseId = benchId, order = 0),
+            WorkoutExerciseEntity(
+                workoutId = workoutId,
+                exerciseId = benchId,
+                order = 0,
+                targetReps = null,
+                restSec = null,
+            ),
         )
         setDao.insert(setEntity(benchRowId, order = 2, weightKg = 85.0))
         setDao.insert(setEntity(benchRowId, order = 1, weightKg = 80.0))
@@ -73,5 +89,19 @@ class WorkoutRepositoryImplTest {
         assertEquals(setOf(benchId, squatId), previous.keys)
         assertEquals(listOf(0 to 60.0, 1 to 62.5), previous.getValue(benchId).map { it.order to it.weightKg })
         assertEquals(listOf(100.0), previous.getValue(squatId).map { it.weightKg })
+    }
+
+    @Test
+    fun createWorkoutAndAddExercise_storeNameTargetRepsAndRestSec_defaultingToNull() = runTest {
+        val benchId = db.exerciseDao().insert(exerciseEntity("Bench Press"))
+        val named = repository.createWorkout(Instant.ofEpochSecond(100), name = "Push Day")
+        repository.addExercise(named, benchId, targetReps = 8, restSec = 120)
+        repository.addExercise(named, benchId)
+        val unnamed = repository.createWorkout(Instant.ofEpochSecond(200))
+
+        val workout = repository.observeWorkout(named).first()!!
+        assertEquals("Push Day", workout.name)
+        assertEquals(listOf(8 to 120, null to null), workout.exercises.map { it.targetReps to it.restSec })
+        assertNull(repository.observeWorkout(unnamed).first()!!.name)
     }
 }

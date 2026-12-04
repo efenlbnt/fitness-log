@@ -68,6 +68,34 @@ class RoutineRepositoryImplTest {
     }
 
     @Test
+    fun saveRoutine_afterReordering_persistsNewOrder() = runTest {
+        val bench = insertExercise("Bench Press")
+        val squat = insertExercise("Squat")
+        val deadlift = insertExercise("Deadlift")
+        val id = repository.saveRoutine(
+            Routine(
+                name = "Full Body",
+                exercises = listOf(
+                    RoutineExercise(exercise = bench, order = 0, targetSets = 5),
+                    RoutineExercise(exercise = squat, order = 1, targetSets = 3),
+                    RoutineExercise(exercise = deadlift, order = 2, targetSets = 1),
+                ),
+            ),
+        )
+        val saved = repository.observeRoutine(id).first()!!
+
+        // Move the deadlift to the top, as a drag-and-drop editor would, and save the renumbered list.
+        val reordered = saved.exercises.let { listOf(it[2]) + it.subList(0, 2) }
+            .mapIndexed { index, exercise -> exercise.copy(order = index) }
+        repository.saveRoutine(saved.copy(exercises = reordered))
+
+        val routine = repository.observeRoutine(id).first()!!
+        assertEquals(listOf("Deadlift", "Bench Press", "Squat"), routine.exercises.map { it.exercise.name })
+        assertEquals(listOf(0, 1, 2), routine.exercises.map { it.order })
+        assertEquals(listOf(1, 5, 3), routine.exercises.map { it.targetSets })
+    }
+
+    @Test
     fun saveRoutine_withUnknownId_fails() = runTest {
         val bench = insertExercise("Bench Press")
 

@@ -130,10 +130,67 @@
     <string name="workout_dialog_cancel">Cancel</string>
     <string name="workout_dialog_keep">Keep going</string>
 
+    <!-- Workout finished: save as routine -->
+    <string name="workout_message_saved">Workout saved</string>
+    <string name="workout_message_routine_saved">Routine saved</string>
+    <string name="workout_save_as_routine">Save as routine</string>
+    <string name="workout_save_as_routine_confirm">Save</string>
+
     <!-- Exercise picker -->
     <string name="exercise_picker_title">Add exercises</string>
     <string name="exercise_picker_close">Close</string>
     <string name="exercise_picker_add">Add</string>
     <string name="exercise_picker_add_count">Add (%1$d)</string>
     <string name="exercise_picker_empty_description">Create exercises in the Exercises tab first.</string>
+
+    <!-- Workout start screen: routines -->
+    <string name="workout_routines_title">Routines</string>
+    <string name="workout_new_routine">New routine</string>
+    <string name="workout_routines_empty">No routines yet. Create one to start your usual workout with a single tap.</string>
+
+    <!-- Routine card -->
+    <string name="routine_card_start">Start</string>
+    <string name="routine_card_start_description">Start %1$s</string>
+    <string name="routine_card_edit">Edit %1$s</string>
+    <string name="routine_card_summary_more" translatable="false">%1$s +%2$d</string>
+    <plurals name="routine_card_exercise_count">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+
+    <!-- Routine editor -->
+    <string name="routine_editor_title_new">New routine</string>
+    <string name="routine_editor_title_edit">Edit routine</string>
+    <string name="routine_editor_close">Close</string>
+    <string name="routine_editor_save">Save</string>
+    <string name="routine_editor_name_label">Routine name</string>
+    <string name="routine_editor_name_counter" translatable="false">%1$d/%2$d</string>
+    <string name="routine_editor_name_error_blank">Enter a name</string>
+    <string name="routine_editor_name_error_too_long">Use at most %1$d characters</string>
+    <string name="routine_editor_exercises_title">Exercises</string>
+    <string name="routine_editor_no_exercises">Add at least one exercise.</string>
+    <string name="routine_editor_add_exercise">Add exercise</string>
+    <string name="routine_editor_remove_exercise">Remove %1$s</string>
+    <string name="routine_editor_reorder">Reorder %1$s</string>
+    <string name="routine_editor_move_up">Move up</string>
+    <string name="routine_editor_move_down">Move down</string>
+    <string name="routine_editor_sets">Sets</string>
+    <string name="routine_editor_reps">Reps</string>
+    <string name="routine_editor_rest">Rest (s)</string>
+    <string name="routine_editor_decrease_sets">Fewer sets</string>
+    <string name="routine_editor_increase_sets">More sets</string>
+    <string name="routine_editor_field_reps">%1$s target reps</string>
+    <string name="routine_editor_field_rest">%1$s rest in seconds</string>
+    <string name="routine_editor_range" translatable="false">%1$d–%2$d</string>
+    <string name="routine_editor_delete">Delete routine</string>
+    <string name="routine_editor_missing_title">Routine not found</string>
+    <string name="routine_editor_missing_description">It may have been deleted.</string>
+    <string name="routine_editor_delete_dialog_title">Delete this routine?</string>
+    <string name="routine_editor_delete_dialog_text">Workouts you already logged with it are kept.</string>
+    <string name="routine_editor_delete_dialog_confirm">Delete</string>
+    <string name="routine_editor_dialog_cancel">Cancel</string>
+    <string name="routine_editor_discard_dialog_title">Discard changes?</string>
+    <string name="routine_editor_discard_dialog_text">Your changes to this routine will be lost.</string>
+    <string name="routine_editor_discard_dialog_confirm">Discard</string>
+    <string name="routine_editor_discard_dialog_keep">Keep editing</string>
 </resources>

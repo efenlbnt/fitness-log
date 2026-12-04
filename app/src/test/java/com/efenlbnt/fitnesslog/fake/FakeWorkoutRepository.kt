@@ -50,9 +50,9 @@ class FakeWorkoutRepository(
             }.toMap()
         }
 
-    override suspend fun createWorkout(startedAt: Instant): Long {
+    override suspend fun createWorkout(startedAt: Instant, name: String?): Long {
         val id = nextWorkoutId++
-        state.update { it + Workout(id = id, startedAt = startedAt) }
+        state.update { it + Workout(id = id, startedAt = startedAt, name = name) }
         return id
     }
 
@@ -64,7 +64,7 @@ class FakeWorkoutRepository(
         state.update { all -> all.filterNot { it.id == workoutId } }
     }
 
-    override suspend fun addExercise(workoutId: Long, exerciseId: Long): Long {
+    override suspend fun addExercise(workoutId: Long, exerciseId: Long, targetReps: Int?, restSec: Int?): Long {
         val exercise = requireNotNull(exercises.find { it.id == exerciseId }) { "Unknown exercise $exerciseId" }
         require(state.value.any { it.id == workoutId }) { "Unknown workout $workoutId" }
         val id = nextWorkoutExerciseId++
@@ -72,7 +72,8 @@ class FakeWorkoutRepository(
             all.map { workout ->
                 if (workout.id != workoutId) return@map workout
                 val order = (workout.exercises.maxOfOrNull { it.order } ?: -1) + 1
-                workout.copy(exercises = workout.exercises + WorkoutExercise(id, exercise, order))
+                val added = WorkoutExercise(id, exercise, order, targetReps = targetReps, restSec = restSec)
+                workout.copy(exercises = workout.exercises + added)
             }
         }
         return id

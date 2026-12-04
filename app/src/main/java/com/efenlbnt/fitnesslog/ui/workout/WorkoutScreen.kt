@@ -15,7 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -35,12 +34,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -51,11 +52,13 @@ import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
 import com.efenlbnt.fitnesslog.domain.usecase.SetField
 import com.efenlbnt.fitnesslog.ui.restalarm.ExactAlarmRationaleEffect
 import com.efenlbnt.fitnesslog.ui.restalarm.rememberNotificationPermissionThen
+import com.efenlbnt.fitnesslog.ui.routines.RoutineSummaryUi
 import com.efenlbnt.fitnesslog.ui.theme.FitnessLogTheme
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DiscardClicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.ExercisesPicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.FinishClicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.StartClicked
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.StartRoutineClicked
 import java.time.Duration
 import java.time.Instant
 
@@ -70,6 +73,8 @@ fun WorkoutScreen(
     pickedExerciseIds: LongArray?,
     onPickedExerciseIdsConsumed: () -> Unit,
     onAddExercisesClick: () -> Unit,
+    onNewRoutineClick: () -> Unit,
+    onEditRoutineClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WorkoutViewModel = hiltViewModel(),
 ) {
@@ -82,13 +87,29 @@ fun WorkoutScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     ExactAlarmRationaleEffect(snackbarHostState = snackbarHostState)
-    // The rest timer started by completing sets notifies in the background; ask for that before starting.
-    val startWorkout = rememberNotificationPermissionThen { viewModel.onEvent(StartClicked) }
+    // The rest timer started by completing sets notifies in the background; ask for that before starting. The
+    // routine to start (null: an empty workout) is saved in case the activity is recreated during the request.
+    var pendingRoutineId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val startWorkout = rememberNotificationPermissionThen {
+        viewModel.onEvent(pendingRoutineId?.let(::StartRoutineClicked) ?: StartClicked)
+    }
     WorkoutScreen(
         uiState = uiState,
         setInputs = viewModel.setInputs,
-        onEvent = { event -> if (event == StartClicked) startWorkout() else viewModel.onEvent(event) },
+        routineName = viewModel.routineName,
+        onEvent = { event ->
+            when (event) {
+                StartClicked, is StartRoutineClicked -> {
+                    pendingRoutineId = (event as? StartRoutineClicked)?.routineId
+                    startWorkout()
+                }
+
+                else -> viewModel.onEvent(event)
+            }
+        },
         onAddExercisesClick = onAddExercisesClick,
+        onNewRoutineClick = onNewRoutineClick,
+        onEditRoutineClick = onEditRoutineClick,
         modifier = modifier,
         snackbarHostState = snackbarHostState,
     )
@@ -97,17 +118,24 @@ fun WorkoutScreen(
 /**
  * @param setInputs Field texts by set id, passed separately from [uiState] because text fields must be fed from
  * state that updates synchronously with typing.
+ * @param routineName Text of the name field in [SaveAsRoutineDialog], passed separately for the same reason.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkoutScreen(
     uiState: WorkoutUiState,
     setInputs: Map<Long, SetInput>,
+    routineName: String,
     onEvent: (WorkoutUiEvent) -> Unit,
     onAddExercisesClick: () -> Unit,
+    onNewRoutineClick: () -> Unit,
+    onEditRoutineClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
+    (uiState as? WorkoutUiState.NoActiveWorkout)?.userMessage?.let { message ->
+        UserMessageEffect(message = message, snackbarHostState = snackbarHostState, onEvent = onEvent)
+    }
     Scaffold(
         modifier = modifier,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -115,7 +143,11 @@ fun WorkoutScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text(text = stringResource(R.string.workout_title))
+                        Text(
+                            text = (uiState as? WorkoutUiState.Active)?.name ?: stringResource(R.string.workout_title),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                         if (uiState is WorkoutUiState.Active) ElapsedTime(startedAt = uiState.startedAt)
                     }
                 },
@@ -139,13 +171,11 @@ fun WorkoutScreen(
                 CircularProgressIndicator()
             }
 
-            is WorkoutUiState.NoActiveWorkout -> WorkoutMessage(
-                icon = Icons.Filled.PlayArrow,
-                title = stringResource(R.string.workout_start_title),
-                description = stringResource(R.string.workout_start_description),
-                buttonText = stringResource(R.string.workout_start),
-                buttonEnabled = !uiState.isStarting,
-                onButtonClick = { onEvent(StartClicked) },
+            is WorkoutUiState.NoActiveWorkout -> WorkoutStartContent(
+                uiState = uiState,
+                onEvent = onEvent,
+                onNewRoutineClick = onNewRoutineClick,
+                onEditRoutineClick = onEditRoutineClick,
                 modifier = contentModifier,
             )
 
@@ -171,7 +201,15 @@ fun WorkoutScreen(
         }
     }
 
-    if (uiState is WorkoutUiState.Active) WorkoutDialogHost(dialog = uiState.dialog, onEvent = onEvent)
+    when (uiState) {
+        is WorkoutUiState.Active -> WorkoutDialogHost(dialog = uiState.dialog, onEvent = onEvent)
+
+        is WorkoutUiState.NoActiveWorkout -> uiState.saveAsRoutine?.let { dialog ->
+            SaveAsRoutineDialog(name = routineName, error = dialog.nameError, onEvent = onEvent)
+        }
+
+        WorkoutUiState.Loading -> Unit
+    }
 }
 
 @Composable
@@ -344,11 +382,15 @@ private fun WorkoutScreenActivePreview() {
             uiState = WorkoutUiState.Active(
                 workoutId = 1,
                 startedAt = Instant.now().minus(Duration.ofMinutes(42)),
+                name = "Push Day",
                 exercises = previewExercises,
             ),
             setInputs = previewInputs,
+            routineName = "",
             onEvent = {},
             onAddExercisesClick = {},
+            onNewRoutineClick = {},
+            onEditRoutineClick = {},
         )
     }
 }
@@ -360,8 +402,36 @@ private fun WorkoutScreenStartPreview() {
         WorkoutScreen(
             uiState = WorkoutUiState.NoActiveWorkout(),
             setInputs = emptyMap(),
+            routineName = "",
             onEvent = {},
             onAddExercisesClick = {},
+            onNewRoutineClick = {},
+            onEditRoutineClick = {},
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun WorkoutScreenStartWithRoutinesPreview() {
+    FitnessLogTheme(dynamicColor = false) {
+        WorkoutScreen(
+            uiState = WorkoutUiState.NoActiveWorkout(
+                routines = listOf(
+                    RoutineSummaryUi(
+                        id = 1,
+                        name = "Push Day",
+                        exerciseNames = listOf("Bench Press", "Overhead Press", "Dips", "Triceps Pushdown"),
+                    ),
+                    RoutineSummaryUi(id = 2, name = "Legs", exerciseNames = listOf("Squat", "Romanian Deadlift")),
+                ),
+            ),
+            setInputs = emptyMap(),
+            routineName = "",
+            onEvent = {},
+            onAddExercisesClick = {},
+            onNewRoutineClick = {},
+            onEditRoutineClick = {},
         )
     }
 }
@@ -373,8 +443,11 @@ private fun WorkoutScreenNoExercisesPreview() {
         WorkoutScreen(
             uiState = WorkoutUiState.Active(workoutId = 1, startedAt = Instant.now(), exercises = emptyList()),
             setInputs = emptyMap(),
+            routineName = "",
             onEvent = {},
             onAddExercisesClick = {},
+            onNewRoutineClick = {},
+            onEditRoutineClick = {},
         )
     }
 }
@@ -391,8 +464,11 @@ private fun WorkoutScreenFinishDialogPreview() {
                 dialog = WorkoutDialog.ConfirmFinish(incompleteSetCount = 3),
             ),
             setInputs = previewInputs,
+            routineName = "",
             onEvent = {},
             onAddExercisesClick = {},
+            onNewRoutineClick = {},
+            onEditRoutineClick = {},
         )
     }
 }

@@ -44,6 +44,11 @@ android {
             isIncludeAndroidResources = true
         }
     }
+    sourceSets {
+        // Exported Room schemas for MigrationTestHelper in Robolectric tests. Local unit tests only see the
+        // tested variant's merged assets (there is no unit-test asset merge), so they go into the debug variant.
+        getByName("debug").assets.directories.add("$projectDir/schemas")
+    }
 }
 
 kotlin {
@@ -95,6 +100,7 @@ dependencies {
 
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.vico.compose.m3)
+    implementation(libs.reorderable)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -102,6 +108,7 @@ dependencies {
     testImplementation(libs.mockk)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.room.testing)
     testImplementation(libs.hilt.android.testing)
     kspTest(libs.hilt.compiler)
     testImplementation(platform(libs.androidx.compose.bom))

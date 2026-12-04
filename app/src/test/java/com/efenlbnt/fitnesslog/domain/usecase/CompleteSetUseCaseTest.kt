@@ -51,7 +51,7 @@ class CompleteSetUseCaseTest {
     fun weightReps_emptyFieldsAreFilledFromHint_savedAsCompleted_andRestTimerStarts() = runTest {
         val hint = WorkoutSet(id = 9, order = 0, weightKg = 60.0, reps = 8, completed = true)
 
-        val result = completeSet(benchSet, ExerciseType.WEIGHT_REPS, hint)
+        val result = completeSet(benchSet, ExerciseType.WEIGHT_REPS, hint, restSec = null)
 
         val expected = benchSet.copy(weightKg = 60.0, reps = 8, completed = true)
         assertEquals(CompleteSetResult.Completed(expected), result)
@@ -64,14 +64,14 @@ class CompleteSetUseCaseTest {
         val typed = benchSet.copy(weightKg = 70.0)
         val hint = WorkoutSet(id = 9, order = 0, weightKg = 60.0, reps = 8)
 
-        val result = completeSet(typed, ExerciseType.WEIGHT_REPS, hint)
+        val result = completeSet(typed, ExerciseType.WEIGHT_REPS, hint, restSec = null)
 
         assertEquals(CompleteSetResult.Completed(benchSet.copy(weightKg = 70.0, reps = 8, completed = true)), result)
     }
 
     @Test
     fun weightReps_withoutHint_missingWeightAndReps_savesNothing_andTimerStaysOff() = runTest {
-        val result = completeSet(benchSet, ExerciseType.WEIGHT_REPS, previous = null)
+        val result = completeSet(benchSet, ExerciseType.WEIGHT_REPS, previous = null, restSec = null)
 
         assertEquals(CompleteSetResult.MissingValues(setOf(SetField.WEIGHT, SetField.REPS)), result)
         assertEquals(benchSet, stored(benchSet.id))
@@ -83,7 +83,7 @@ class CompleteSetUseCaseTest {
         // The hint can be a not completed set above with only a weight entered.
         val hint = WorkoutSet(id = 9, order = 0, weightKg = 60.0)
 
-        val result = completeSet(benchSet, ExerciseType.WEIGHT_REPS, hint)
+        val result = completeSet(benchSet, ExerciseType.WEIGHT_REPS, hint, restSec = null)
 
         assertEquals(CompleteSetResult.MissingValues(setOf(SetField.REPS)), result)
         assertEquals(benchSet, stored(benchSet.id))
@@ -96,7 +96,7 @@ class CompleteSetUseCaseTest {
     fun bodyweightReps_onlyRepsRequired_addedWeightStaysEmpty() = runTest {
         val hint = WorkoutSet(id = 9, order = 0, reps = 10, completed = true)
 
-        val result = completeSet(pullUpSet, ExerciseType.BODYWEIGHT_REPS, hint)
+        val result = completeSet(pullUpSet, ExerciseType.BODYWEIGHT_REPS, hint, restSec = null)
 
         val expected = pullUpSet.copy(reps = 10, completed = true)
         assertEquals(CompleteSetResult.Completed(expected), result)
@@ -108,14 +108,15 @@ class CompleteSetUseCaseTest {
     fun bodyweightReps_addedWeightIsFilledFromHint() = runTest {
         val hint = WorkoutSet(id = 9, order = 0, weightKg = 10.0, reps = 6, completed = true)
 
-        val result = completeSet(pullUpSet.copy(reps = 8), ExerciseType.BODYWEIGHT_REPS, hint)
+        val result = completeSet(pullUpSet.copy(reps = 8), ExerciseType.BODYWEIGHT_REPS, hint, restSec = null)
 
         assertEquals(CompleteSetResult.Completed(pullUpSet.copy(weightKg = 10.0, reps = 8, completed = true)), result)
     }
 
     @Test
     fun bodyweightReps_missingReps_isReportedEvenWithWeight() = runTest {
-        val result = completeSet(pullUpSet.copy(weightKg = 10.0), ExerciseType.BODYWEIGHT_REPS, previous = null)
+        val result =
+            completeSet(pullUpSet.copy(weightKg = 10.0), ExerciseType.BODYWEIGHT_REPS, previous = null, restSec = null)
 
         assertEquals(CompleteSetResult.MissingValues(setOf(SetField.REPS)), result)
         assertEquals(pullUpSet, stored(pullUpSet.id))
@@ -128,7 +129,7 @@ class CompleteSetUseCaseTest {
     fun duration_onlyDurationIsFilledFromHint_weightAndRepsAreIgnored() = runTest {
         val hint = WorkoutSet(id = 9, order = 0, weightKg = 20.0, reps = 5, durationSec = 60, completed = true)
 
-        val result = completeSet(plankSet, ExerciseType.DURATION, hint)
+        val result = completeSet(plankSet, ExerciseType.DURATION, hint, restSec = null)
 
         val expected = plankSet.copy(durationSec = 60, completed = true)
         assertEquals(CompleteSetResult.Completed(expected), result)
@@ -140,7 +141,7 @@ class CompleteSetUseCaseTest {
     fun duration_missingDuration_isReported_weightAndRepsDoNotCount() = runTest {
         val typed = plankSet.copy(weightKg = 20.0, reps = 5)
 
-        val result = completeSet(typed, ExerciseType.DURATION, previous = null)
+        val result = completeSet(typed, ExerciseType.DURATION, previous = null, restSec = null)
 
         assertEquals(CompleteSetResult.MissingValues(setOf(SetField.DURATION)), result)
         assertEquals(plankSet, stored(plankSet.id))
@@ -168,11 +169,30 @@ class CompleteSetUseCaseTest {
     // Rest timer
 
     @Test
+    fun exerciseRestTime_isUsedInsteadOfTheDefault() = runTest {
+        completeSet(benchSet.copy(weightKg = 60.0, reps = 8), ExerciseType.WEIGHT_REPS, previous = null, restSec = 120)
+
+        assertEquals(RestTimerState(endsAt = now.plusSeconds(120), totalSec = 120), restTimer.state.value)
+    }
+
+    @Test
+    fun zeroRestTime_startsNoTimer_andStopsARunningOne() = runTest {
+        restTimer.start(30)
+
+        val filled = benchSet.copy(weightKg = 60.0, reps = 8)
+
+        val result = completeSet(filled, ExerciseType.WEIGHT_REPS, previous = null, restSec = 0)
+
+        assertEquals(CompleteSetResult.Completed(filled.copy(completed = true)), result)
+        assertNull(restTimer.state.value)
+    }
+
+    @Test
     fun runningRestTimer_isRestartedWithDefaultRest() = runTest {
         restTimer.start(30)
         clock.advanceBy(Duration.ofSeconds(10))
 
-        completeSet(benchSet.copy(weightKg = 60.0, reps = 8), ExerciseType.WEIGHT_REPS, previous = null)
+        completeSet(benchSet.copy(weightKg = 60.0, reps = 8), ExerciseType.WEIGHT_REPS, previous = null, restSec = null)
 
         val restartedAt = now.plusSeconds(10)
         assertEquals(

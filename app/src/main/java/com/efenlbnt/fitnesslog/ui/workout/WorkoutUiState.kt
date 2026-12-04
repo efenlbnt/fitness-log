@@ -3,23 +3,37 @@ package com.efenlbnt.fitnesslog.ui.workout
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
 import com.efenlbnt.fitnesslog.domain.usecase.SetField
+import com.efenlbnt.fitnesslog.ui.routines.RoutineNameError
+import com.efenlbnt.fitnesslog.ui.routines.RoutineSummaryUi
 import java.time.Instant
 
 /** State of the workout tab. The text of the set fields is not part of it: see [WorkoutViewModel.setInputs]. */
 sealed interface WorkoutUiState {
     data object Loading : WorkoutUiState
 
-    /** @property isStarting `true` while a workout is being created; the start button is disabled meanwhile. */
-    data class NoActiveWorkout(val isStarting: Boolean = false) : WorkoutUiState
+    /**
+     * @property isStarting `true` while a workout is being created; the start button is disabled meanwhile.
+     * @property routines Saved routines, sorted by name.
+     * @property userMessage One-off message to show in a snackbar; send [WorkoutUiEvent.MessageShown] once shown.
+     * @property saveAsRoutine The "save as routine" dialog, `null` if it is not open.
+     */
+    data class NoActiveWorkout(
+        val isStarting: Boolean = false,
+        val routines: List<RoutineSummaryUi> = emptyList(),
+        val userMessage: WorkoutMessage? = null,
+        val saveAsRoutine: SaveAsRoutineDialog? = null,
+    ) : WorkoutUiState
 
     /**
      * A workout is in progress. The elapsed time is derived from [startedAt] by the UI.
      *
+     * @property name Name of the routine the workout was started from, shown as title; `null` for an empty workout.
      * @property dialog Confirmation dialog to show, `null` if none.
      */
     data class Active(
         val workoutId: Long,
         val startedAt: Instant,
+        val name: String? = null,
         val exercises: List<ActiveExerciseUi>,
         val dialog: WorkoutDialog? = null,
     ) : WorkoutUiState
@@ -66,3 +80,19 @@ sealed interface WorkoutDialog {
 
     data object ConfirmDiscard : WorkoutDialog
 }
+
+/** One-off messages on the start screen. */
+enum class WorkoutMessage {
+    /** A workout was finished; the snackbar offers [WorkoutUiEvent.SaveAsRoutineClicked]. */
+    WORKOUT_SAVED,
+
+    ROUTINE_SAVED,
+}
+
+/**
+ * The "save as routine" dialog for the workout finished last. The name text is not part of it: see
+ * [WorkoutViewModel.routineName].
+ *
+ * @property nameError Set when saving with an invalid name; cleared when the name changes.
+ */
+data class SaveAsRoutineDialog(val nameError: RoutineNameError? = null)

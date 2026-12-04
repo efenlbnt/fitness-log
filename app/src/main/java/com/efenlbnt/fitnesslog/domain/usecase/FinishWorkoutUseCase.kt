@@ -13,6 +13,9 @@ enum class FinishWorkoutResult {
 
     /** Nothing changed: the workout has no completed set. The UI can offer to discard it instead. */
     NO_COMPLETED_SETS,
+
+    /** Nothing changed: the workout does not exist (anymore), e.g. it was discarded while finishing was queued. */
+    NOT_FOUND,
 }
 
 /** Finishes a workout, keeping only completed sets, and stops the rest timer. */
@@ -24,11 +27,11 @@ class FinishWorkoutUseCase @Inject constructor(
     /**
      * Uses the stored state of the workout with [workoutId], so save pending edits first.
      *
-     * If the workout no longer exists (e.g. it was discarded while a finish request was queued), nothing happens
-     * and [FinishWorkoutResult.FINISHED] is returned: there is nothing left to finish or to offer to discard.
+     * If the workout no longer exists, nothing happens and [FinishWorkoutResult.NOT_FOUND] is returned, so the UI
+     * does not report (or offer to save) a workout that is gone.
      */
     suspend operator fun invoke(workoutId: Long): FinishWorkoutResult {
-        val workout = repository.observeWorkout(workoutId).first() ?: return FinishWorkoutResult.FINISHED
+        val workout = repository.observeWorkout(workoutId).first() ?: return FinishWorkoutResult.NOT_FOUND
         return if (workout.exercises.none { exercise -> exercise.sets.any { it.completed } }) {
             FinishWorkoutResult.NO_COMPLETED_SETS
         } else {

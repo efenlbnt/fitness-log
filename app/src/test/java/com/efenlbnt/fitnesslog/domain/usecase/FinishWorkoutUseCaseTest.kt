@@ -67,13 +67,13 @@ class FinishWorkoutUseCaseTest {
     }
 
     @Test
-    fun unknownWorkout_isNoOp_andReturnsFinished() = runTest {
+    fun unknownWorkout_isNoOp_andReturnsNotFound() = runTest {
         val workout = workoutOf()
         val repository = FakeWorkoutRepository(workouts = listOf(workout))
 
         val result = FinishWorkoutUseCase(repository, restTimer, clock)(workoutId = 42)
 
-        assertEquals(FinishWorkoutResult.FINISHED, result)
+        assertEquals(FinishWorkoutResult.NOT_FOUND, result)
         assertEquals(listOf(workout), listOfNotNull(repository.observeActiveWorkout().first()))
         assertNotNull(restTimer.state.value)
     }

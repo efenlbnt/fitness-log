@@ -128,10 +128,64 @@
     <string name="workout_dialog_cancel">Vazgeç</string>
     <string name="workout_dialog_keep">Devam et</string>
 
+    <!-- Workout finished: save as routine -->
+    <string name="workout_message_saved">Antrenman kaydedildi</string>
+    <string name="workout_message_routine_saved">Rutin kaydedildi</string>
+    <string name="workout_save_as_routine">Rutin olarak kaydet</string>
+    <string name="workout_save_as_routine_confirm">Kaydet</string>
+
     <!-- Exercise picker -->
     <string name="exercise_picker_title">Egzersiz ekle</string>
     <string name="exercise_picker_close">Kapat</string>
     <string name="exercise_picker_add">Ekle</string>
     <string name="exercise_picker_add_count">Ekle (%1$d)</string>
     <string name="exercise_picker_empty_description">Önce Egzersizler sekmesinde egzersiz oluştur.</string>
+
+    <!-- Workout start screen: routines -->
+    <string name="workout_routines_title">Rutinler</string>
+    <string name="workout_new_routine">Yeni rutin</string>
+    <string name="workout_routines_empty">Henüz rutin yok. Sık yaptığın antrenmanı tek dokunuşla başlatmak için bir rutin oluştur.</string>
+
+    <!-- Routine card -->
+    <string name="routine_card_start">Başlat</string>
+    <string name="routine_card_start_description">%1$s başlat</string>
+    <string name="routine_card_edit">%1$s düzenle</string>
+    <plurals name="routine_card_exercise_count">
+        <item quantity="one">%1$d egzersiz</item>
+        <item quantity="other">%1$d egzersiz</item>
+    </plurals>
+
+    <!-- Routine editor -->
+    <string name="routine_editor_title_new">Yeni rutin</string>
+    <string name="routine_editor_title_edit">Rutini düzenle</string>
+    <string name="routine_editor_close">Kapat</string>
+    <string name="routine_editor_save">Kaydet</string>
+    <string name="routine_editor_name_label">Rutin adı</string>
+    <string name="routine_editor_name_error_blank">Bir ad gir</string>
+    <string name="routine_editor_name_error_too_long">En fazla %1$d karakter kullan</string>
+    <string name="routine_editor_exercises_title">Egzersizler</string>
+    <string name="routine_editor_no_exercises">En az bir egzersiz ekle.</string>
+    <string name="routine_editor_add_exercise">Egzersiz ekle</string>
+    <string name="routine_editor_remove_exercise">%1$s kaldır</string>
+    <string name="routine_editor_reorder">%1$s sırasını değiştir</string>
+    <string name="routine_editor_move_up">Yukarı taşı</string>
+    <string name="routine_editor_move_down">Aşağı taşı</string>
+    <string name="routine_editor_sets">Set</string>
+    <string name="routine_editor_reps">Tekrar</string>
+    <string name="routine_editor_rest">Dinlenme (sn)</string>
+    <string name="routine_editor_decrease_sets">Seti azalt</string>
+    <string name="routine_editor_increase_sets">Seti artır</string>
+    <string name="routine_editor_field_reps">%1$s hedef tekrar</string>
+    <string name="routine_editor_field_rest">%1$s dinlenme, saniye</string>
+    <string name="routine_editor_delete">Rutini sil</string>
+    <string name="routine_editor_missing_title">Rutin bulunamadı</string>
+    <string name="routine_editor_missing_description">Silinmiş olabilir.</string>
+    <string name="routine_editor_delete_dialog_title">Rutin silinsin mi?</string>
+    <string name="routine_editor_delete_dialog_text">Bu rutinle kaydettiğin antrenmanlar silinmez.</string>
+    <string name="routine_editor_delete_dialog_confirm">Sil</string>
+    <string name="routine_editor_dialog_cancel">Vazgeç</string>
+    <string name="routine_editor_discard_dialog_title">Değişiklikler kaydedilmesin mi?</string>
+    <string name="routine_editor_discard_dialog_text">Bu rutinde yaptığın değişiklikler kaybolacak.</string>
+    <string name="routine_editor_discard_dialog_confirm">Kaydetme</string>
+    <string name="routine_editor_discard_dialog_keep">Düzenlemeye devam et</string>
 </resources>

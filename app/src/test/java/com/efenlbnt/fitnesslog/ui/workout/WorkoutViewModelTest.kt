@@ -1,6 +1,9 @@
 package com.efenlbnt.fitnesslog.ui.workout
 
 import com.efenlbnt.fitnesslog.data.repository.RestTimerImpl
+import com.efenlbnt.fitnesslog.domain.model.RestTimerState
+import com.efenlbnt.fitnesslog.domain.model.Routine
+import com.efenlbnt.fitnesslog.domain.model.RoutineExercise
 import com.efenlbnt.fitnesslog.domain.model.Workout
 import com.efenlbnt.fitnesslog.domain.model.WorkoutExercise
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
@@ -10,14 +13,18 @@ import com.efenlbnt.fitnesslog.domain.usecase.CompleteSetUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.DiscardWorkoutUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.FinishWorkoutUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.ObserveActiveWorkoutUseCase
+import com.efenlbnt.fitnesslog.domain.usecase.SaveWorkoutAsRoutineUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.SetField
+import com.efenlbnt.fitnesslog.domain.usecase.StartWorkoutFromRoutineUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.StartWorkoutUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.bench
 import com.efenlbnt.fitnesslog.domain.usecase.plank
 import com.efenlbnt.fitnesslog.domain.usecase.pullUp
+import com.efenlbnt.fitnesslog.fake.FakeRoutineRepository
 import com.efenlbnt.fitnesslog.fake.FakeWorkoutRepository
 import com.efenlbnt.fitnesslog.testutil.MainDispatcherRule
 import com.efenlbnt.fitnesslog.testutil.MutableClock
+import com.efenlbnt.fitnesslog.ui.routines.RoutineNameError
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.AddSetClicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DeleteSetClicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DialogDismissed
@@ -27,10 +34,15 @@ import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DurationChanged
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.ExercisesPicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.FinishClicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.FinishConfirmed
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.MessageShown
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.RemoveExerciseClicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.RepsChanged
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.RoutineNameChanged
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.SaveAsRoutineClicked
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.SaveRoutineConfirmed
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.SetCheckToggled
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.StartClicked
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.StartRoutineClicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.WeightChanged
 import java.time.Instant
 import java.util.Locale
@@ -66,6 +78,7 @@ class WorkoutViewModelTest {
 
     private val clock = MutableClock(Instant.ofEpochSecond(1_000))
     private val restTimer = RestTimerImpl(clock)
+    private val routineRepository = FakeRoutineRepository()
 
     private lateinit var repository: WorkoutRepository
     private lateinit var viewModel: WorkoutViewModel
@@ -79,11 +92,14 @@ class WorkoutViewModelTest {
         viewModel = WorkoutViewModel(
             observeActiveWorkout = ObserveActiveWorkoutUseCase(repository),
             startWorkout = StartWorkoutUseCase(repository, clock),
+            startWorkoutFromRoutine = StartWorkoutFromRoutineUseCase(repository, routineRepository, clock),
             addExercisesToWorkout = AddExercisesToWorkoutUseCase(repository),
             completeSet = CompleteSetUseCase(repository, restTimer),
             finishWorkout = FinishWorkoutUseCase(repository, restTimer, clock),
             discardWorkout = DiscardWorkoutUseCase(repository, restTimer),
+            saveWorkoutAsRoutine = SaveWorkoutAsRoutineUseCase(repository, routineRepository),
             repository = repository,
+            routineRepository = routineRepository,
             currentLocale = { Locale.forLanguageTag(language) },
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
@@ -384,7 +400,7 @@ class WorkoutViewModelTest {
 
         viewModel.onEvent(FinishConfirmed)
 
-        assertEquals(WorkoutUiState.NoActiveWorkout(), state)
+        assertEquals(WorkoutUiState.NoActiveWorkout(userMessage = WorkoutMessage.WORKOUT_SAVED), state)
         val finished = repository.observeFinishedWorkouts().first().single()
         assertEquals(workoutId, finished.id)
         assertEquals(clock.instant(), finished.finishedAt)
@@ -405,6 +421,153 @@ class WorkoutViewModelTest {
         assertNull(repository.observeActiveWorkout().first())
         assertTrue(repository.observeFinishedWorkouts().first().isEmpty())
     }
+
+    // endregion
+
+    // region Routines
+
+    @Test
+    fun startRoutine_opensItsExercisesAndSets_namedAfterIt_withTargetRepsAsHint() = runTest {
+        val routineId = routineRepository.saveRoutine(pushDay)
+        createViewModel()
+
+        viewModel.onEvent(StartRoutineClicked(routineId))
+
+        assertEquals("Push Day", active.name)
+        assertEquals(listOf("Bench Press", "Pull-up"), active.exercises.map { it.name })
+        assertEquals(listOf(3, 2), active.exercises.map { it.sets.size })
+        assertEquals(listOf(8, 8, 8), sets(exerciseIndex = 0).map { it.hint?.reps })
+        assertEquals(listOf(null, null), sets(exerciseIndex = 1).map { it.hint?.reps })
+    }
+
+    @Test
+    fun startRoutine_completingASet_usesTargetReps_andTheExercisesRestTime() = runTest {
+        val routineId = routineRepository.saveRoutine(pushDay)
+        createViewModel()
+        viewModel.onEvent(StartRoutineClicked(routineId))
+        val id = setId()
+        viewModel.onEvent(WeightChanged(id, "60"))
+
+        viewModel.onEvent(SetCheckToggled(id))
+
+        assertEquals(WorkoutSet(id = id, order = 0, weightKg = 60.0, reps = 8, completed = true), stored(id))
+        assertEquals(RestTimerState(endsAt = clock.instant().plusSeconds(120), totalSec = 120), restTimer.state.value)
+    }
+
+    @Test
+    fun startRoutine_thatNoLongerExists_staysOnTheStartScreen() = runTest {
+        createViewModel()
+
+        viewModel.onEvent(StartRoutineClicked(routineId = 42))
+
+        assertEquals(WorkoutUiState.NoActiveWorkout(), state)
+    }
+
+    @Test
+    fun saveAsRoutine_afterFinishing_validatesTheName_andSavesTheWorkoutAsRoutine() = runTest {
+        val routineId = routineRepository.saveRoutine(pushDay)
+        createViewModel()
+        viewModel.onEvent(StartRoutineClicked(routineId))
+        viewModel.onEvent(WeightChanged(setId(), "60"))
+        viewModel.onEvent(SetCheckToggled(setId()))
+        viewModel.onEvent(FinishConfirmed)
+        assertEquals(WorkoutMessage.WORKOUT_SAVED, startState.userMessage)
+
+        // The snackbar action opens the dialog with the workout's name; the snackbar is then done.
+        viewModel.onEvent(SaveAsRoutineClicked)
+        viewModel.onEvent(MessageShown)
+        assertEquals(SaveAsRoutineDialog(), startState.saveAsRoutine)
+        assertNull(startState.userMessage)
+        assertEquals("Push Day", viewModel.routineName)
+
+        viewModel.onEvent(RoutineNameChanged("   "))
+        viewModel.onEvent(SaveRoutineConfirmed)
+        assertEquals(SaveAsRoutineDialog(RoutineNameError.BLANK), startState.saveAsRoutine)
+
+        viewModel.onEvent(RoutineNameChanged("x".repeat(51)))
+        assertEquals(SaveAsRoutineDialog(), startState.saveAsRoutine)
+        viewModel.onEvent(SaveRoutineConfirmed)
+        assertEquals(SaveAsRoutineDialog(RoutineNameError.TOO_LONG), startState.saveAsRoutine)
+
+        viewModel.onEvent(RoutineNameChanged("  Push Day (heavy) "))
+        viewModel.onEvent(SaveRoutineConfirmed)
+
+        assertNull(startState.saveAsRoutine)
+        assertEquals(WorkoutMessage.ROUTINE_SAVED, startState.userMessage)
+        val saved = routineRepository.observeRoutines().first().single { it.id != routineId }
+        assertEquals("Push Day (heavy)", saved.name)
+        // Only the bench press had a completed set, so the pull-up was removed when finishing.
+        assertEquals(
+            listOf(RoutineExercise(exercise = bench, order = 0, targetSets = 1, targetReps = 8, restSec = 120)),
+            saved.exercises.map { it.copy(id = 0) },
+        )
+    }
+
+    @Test
+    fun saveAsRoutine_ofAnEmptyWorkout_startsWithAnEmptyName_andCanBeDismissed() = runTest {
+        createActiveWorkout(bench.id)
+        viewModel.onEvent(WeightChanged(setId(), "60"))
+        viewModel.onEvent(RepsChanged(setId(), "8"))
+        viewModel.onEvent(SetCheckToggled(setId()))
+        viewModel.onEvent(FinishConfirmed)
+
+        viewModel.onEvent(SaveAsRoutineClicked)
+        assertEquals("", viewModel.routineName)
+
+        viewModel.onEvent(DialogDismissed)
+        assertNull(startState.saveAsRoutine)
+        assertTrue(routineRepository.observeRoutines().first().isEmpty())
+    }
+
+    @Test
+    fun finish_ofAWorkoutDiscardedMeanwhile_showsNoMessage_andOffersNoRoutine() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        createViewModel()
+        viewModel.onEvent(StartClicked)
+        advanceUntilIdle()
+        viewModel.onEvent(ExercisesPicked(listOf(bench.id)))
+        advanceUntilIdle()
+        viewModel.onEvent(WeightChanged(setId(), "60"))
+        viewModel.onEvent(RepsChanged(setId(), "8"))
+        viewModel.onEvent(SetCheckToggled(setId()))
+        advanceUntilIdle()
+
+        // Both requests are queued before either runs; the discard comes first.
+        viewModel.onEvent(DiscardConfirmed)
+        viewModel.onEvent(FinishConfirmed)
+        advanceUntilIdle()
+        viewModel.onEvent(SaveAsRoutineClicked)
+
+        assertEquals(WorkoutUiState.NoActiveWorkout(), state)
+        assertTrue(repository.observeFinishedWorkouts().first().isEmpty())
+    }
+
+    @Test
+    fun startingAWorkout_forgetsTheFinishedOne_andItsMessage() = runTest {
+        createActiveWorkout(bench.id)
+        viewModel.onEvent(WeightChanged(setId(), "60"))
+        viewModel.onEvent(RepsChanged(setId(), "8"))
+        viewModel.onEvent(SetCheckToggled(setId()))
+        viewModel.onEvent(FinishConfirmed)
+
+        // E.g. the snackbar is still visible when the next workout is started and then discarded.
+        viewModel.onEvent(StartClicked)
+        viewModel.onEvent(DiscardConfirmed)
+        viewModel.onEvent(SaveAsRoutineClicked)
+
+        assertEquals(WorkoutUiState.NoActiveWorkout(), state)
+    }
+
+    private val startState get() = state as WorkoutUiState.NoActiveWorkout
+
+    /** Bench press 3 × 8 with 120 s rest, then pull-ups 2 sets without targets. */
+    private val pushDay = Routine(
+        name = "Push Day",
+        exercises = listOf(
+            RoutineExercise(exercise = bench, order = 0, targetSets = 3, targetReps = 8, restSec = 120),
+            RoutineExercise(exercise = pullUp, order = 1, targetSets = 2),
+        ),
+    )
 
     // endregion
 

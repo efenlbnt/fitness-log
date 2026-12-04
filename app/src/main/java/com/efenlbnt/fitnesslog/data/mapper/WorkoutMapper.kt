@@ -14,6 +14,7 @@ fun WorkoutWithExercises.toDomain(): Workout = Workout(
     startedAt = workout.startedAt,
     finishedAt = workout.finishedAt,
     note = workout.note,
+    name = workout.name,
     exercises = exercises.map { it.toDomain() }.sortedBy { it.order },
 )
 
@@ -21,6 +22,8 @@ fun WorkoutExerciseWithDetails.toDomain(): WorkoutExercise = WorkoutExercise(
     id = workoutExercise.id,
     exercise = exercise.toDomain(),
     order = workoutExercise.order,
+    targetReps = workoutExercise.targetReps,
+    restSec = workoutExercise.restSec,
     sets = sets.map { it.toDomain() }.sortedBy { it.order },
 )
 

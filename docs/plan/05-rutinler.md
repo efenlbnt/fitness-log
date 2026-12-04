@@ -9,18 +9,18 @@ Kullanıcı 'Push Day' gibi şablonlar oluşturup tek dokunuşla antrenman başl
 Gruplar sırayla yürür (A → B → C). Aynı gruptaki görevler paralel ajanlara verilebilir.
 
 ### Grup A (paralel çalışabilir)
-- [ ] **T1** · `compose-ui` — Rutin listesi + rutin oluşturma/düzenleme ekranı (egzersiz seç, sırala — sürükle-bırak, hedef set sayısı).
-- [ ] **T2** · `data-layer` — Rutin repository fonksiyonları; 'tamamlanan antrenmanı rutin olarak kaydet'.
+- [x] **T1** · `compose-ui` — Rutin listesi + rutin oluşturma/düzenleme ekranı (egzersiz seç, sırala — sürükle-bırak, hedef set sayısı).
+- [x] **T2** · `data-layer` — Rutin repository fonksiyonları; 'tamamlanan antrenmanı rutin olarak kaydet'.
 
 ### Grup B (paralel çalışabilir)
-- [ ] **T3** · `android-architect` — `StartWorkoutFromRoutine` use case'i; Antrenman sekmesinde rutin kartları.
-- [ ] **T4** · `android-test` — Rutinden başlatma ve sıralama testleri.
+- [x] **T3** · `android-architect` — `StartWorkoutFromRoutine` use case'i; Antrenman sekmesinde rutin kartları.
+- [x] **T4** · `android-test` — Rutinden başlatma ve sıralama testleri.
 
 ### Kapanış
-- [ ] **T5** · `code-reviewer` — Adımın diff'ini incele; kritik bulgular ilgili ajana düzelttirilir.
+- [x] **T5** · `code-reviewer` — Adımın diff'ini incele; kritik bulgular ilgili ajana düzelttirilir.
 
 ## Kabul kriterleri
-- [ ] Rutinden başlatılan antrenman doğru egzersiz ve set sayılarıyla açılıyor
-- [ ] Sıralama kalıcı
-- [ ] Lint, test ve build yeşil
-- [ ] `docs/PROGRESS.md` güncellendi
+- [x] Rutinden başlatılan antrenman doğru egzersiz ve set sayılarıyla açılıyor
+- [x] Sıralama kalıcı
+- [x] Lint, test ve build yeşil
+- [x] `docs/PROGRESS.md` güncellendi

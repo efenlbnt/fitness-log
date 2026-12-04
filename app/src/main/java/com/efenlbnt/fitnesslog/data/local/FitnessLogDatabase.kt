@@ -1,5 +1,6 @@
 package com.efenlbnt.fitnesslog.data.local
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
@@ -23,8 +24,12 @@ import com.efenlbnt.fitnesslog.data.local.entity.WorkoutSetEntity
         RoutineEntity::class,
         RoutineExerciseEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
+    autoMigrations = [
+        // v2: workout.name, workout_exercise.target_reps and workout_exercise.rest_sec (all nullable).
+        AutoMigration(from = 1, to = 2),
+    ],
 )
 @TypeConverters(Converters::class)
 abstract class FitnessLogDatabase : RoomDatabase() {

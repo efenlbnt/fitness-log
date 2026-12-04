@@ -93,6 +93,19 @@ class WorkoutDaoTest {
     }
 
     @Test
+    fun addExercise_storesTargetRepsAndRestSec() = runTest {
+        val workoutId = dao.insertWorkout(workoutEntity(startedAtMillis = 1_000))
+
+        val withTargets = dao.addExercise(workoutId, benchId, targetReps = 8, restSec = 120)
+        val withoutTargets = dao.addExercise(workoutId, squatId)
+
+        val byId = dao.observeById(workoutId).first()!!.exercises
+            .associate { it.workoutExercise.id to it.workoutExercise }
+        assertEquals(8 to 120, byId.getValue(withTargets).let { it.targetReps to it.restSec })
+        assertEquals(null to null, byId.getValue(withoutTargets).let { it.targetReps to it.restSec })
+    }
+
+    @Test
     fun observeById_returnsExercisesWithTheirExerciseAndSets() = runTest {
         val workoutId = dao.insertWorkout(workoutEntity(startedAtMillis = 1_000))
         val benchRowId = dao.addExercise(workoutId, benchId)
