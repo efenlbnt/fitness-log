@@ -40,3 +40,8 @@ Kapsam dışı ama ileride yapılabilecek fikirler.
 - 1RM grafiğinde gerçek zaman ekseni (şu an index tabanlı, noktalar eşit aralıklı) ve veri değişince animasyon (`CartesianChartModelProducer`)
 - Haftalık seri hedefini (`WEEKLY_STREAK_TARGET_DAYS = 4`) ayarlardan değiştirilebilir yapma — Adım 09 adayı
 - İlerleme özetinde "bugün"ün gece yarısı/hafta dönümünde yeniden hesaplanması (şu an yalnızca DB değişince)
+- Health Connect: uygulama ön plana dönünce (veya HC'den dışarıdan izin verilince) senkron tetiği; şu an yalnızca açılış, ayar açma ve kuyruk değişikliği
+- Health Connect: `HealthConnectGatewayImpl.availability()` testi (NOT_INSTALLED dalı yalnızca API 28–33'te; Robolectric'e ek SDK jar'ı gerekir)
+- Health Connect: Ayarlar'da "Health Connect'te verileri yönet" bağlantısı (`getHealthConnectManageDataIntent`)
+- Health Connect: egzersiz segmentleri (set başına zaman damgası tutulmadığı için şu an yok) ve kalori/hacim gibi ek kayıtlar
+- Antrenmanın yapıldığı zone'u saklama (HC offset'i ve seyahat durumları için)

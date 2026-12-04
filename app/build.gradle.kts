@@ -102,6 +102,7 @@ dependencies {
 
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.vico.compose.m3)
+    implementation(libs.androidx.health.connect.client)
     implementation(libs.reorderable)
 
     testImplementation(libs.junit)

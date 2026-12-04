@@ -241,4 +241,27 @@
     <string name="workout_detail_discard_dialog_text">Your changes to this workout will be lost.</string>
     <string name="workout_detail_discard_dialog_confirm">Discard</string>
     <string name="workout_detail_discard_dialog_keep">Keep editing</string>
+
+    <!-- Settings: Health Connect -->
+    <string name="settings_health_connect_header" translatable="false">Health Connect</string>
+    <string name="settings_health_connect_sync_title">Sync with Health Connect</string>
+    <string name="settings_health_connect_sync_description">Workouts you finish are written to Health Connect as exercise sessions. Turning this off doesn\'t delete sessions already written.</string>
+    <string name="settings_health_connect_not_installed">Health Connect isn\'t installed or needs an update.</string>
+    <string name="settings_health_connect_install">Install</string>
+    <string name="settings_health_connect_permission_needed">Permission needed. Sync is paused.</string>
+    <string name="settings_health_connect_grant">Grant permission</string>
+    <string name="settings_health_connect_permission_denied">Permission not granted</string>
+
+    <!-- Health Connect permission rationale -->
+    <string name="health_connect_rationale_title">Health Connect data</string>
+    <string name="health_connect_rationale_close">Close</string>
+    <string name="health_connect_rationale_intro">Fitness Log can write the workouts you finish to Health Connect, so your other health and fitness apps can see them. This only happens if you turn on sync in Settings.</string>
+    <string name="health_connect_rationale_written_title">What is written</string>
+    <string name="health_connect_rationale_written_text">Only exercise sessions: start and end time, workout name and note.</string>
+    <string name="health_connect_rationale_read_title">What is read</string>
+    <string name="health_connect_rationale_read_text">Nothing. Fitness Log doesn\'t read any data from Health Connect.</string>
+    <string name="health_connect_rationale_device_title">Where your data goes</string>
+    <string name="health_connect_rationale_device_text">Fitness Log doesn\'t send your data off your device. It only writes to Health Connect on this device.</string>
+    <string name="health_connect_rationale_revoke_title">Changing your mind</string>
+    <string name="health_connect_rationale_revoke_text">You can turn off sync in Fitness Log\'s settings or revoke the permission in Health Connect at any time. Sessions already written stay in Health Connect until you delete them there.</string>
 </resources>

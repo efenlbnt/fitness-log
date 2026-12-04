@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.efenlbnt.fitnesslog.data.local.FitnessLogDatabase
 import com.efenlbnt.fitnesslog.data.local.dao.ExerciseDao
+import com.efenlbnt.fitnesslog.data.local.dao.HealthSyncQueueDao
 import com.efenlbnt.fitnesslog.data.local.dao.RoutineDao
 import com.efenlbnt.fitnesslog.data.local.dao.WorkoutDao
 import com.efenlbnt.fitnesslog.data.local.dao.WorkoutSetDao
@@ -38,4 +39,7 @@ object TestDatabaseModule {
 
     @Provides
     fun provideRoutineDao(database: FitnessLogDatabase): RoutineDao = database.routineDao()
+
+    @Provides
+    fun provideHealthSyncQueueDao(database: FitnessLogDatabase): HealthSyncQueueDao = database.healthSyncQueueDao()
 }

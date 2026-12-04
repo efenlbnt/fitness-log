@@ -47,7 +47,8 @@ class SampleDataGeneratorTest {
             .addCallback(ExerciseSeedCallback(context))
             .allowMainThreadQueries()
             .build()
-        workoutRepository = WorkoutRepositoryImpl(db.workoutDao(), db.workoutSetDao())
+        workoutRepository =
+            WorkoutRepositoryImpl(db, db.workoutDao(), db.workoutSetDao(), db.healthSyncQueueDao(), clock)
         generator = SampleDataGenerator(
             workoutRepository = workoutRepository,
             routineRepository = RoutineRepositoryImpl(db.routineDao()),

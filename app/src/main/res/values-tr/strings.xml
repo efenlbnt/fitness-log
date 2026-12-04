@@ -230,4 +230,26 @@
     <string name="workout_detail_discard_dialog_text">Bu antrenmanda yaptığın değişiklikler kaybolacak.</string>
     <string name="workout_detail_discard_dialog_confirm">Kaydetme</string>
     <string name="workout_detail_discard_dialog_keep">Düzenlemeye devam et</string>
+
+    <!-- Settings: Health Connect -->
+    <string name="settings_health_connect_sync_title">Health Connect ile senkronize et</string>
+    <string name="settings_health_connect_sync_description">Bitirdiğin antrenmanlar Health Connect\'e egzersiz oturumu olarak yazılır. Kapatınca daha önce yazılanlar silinmez.</string>
+    <string name="settings_health_connect_not_installed">Health Connect yüklü değil veya güncellenmesi gerekiyor.</string>
+    <string name="settings_health_connect_install">Yükle</string>
+    <string name="settings_health_connect_permission_needed">İzin gerekli, senkronizasyon duraklatıldı.</string>
+    <string name="settings_health_connect_grant">İzin ver</string>
+    <string name="settings_health_connect_permission_denied">İzin verilmedi</string>
+
+    <!-- Health Connect permission rationale -->
+    <string name="health_connect_rationale_title">Health Connect verileri</string>
+    <string name="health_connect_rationale_close">Kapat</string>
+    <string name="health_connect_rationale_intro">Fitness Log, bitirdiğin antrenmanları Health Connect\'e yazarak diğer sağlık ve spor uygulamalarının da görmesini sağlayabilir. Bu yalnızca Ayarlar\'da senkronizasyonu açarsan olur.</string>
+    <string name="health_connect_rationale_written_title">Ne yazılır</string>
+    <string name="health_connect_rationale_written_text">Yalnızca egzersiz oturumları: başlangıç ve bitiş saati, antrenman adı ve notu.</string>
+    <string name="health_connect_rationale_read_title">Ne okunur</string>
+    <string name="health_connect_rationale_read_text">Hiçbir şey. Fitness Log, Health Connect\'ten veri okumaz.</string>
+    <string name="health_connect_rationale_device_title">Verilerin nereye gider</string>
+    <string name="health_connect_rationale_device_text">Fitness Log verilerini cihazının dışına göndermez; yalnızca bu cihazdaki Health Connect\'e yazar.</string>
+    <string name="health_connect_rationale_revoke_title">Fikrini değiştirirsen</string>
+    <string name="health_connect_rationale_revoke_text">Senkronizasyonu istediğin zaman Fitness Log ayarlarından kapatabilir ya da izni Health Connect\'ten geri alabilirsin. Daha önce yazılan oturumlar, sen Health Connect\'ten silene kadar orada kalır.</string>
 </resources>

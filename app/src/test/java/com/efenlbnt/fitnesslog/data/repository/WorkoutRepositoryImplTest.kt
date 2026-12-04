@@ -12,6 +12,8 @@ import com.efenlbnt.fitnesslog.domain.model.Exercise
 import com.efenlbnt.fitnesslog.domain.model.Workout
 import com.efenlbnt.fitnesslog.domain.model.WorkoutExercise
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
+import com.efenlbnt.fitnesslog.testutil.MutableClock
+import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -31,10 +33,13 @@ class WorkoutRepositoryImplTest {
     private lateinit var db: FitnessLogDatabase
     private lateinit var repository: WorkoutRepositoryImpl
 
+    /** Health Connect queue versions are this clock's millis (or one more than the previous version). */
+    private val clock = MutableClock(Instant.ofEpochMilli(NOW_MILLIS))
+
     @Before
     fun setUp() {
         db = inMemoryDatabase()
-        repository = WorkoutRepositoryImpl(db.workoutDao(), db.workoutSetDao())
+        repository = WorkoutRepositoryImpl(db, db.workoutDao(), db.workoutSetDao(), db.healthSyncQueueDao(), clock)
     }
 
     @After
@@ -193,6 +198,7 @@ class WorkoutRepositoryImplTest {
 
         assertTrue(result.exceptionOrNull() is IllegalArgumentException)
         assertEquals(active, repository.observeWorkout(id).first())
+        assertEquals(emptyList<Pair<Long, Long>>(), healthSyncQueue())
     }
 
     @Test
@@ -212,17 +218,21 @@ class WorkoutRepositoryImplTest {
         val original = finishedWorkout()
         repository.deleteWorkout(original.id)
         db.exerciseDao().deleteById(original.exercises.last().exercise.id)
+        val queueAfterDelete = healthSyncQueue()
+        clock.advanceBy(Duration.ofSeconds(1))
 
         val result = runCatching { repository.restoreWorkout(original) }
 
         assertTrue(result.isFailure)
         assertNull(repository.observeWorkout(original.id).first())
         assertEquals(0, db.count("workout_exercise"))
+        assertEquals(queueAfterDelete, healthSyncQueue())
     }
 
     @Test
     fun restoreWorkout_whenTheWorkoutStillExists_failsAndChangesNothing() = runTest {
         val original = finishedWorkout()
+        clock.advanceBy(Duration.ofSeconds(1))
 
         val result = runCatching { repository.restoreWorkout(original.copy(name = "Restored", note = "Changed")) }
 
@@ -230,7 +240,52 @@ class WorkoutRepositoryImplTest {
         assertEquals(listOf(original), repository.observeFinishedWorkouts().first())
         assertEquals(2, db.count("workout_exercise"))
         assertEquals(3, db.count("workout_set"))
+        assertEquals(listOf(original.id to NOW_MILLIS), healthSyncQueue())
     }
+
+    // Health Connect queue: finished workouts are queued on every change, the in-progress one never.
+
+    @Test
+    fun finishWorkout_queuesItForHealthConnect() = runTest {
+        val id = repository.createWorkout(Instant.ofEpochMilli(1_000))
+
+        repository.finishWorkout(id, Instant.ofEpochMilli(5_000))
+
+        assertEquals(listOf(id to NOW_MILLIS), healthSyncQueue())
+    }
+
+    @Test
+    fun updateDeleteAndRestoreOfFinishedWorkout_queueItAgainWithGrowingVersions() = runTest {
+        val original = finishedWorkout()
+
+        repository.updateFinishedWorkout(original.copy(note = "Edited"))
+        assertEquals(listOf(original.id to NOW_MILLIS + 1), healthSyncQueue())
+
+        repository.deleteWorkout(original.id)
+        assertEquals(listOf(original.id to NOW_MILLIS + 2), healthSyncQueue())
+
+        repository.restoreWorkout(original)
+        assertEquals(listOf(original.id to NOW_MILLIS + 3), healthSyncQueue())
+    }
+
+    @Test
+    fun changesToTheActiveWorkout_andDiscardingIt_doNotQueueIt() = runTest {
+        val benchId = insertExercise("Bench Press").id
+        val id = repository.createWorkout(Instant.ofEpochMilli(1_000))
+        val entry = repository.addExercise(id, benchId)
+        val setId = repository.addSet(entry, WorkoutSet(order = 0, weightKg = 60.0, reps = 10))
+        repository.updateSet(WorkoutSet(id = setId, order = 0, weightKg = 62.5, reps = 10, completed = true))
+        repository.deleteSet(setId)
+        repository.removeExercise(entry)
+
+        repository.deleteWorkout(id)
+
+        assertEquals(emptyList<Pair<Long, Long>>(), healthSyncQueue())
+    }
+
+    /** `workoutId to version` of the Health Connect queue rows. */
+    private suspend fun healthSyncQueue() =
+        db.healthSyncQueueDao().observe().first().map { it.workoutId to it.version }
 
     private suspend fun insertExercise(name: String): Exercise {
         val entity = exerciseEntity(name)
@@ -249,5 +304,9 @@ class WorkoutRepositoryImplTest {
         repository.addSet(squatEntry, WorkoutSet(order = 0, weightKg = 100.0, reps = 5, completed = true))
         repository.finishWorkout(id, Instant.ofEpochMilli(5_000))
         return repository.observeWorkout(id).first()!!
+    }
+
+    private companion object {
+        const val NOW_MILLIS = 9_000_000L
     }
 }

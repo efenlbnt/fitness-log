@@ -1,9 +1,11 @@
 package com.efenlbnt.fitnesslog.di
 
 import com.efenlbnt.fitnesslog.data.repository.ExerciseRepositoryImpl
+import com.efenlbnt.fitnesslog.data.repository.HealthSyncRepositoryImpl
 import com.efenlbnt.fitnesslog.data.repository.RoutineRepositoryImpl
 import com.efenlbnt.fitnesslog.data.repository.WorkoutRepositoryImpl
 import com.efenlbnt.fitnesslog.domain.repository.ExerciseRepository
+import com.efenlbnt.fitnesslog.domain.repository.HealthSyncRepository
 import com.efenlbnt.fitnesslog.domain.repository.RoutineRepository
 import com.efenlbnt.fitnesslog.domain.repository.WorkoutRepository
 import dagger.Binds
@@ -27,4 +29,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindRoutineRepository(impl: RoutineRepositoryImpl): RoutineRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindHealthSyncRepository(impl: HealthSyncRepositoryImpl): HealthSyncRepository
 }

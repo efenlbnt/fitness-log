@@ -42,6 +42,10 @@ abstract class WorkoutDao {
     @Query("SELECT * FROM workout WHERE id = :id")
     abstract fun observeById(id: Long): Flow<WorkoutWithExercises?>
 
+    /** `true` if the workout with [id] is finished, `false` if it is in progress, `null` if it does not exist. */
+    @Query("SELECT finished_at IS NOT NULL FROM workout WHERE id = :id")
+    abstract suspend fun isFinished(id: Long): Boolean?
+
     @Insert
     abstract suspend fun insertWorkout(workout: WorkoutEntity): Long
 
