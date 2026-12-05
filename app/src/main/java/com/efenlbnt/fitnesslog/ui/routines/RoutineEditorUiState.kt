@@ -1,9 +1,7 @@
 package com.efenlbnt.fitnesslog.ui.routines
 
 import com.efenlbnt.fitnesslog.domain.model.DEFAULT_REST_SEC
-
-/** Maximum length of a routine name, after trimming. */
-const val ROUTINE_NAME_MAX_LENGTH = 50
+import com.efenlbnt.fitnesslog.ui.components.RoutineNameError
 
 /** Allowed target sets per routine exercise; a newly added exercise gets [DEFAULT_TARGET_SETS]. */
 internal val TARGET_SETS_RANGE = 1..10
@@ -14,6 +12,12 @@ internal val TARGET_REPS_RANGE = 1..100
 
 /** Allowed rest time in seconds; an empty field means the default rest time from the settings. */
 internal val REST_SEC_RANGE = 0..600
+
+private const val MAX_NUMBER_DIGITS = 3
+
+/** Text the reps and rest fields take: at most [MAX_NUMBER_DIGITS] digits; the range is checked by the row. */
+internal fun isNumberFieldText(text: CharSequence): Boolean =
+    text.length <= MAX_NUMBER_DIGITS && text.all { it in '0'..'9' }
 
 /**
  * State of the routine editor. The name and the exercise rows are not part of it: see
@@ -27,6 +31,8 @@ internal val REST_SEC_RANGE = 0..600
  * @property dialog Confirmation dialog to show, `null` if none.
  * @property isSaving `true` while the routine is being saved or deleted; saving again is ignored meanwhile.
  * @property isClosed The editor is done (saved, deleted or left); the screen should navigate back.
+ * @property writeFailed Saving or deleting failed unexpectedly and the editor stays open; show a message once, then
+ * send [RoutineEditorUiEvent.ErrorShown].
  * @property defaultRestSec Rest time from the settings, used for rows with an empty rest field (shown as placeholder).
  */
 data class RoutineEditorUiState(
@@ -38,16 +44,9 @@ data class RoutineEditorUiState(
     val dialog: RoutineEditorDialog? = null,
     val isSaving: Boolean = false,
     val isClosed: Boolean = false,
+    val writeFailed: Boolean = false,
     val defaultRestSec: Int = DEFAULT_REST_SEC,
 )
-
-enum class RoutineNameError {
-    /** Empty after trimming. */
-    BLANK,
-
-    /** Longer than [ROUTINE_NAME_MAX_LENGTH] after trimming. */
-    TOO_LONG,
-}
 
 sealed interface RoutineEditorDialog {
     /** Asks before deleting the routine being edited. */

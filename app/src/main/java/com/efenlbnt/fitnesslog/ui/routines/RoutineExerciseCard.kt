@@ -11,8 +11,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -41,6 +42,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.efenlbnt.fitnesslog.R
 import com.efenlbnt.fitnesslog.domain.model.DEFAULT_REST_SEC
+import com.efenlbnt.fitnesslog.ui.components.rememberSyncedTextFieldState
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.ExerciseRemoved
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.RestChanged
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.TargetRepsChanged
@@ -220,6 +222,11 @@ private fun StepperButton(onClick: () -> Unit, enabled: Boolean, iconDescription
     }
 }
 
+/** Rejects edits the ViewModel would not take, so the field never shows them. */
+private val NumberInputTransformation = InputTransformation {
+    if (!isNumberFieldText(asCharSequence())) revertAllChanges()
+}
+
 @Composable
 private fun NumberField(
     value: String,
@@ -231,8 +238,7 @@ private fun NumberField(
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
+        state = rememberSyncedTextFieldState(value, onValueChange),
         modifier = Modifier
             .fillMaxWidth()
             .semantics { contentDescription = description },
@@ -243,9 +249,10 @@ private fun NumberField(
             null
         },
         isError = isError,
-        singleLine = true,
+        inputTransformation = NumberInputTransformation,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { keyboardController?.hide() }),
+        onKeyboardAction = { keyboardController?.hide() },
+        lineLimits = TextFieldLineLimits.SingleLine,
     )
 }
 

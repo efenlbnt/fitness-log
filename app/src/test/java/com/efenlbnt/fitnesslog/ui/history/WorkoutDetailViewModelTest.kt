@@ -18,6 +18,8 @@ import com.efenlbnt.fitnesslog.fake.FakeRoutineRepository
 import com.efenlbnt.fitnesslog.fake.FakeSettingsRepository
 import com.efenlbnt.fitnesslog.fake.FakeWorkoutRepository
 import com.efenlbnt.fitnesslog.testutil.MainDispatcherRule
+import com.efenlbnt.fitnesslog.ui.components.RoutineNameError
+import com.efenlbnt.fitnesslog.ui.components.SetInput
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.AddSetClicked
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.CancelEditClicked
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.DeleteSetClicked
@@ -33,8 +35,6 @@ import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.SaveAsRoutineClic
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.SaveClicked
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.SaveRoutineConfirmed
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.SetValueChanged
-import com.efenlbnt.fitnesslog.ui.routines.RoutineNameError
-import com.efenlbnt.fitnesslog.ui.workout.SetInput
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime

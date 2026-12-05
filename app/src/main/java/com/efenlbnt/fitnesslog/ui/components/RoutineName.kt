@@ -1,8 +1,8 @@
-package com.efenlbnt.fitnesslog.ui.routines
+package com.efenlbnt.fitnesslog.ui.components
 
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,6 +11,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.efenlbnt.fitnesslog.R
+
+/** Maximum length of a routine name, after trimming. */
+const val ROUTINE_NAME_MAX_LENGTH = 50
+
+enum class RoutineNameError {
+    /** Empty after trimming. */
+    BLANK,
+
+    /** Longer than [ROUTINE_NAME_MAX_LENGTH] after trimming. */
+    TOO_LONG,
+}
 
 /** Routine name rules, shared by the routine editor and "save workout as routine": trimmed, 1–50 characters. */
 internal fun validateRoutineName(name: String): RoutineNameError? {
@@ -44,8 +55,7 @@ internal fun RoutineNameField(
         null -> null
     }
     OutlinedTextField(
-        value = name,
-        onValueChange = onNameChange,
+        state = rememberSyncedTextFieldState(name, onNameChange),
         modifier = modifier,
         label = { Text(text = stringResource(R.string.routine_editor_name_label)) },
         supportingText = {
@@ -61,11 +71,11 @@ internal fun RoutineNameField(
             }
         },
         isError = error != null,
-        singleLine = true,
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Sentences,
             imeAction = ImeAction.Done,
         ),
-        keyboardActions = KeyboardActions(onDone = { onDone() }),
+        onKeyboardAction = { onDone() },
+        lineLimits = TextFieldLineLimits.SingleLine,
     )
 }

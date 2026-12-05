@@ -3,8 +3,8 @@ package com.efenlbnt.fitnesslog.ui.history
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.SetField
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
-import com.efenlbnt.fitnesslog.ui.routines.RoutineNameError
-import com.efenlbnt.fitnesslog.ui.workout.SetInput
+import com.efenlbnt.fitnesslog.ui.components.RoutineNameError
+import com.efenlbnt.fitnesslog.ui.components.SetInput
 import java.time.Duration
 import java.time.LocalDateTime
 

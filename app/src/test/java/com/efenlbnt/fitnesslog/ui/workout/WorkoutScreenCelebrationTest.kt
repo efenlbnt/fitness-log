@@ -24,8 +24,8 @@ import org.robolectric.annotation.Config
 
 /**
  * After finishing a workout that broke a record, the stateless workout screen shows the celebration first and the
- * "workout saved" snackbar only once the celebration is closed. The ViewModel is stood in for by a state that
- * handles [WorkoutUiEvent.RecordCelebrationDismissed] like it does.
+ * "workout saved" snackbar only once the celebration is closed. The ViewModels are stood in for by states that
+ * handle [WorkoutStartUiEvent.RecordCelebrationDismissed] like they do.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
@@ -39,8 +39,8 @@ class WorkoutScreenCelebrationTest {
 
     @Test
     fun snackbarWaitsUntilTheCelebrationIsClosed() {
-        var uiState: WorkoutUiState by mutableStateOf(
-            WorkoutUiState.NoActiveWorkout(
+        var startState by mutableStateOf(
+            WorkoutStartUiState(
                 userMessage = WorkoutMessage.WORKOUT_SAVED,
                 celebration = RecordCelebration(
                     listOf(RecordBadgeUi("Bench Press", RecordType.ESTIMATED_ONE_REP_MAX, 120.0, 116.7)),
@@ -50,15 +50,14 @@ class WorkoutScreenCelebrationTest {
         composeRule.setContent {
             FitnessLogTheme(dynamicColor = false) {
                 WorkoutScreen(
-                    uiState = uiState,
+                    activeState = ActiveWorkoutUiState.NoActiveWorkout,
+                    startState = startState,
                     setInputs = emptyMap(),
                     routineName = "",
-                    onEvent = { event ->
-                        val state = uiState
-                        if (event == WorkoutUiEvent.RecordCelebrationDismissed &&
-                            state is WorkoutUiState.NoActiveWorkout
-                        ) {
-                            uiState = state.copy(celebration = null)
+                    onActiveEvent = {},
+                    onStartEvent = { event ->
+                        if (event == WorkoutStartUiEvent.RecordCelebrationDismissed) {
+                            startState = startState.copy(celebration = null)
                         }
                     },
                     onAddExercisesClick = {},

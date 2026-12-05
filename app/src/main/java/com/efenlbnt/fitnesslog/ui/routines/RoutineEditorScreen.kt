@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -25,12 +24,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -42,9 +44,16 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.efenlbnt.fitnesslog.R
+import com.efenlbnt.fitnesslog.ui.components.CenteredLazyColumn
+import com.efenlbnt.fitnesslog.ui.components.EmptyListMessage
 import com.efenlbnt.fitnesslog.ui.components.PlaceholderContent
+import com.efenlbnt.fitnesslog.ui.components.PreviewWideLightDark
+import com.efenlbnt.fitnesslog.ui.components.RoutineNameError
+import com.efenlbnt.fitnesslog.ui.components.RoutineNameField
+import com.efenlbnt.fitnesslog.ui.components.ScrollableCenteredBox
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.BackClicked
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.DeleteClicked
+import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.ErrorShown
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.ExerciseMoved
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.ExercisesPicked
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.NameChanged
@@ -106,8 +115,17 @@ fun RoutineEditorScreen(
     modifier: Modifier = Modifier,
 ) {
     val isEditable = !uiState.isLoading && !uiState.isMissing
+    val snackbarHostState = remember { SnackbarHostState() }
+    if (uiState.writeFailed) {
+        val errorText = stringResource(R.string.error_generic)
+        LaunchedEffect(Unit) {
+            snackbarHostState.showSnackbar(message = errorText)
+            onEvent(ErrorShown)
+        }
+    }
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -148,12 +166,13 @@ fun RoutineEditorScreen(
                 CircularProgressIndicator()
             }
 
-            uiState.isMissing -> PlaceholderContent(
-                icon = Icons.Filled.Warning,
-                title = stringResource(R.string.routine_editor_missing_title),
-                description = stringResource(R.string.routine_editor_missing_description),
-                modifier = contentModifier,
-            )
+            uiState.isMissing -> ScrollableCenteredBox(modifier = contentModifier) {
+                PlaceholderContent(
+                    icon = Icons.Filled.Warning,
+                    title = stringResource(R.string.routine_editor_missing_title),
+                    description = stringResource(R.string.routine_editor_missing_description),
+                )
+            }
 
             else -> RoutineEditorContent(
                 uiState = uiState,
@@ -186,7 +205,7 @@ private fun RoutineEditorContent(
         val toKey = to.key as? Long
         if (fromKey != null && toKey != null) onEvent(ExerciseMoved(fromKey, toKey))
     }
-    LazyColumn(
+    CenteredLazyColumn(
         modifier = modifier.imePadding(),
         state = listState,
         contentPadding = PaddingValues(16.dp),
@@ -212,14 +231,11 @@ private fun RoutineEditorContent(
         }
         if (exercises.isEmpty()) {
             item(key = "no-exercises") {
-                Text(
-                    text = stringResource(R.string.routine_editor_no_exercises),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (uiState.showNoExercisesError) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                EmptyListMessage(
+                    icon = Icons.Filled.Add,
+                    title = stringResource(R.string.routine_editor_no_exercises_title),
+                    description = stringResource(R.string.routine_editor_no_exercises),
+                    isError = uiState.showNoExercisesError,
                 )
             }
         }
@@ -277,6 +293,7 @@ private val previewRows = listOf(
 )
 
 @PreviewLightDark
+@PreviewWideLightDark
 @Composable
 private fun RoutineEditorNewPreview() {
     FitnessLogTheme(dynamicColor = false) {
@@ -291,6 +308,7 @@ private fun RoutineEditorNewPreview() {
 }
 
 @PreviewLightDark
+@PreviewWideLightDark
 @Composable
 private fun RoutineEditorFilledPreview() {
     FitnessLogTheme(dynamicColor = false) {
@@ -335,6 +353,7 @@ private fun RoutineEditorNoExercisesErrorPreview() {
 }
 
 @PreviewLightDark
+@PreviewWideLightDark
 @Composable
 private fun RoutineEditorMissingPreview() {
     FitnessLogTheme(dynamicColor = false) {

@@ -45,4 +45,5 @@ fun ExerciseType.labelRes(): Int = when (this) {
 fun ExerciseLibraryMessage.textRes(): Int = when (this) {
     ExerciseLibraryMessage.EXERCISE_DELETED -> R.string.exercises_message_deleted
     ExerciseLibraryMessage.EXERCISE_ARCHIVED -> R.string.exercises_message_archived
+    ExerciseLibraryMessage.GENERIC_ERROR -> R.string.error_generic
 }

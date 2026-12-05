@@ -37,6 +37,8 @@ import com.efenlbnt.fitnesslog.R
 import com.efenlbnt.fitnesslog.domain.export.WORKOUT_CSV_MIME_TYPE
 import com.efenlbnt.fitnesslog.domain.model.ReminderSettings
 import com.efenlbnt.fitnesslog.domain.model.UserSettings
+import com.efenlbnt.fitnesslog.ui.components.PreviewWideLightDark
+import com.efenlbnt.fitnesslog.ui.components.centeredContentWidth
 import com.efenlbnt.fitnesslog.ui.settings.SettingsUiEvent.ActionHandled
 import com.efenlbnt.fitnesslog.ui.settings.SettingsUiEvent.AppLanguageRead
 import com.efenlbnt.fitnesslog.ui.settings.SettingsUiEvent.ExportFileChosen
@@ -146,6 +148,7 @@ fun SettingsScreen(
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
                 .fillMaxSize()
+                .centeredContentWidth()
                 .verticalScroll(rememberScrollState()),
         ) {
             uiState.settings?.let { settings ->
@@ -215,7 +218,26 @@ private fun SettingsScreenPreview() {
                     settings = previewSettings,
                     healthConnect = HealthConnectUiState.Available(isSyncEnabled = true, hasPermissions = true),
                 ),
-                appVersion = "0.1.0",
+                appVersion = "1.0.0",
+                onEvent = {},
+                onLicensesClick = {},
+                showDynamicColor = true,
+            )
+        }
+    }
+}
+
+@PreviewWideLightDark
+@Composable
+private fun SettingsScreenWidePreview() {
+    FitnessLogTheme(dynamicColor = false) {
+        Surface {
+            SettingsScreen(
+                uiState = SettingsUiState(
+                    settings = previewSettings,
+                    healthConnect = HealthConnectUiState.Available(isSyncEnabled = true, hasPermissions = true),
+                ),
+                appVersion = "1.0.0",
                 onEvent = {},
                 onLicensesClick = {},
                 showDynamicColor = true,
@@ -239,7 +261,7 @@ private fun SettingsScreenReminderOnPreview() {
                         ),
                     ),
                 ),
-                appVersion = "0.1.0",
+                appVersion = "1.0.0",
                 onEvent = {},
                 onLicensesClick = {},
             )
@@ -257,7 +279,7 @@ private fun SettingsScreenPermissionNeededPreview() {
                     settings = previewSettings,
                     healthConnect = HealthConnectUiState.Available(isSyncEnabled = true, hasPermissions = false),
                 ),
-                appVersion = "0.1.0",
+                appVersion = "1.0.0",
                 onEvent = {},
                 onLicensesClick = {},
             )
@@ -275,7 +297,7 @@ private fun SettingsScreenNotInstalledPreview() {
                     settings = previewSettings,
                     healthConnect = HealthConnectUiState.NotInstalled,
                 ),
-                appVersion = "0.1.0",
+                appVersion = "1.0.0",
                 onEvent = {},
                 onLicensesClick = {},
             )

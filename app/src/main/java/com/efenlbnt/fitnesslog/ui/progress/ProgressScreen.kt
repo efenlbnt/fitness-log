@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,7 +22,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.efenlbnt.fitnesslog.R
+import com.efenlbnt.fitnesslog.ui.components.CenteredLazyColumn
 import com.efenlbnt.fitnesslog.ui.components.PlaceholderContent
+import com.efenlbnt.fitnesslog.ui.components.PreviewWideLightDark
+import com.efenlbnt.fitnesslog.ui.components.ScrollableCenteredBox
 import com.efenlbnt.fitnesslog.ui.theme.FitnessLogTheme
 import java.time.LocalDate
 
@@ -48,14 +50,15 @@ fun ProgressScreen(uiState: ProgressUiState, onEvent: (ProgressUiEvent) -> Unit,
         when {
             uiState.isLoading -> Box(contentModifier)
 
-            !uiState.hasData -> PlaceholderContent(
-                icon = Icons.Filled.Star,
-                title = stringResource(R.string.progress_empty_title),
-                description = stringResource(R.string.progress_empty_description),
-                modifier = contentModifier,
-            )
+            !uiState.hasData -> ScrollableCenteredBox(modifier = contentModifier) {
+                PlaceholderContent(
+                    icon = Icons.Filled.Star,
+                    title = stringResource(R.string.progress_empty_title),
+                    description = stringResource(R.string.progress_empty_description),
+                )
+            }
 
-            else -> LazyColumn(
+            else -> CenteredLazyColumn(
                 modifier = contentModifier,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -95,6 +98,16 @@ private val previewState = ProgressUiState(
 @PreviewLightDark
 @Composable
 private fun ProgressScreenPreview() {
+    FitnessLogTheme(dynamicColor = false) {
+        Surface {
+            ProgressScreen(uiState = previewState, onEvent = {})
+        }
+    }
+}
+
+@PreviewWideLightDark
+@Composable
+private fun ProgressScreenWidePreview() {
     FitnessLogTheme(dynamicColor = false) {
         Surface {
             ProgressScreen(uiState = previewState, onEvent = {})

@@ -1,62 +1,51 @@
 package com.efenlbnt.fitnesslog.ui.workout
 
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.efenlbnt.fitnesslog.domain.model.ActiveWorkout
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
-import com.efenlbnt.fitnesslog.domain.model.Routine
 import com.efenlbnt.fitnesslog.domain.model.SetField
 import com.efenlbnt.fitnesslog.domain.model.WeightUnit
-import com.efenlbnt.fitnesslog.domain.model.Workout
 import com.efenlbnt.fitnesslog.domain.model.WorkoutExercise
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
 import com.efenlbnt.fitnesslog.domain.model.displayName
-import com.efenlbnt.fitnesslog.domain.repository.RoutineRepository
 import com.efenlbnt.fitnesslog.domain.repository.SettingsRepository
 import com.efenlbnt.fitnesslog.domain.repository.WorkoutRepository
 import com.efenlbnt.fitnesslog.domain.usecase.AddExercisesToWorkoutUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.CompleteSetResult
 import com.efenlbnt.fitnesslog.domain.usecase.CompleteSetUseCase
-import com.efenlbnt.fitnesslog.domain.usecase.DetectNewRecordsUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.DiscardWorkoutUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.FinishWorkoutResult
 import com.efenlbnt.fitnesslog.domain.usecase.FinishWorkoutUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.ObserveActiveWorkoutUseCase
-import com.efenlbnt.fitnesslog.domain.usecase.SaveWorkoutAsRoutineUseCase
-import com.efenlbnt.fitnesslog.domain.usecase.StartWorkoutFromRoutineUseCase
-import com.efenlbnt.fitnesslog.domain.usecase.StartWorkoutUseCase
 import com.efenlbnt.fitnesslog.ui.components.AppLocale
-import com.efenlbnt.fitnesslog.ui.records.RecordCelebration
-import com.efenlbnt.fitnesslog.ui.records.toCelebration
-import com.efenlbnt.fitnesslog.ui.routines.RoutineSummaryUi
-import com.efenlbnt.fitnesslog.ui.routines.validateRoutineName
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.AddSetClicked
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DeleteSetClicked
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DialogDismissed
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DiscardClicked
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DiscardConfirmed
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.ExercisesPicked
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.FinishClicked
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.FinishConfirmed
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.MessageShown
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.RecordCelebrationDismissed
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.RemoveExerciseClicked
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.RoutineNameChanged
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.SaveAsRoutineClicked
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.SaveRoutineConfirmed
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.SetCheckToggled
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.SetValueChanged
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.StartClicked
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.StartRoutineClicked
+import com.efenlbnt.fitnesslog.ui.components.SetInput
+import com.efenlbnt.fitnesslog.ui.components.WeightInputFormat
+import com.efenlbnt.fitnesslog.ui.components.formatWeight
+import com.efenlbnt.fitnesslog.ui.components.parseDurationSec
+import com.efenlbnt.fitnesslog.ui.components.parseReps
+import com.efenlbnt.fitnesslog.ui.components.parseWeightKg
+import com.efenlbnt.fitnesslog.ui.components.runWrite
+import com.efenlbnt.fitnesslog.ui.components.toInput
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.AddSetClicked
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.DeleteSetClicked
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.DialogDismissed
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.DiscardClicked
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.DiscardConfirmed
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.ErrorShown
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.ExercisesPicked
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.FinishClicked
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.FinishConfirmed
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.RemoveExerciseClicked
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.SetCheckToggled
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.SetValueChanged
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutStartUiEvent.WorkoutFinished
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.text.Collator
 import java.util.Locale
 import javax.inject.Inject
-import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -64,6 +53,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -71,68 +61,55 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * The workout tab: starting a workout and logging the active one.
+ * The workout in progress: logging sets, finishing and discarding it. Starting a workout and what follows finishing
+ * one are handled by [WorkoutStartViewModel]; finished workouts are reported to it through [finishedWorkouts].
  *
  * Every edit is parsed and written to the database right away, so nothing is lost if the process dies (finishing
- * reads the stored workout). Writes run one at a time in the order they were made.
+ * reads the stored workout). Writes run one at a time in the order they were made; a failed write shows
+ * [ActiveWorkoutUiState.Active.writeFailed].
  *
  * Set field texts ([setInputs]) are Compose state updated synchronously in [onEvent], not part of [uiState] (see
  * "TextField pattern" in `docs/PROGRESS.md`). A set's texts are initialized from the database the first time the
  * set is seen; after that the typed text wins (it may not be parseable, e.g. "82,"), except that completing a set
- * writes the saved values back. The same goes for the routine name field ([routineName]).
+ * writes the saved values back.
  *
  * Weights are typed in the unit from the settings and stored in kg. When the unit or the app language changes, the
  * weight texts are rewritten from the stored values without writing anything, so the stored kg do not drift.
  *
- * @param locale App language, for exercise names, the order of routines and the decimal separator of weights. Tests
- * pass their own flow through this internal constructor.
+ * @param locale App language, for exercise names and the decimal separator of weights. Tests pass their own flow
+ * through this internal constructor.
  */
 // One use case per action, all injected by Hilt.
 @Suppress("LongParameterList")
 @HiltViewModel
-class WorkoutViewModel internal constructor(
+class ActiveWorkoutViewModel internal constructor(
     observeActiveWorkout: ObserveActiveWorkoutUseCase,
-    private val startWorkout: StartWorkoutUseCase,
-    private val startWorkoutFromRoutine: StartWorkoutFromRoutineUseCase,
     private val addExercisesToWorkout: AddExercisesToWorkoutUseCase,
     private val completeSet: CompleteSetUseCase,
     private val finishWorkout: FinishWorkoutUseCase,
     private val discardWorkout: DiscardWorkoutUseCase,
-    private val saveWorkoutAsRoutine: SaveWorkoutAsRoutineUseCase,
-    private val detectNewRecords: DetectNewRecordsUseCase,
     private val repository: WorkoutRepository,
-    routineRepository: RoutineRepository,
     settingsRepository: SettingsRepository,
-    private val locale: StateFlow<Locale>,
+    locale: StateFlow<Locale>,
 ) : ViewModel() {
 
     @Inject
     constructor(
         observeActiveWorkout: ObserveActiveWorkoutUseCase,
-        startWorkout: StartWorkoutUseCase,
-        startWorkoutFromRoutine: StartWorkoutFromRoutineUseCase,
         addExercisesToWorkout: AddExercisesToWorkoutUseCase,
         completeSet: CompleteSetUseCase,
         finishWorkout: FinishWorkoutUseCase,
         discardWorkout: DiscardWorkoutUseCase,
-        saveWorkoutAsRoutine: SaveWorkoutAsRoutineUseCase,
-        detectNewRecords: DetectNewRecordsUseCase,
         repository: WorkoutRepository,
-        routineRepository: RoutineRepository,
         settingsRepository: SettingsRepository,
         appLocale: AppLocale,
     ) : this(
         observeActiveWorkout,
-        startWorkout,
-        startWorkoutFromRoutine,
         addExercisesToWorkout,
         completeSet,
         finishWorkout,
         discardWorkout,
-        saveWorkoutAsRoutine,
-        detectNewRecords,
         repository,
-        routineRepository,
         settingsRepository,
         appLocale.locale,
     )
@@ -155,17 +132,13 @@ class WorkoutViewModel internal constructor(
 
     private val missingFields = MutableStateFlow<Map<Long, Set<SetField>>>(emptyMap())
     private val dialog = MutableStateFlow<WorkoutDialog?>(null)
+    private val writeFailed = MutableStateFlow(false)
     private val writeMutex = Mutex()
 
-    /** The start screen without its routines, which come from the database. */
-    private val startScreen = MutableStateFlow(WorkoutUiState.NoActiveWorkout())
+    private val finished = Channel<WorkoutFinished>(Channel.BUFFERED)
 
-    /** The workout finished last, for "save as routine"; `null` once saved or when a new workout is started. */
-    private var finishedWorkout: Workout? = null
-
-    /** Text of the name field in [SaveAsRoutineDialog]. */
-    var routineName by mutableStateOf("")
-        private set
+    /** Workouts finished here, once each; to be passed to [WorkoutStartViewModel]. */
+    val finishedWorkouts: Flow<WorkoutFinished> = finished.receiveAsFlow()
 
     /** `null` until the first emission (loading); then the active workout, which itself may be `null`. */
     private val activeWorkout: StateFlow<Loaded?> = observeActiveWorkout()
@@ -177,30 +150,27 @@ class WorkoutViewModel internal constructor(
 
     private val current: ActiveWorkout? get() = activeWorkout.value?.workout
 
-    val uiState: StateFlow<WorkoutUiState> = combine(
+    val uiState: StateFlow<ActiveWorkoutUiState> = combine(
         activeWorkout,
-        startScreen,
         missingFields,
         dialog,
-        combine(routineRepository.observeRoutines(), locale, ::Pair),
-    ) { loaded, start, missing, dialog, (routines, locale) ->
+        writeFailed,
+        locale,
+    ) { loaded, missing, dialog, writeFailed, locale ->
         val active = loaded?.workout
         when {
-            loaded == null -> WorkoutUiState.Loading
-            active == null -> start.copy(routines = routines.toSummaries(locale))
-            else -> active.toUiState(missing, dialog, locale)
+            loaded == null -> ActiveWorkoutUiState.Loading
+            active == null -> ActiveWorkoutUiState.NoActiveWorkout
+            else -> active.toUiState(missing, dialog, writeFailed, locale)
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), WorkoutUiState.Loading)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ActiveWorkoutUiState.Loading)
 
     init {
         viewModelScope.launch { weightFormat.collect(::rewriteWeights) }
     }
 
-    @Suppress("CyclomaticComplexMethod") // Flat dispatch: one branch per event, the logic is in the handlers.
-    fun onEvent(event: WorkoutUiEvent) {
+    fun onEvent(event: ActiveWorkoutUiEvent) {
         when (event) {
-            StartClicked -> start { startWorkout() }
-            is StartRoutineClicked -> start { startWorkoutFromRoutine(event.routineId) }
             is ExercisesPicked -> addExercises(event.exerciseIds)
             is SetValueChanged -> changeInput(event.setId, event.field, event.text)
             is SetCheckToggled -> toggleCompleted(event.setId)
@@ -211,16 +181,15 @@ class WorkoutViewModel internal constructor(
             FinishConfirmed -> finish()
             DiscardClicked -> dialog.value = WorkoutDialog.ConfirmDiscard
             DiscardConfirmed -> discard()
-            DialogDismissed -> dismissDialog()
-            SaveAsRoutineClicked -> openSaveAsRoutine()
-            is RoutineNameChanged -> changeRoutineName(event.text)
-            SaveRoutineConfirmed -> saveAsRoutine()
-            MessageShown -> startScreen.update { it.copy(userMessage = null) }
-            RecordCelebrationDismissed -> startScreen.update { it.copy(celebration = null) }
+            DialogDismissed -> dialog.value = null
+            ErrorShown -> writeFailed.value = false
         }
     }
 
-    /** Takes over sets seen for the first time and forgets removed ones. */
+    /**
+     * Takes over sets seen for the first time and forgets removed ones. Once the workout is gone (finished or
+     * discarded), an error message of its writes is not shown anymore.
+     */
     private fun syncSets(active: ActiveWorkout?) {
         val stored = active?.workout?.exercises.orEmpty().flatMap { it.sets }
         val format = weightFormat.value
@@ -234,23 +203,7 @@ class WorkoutViewModel internal constructor(
             inputs.remove(id)
         }
         missingFields.update { missing -> missing.filterKeys { it in storedIds } }
-    }
-
-    /**
-     * Runs [startBlock] unless a workout is already being started. Forgets the workout finished last together with
-     * its message and dialog, so they do not come back once the new workout ends.
-     */
-    private fun start(startBlock: suspend () -> Unit) {
-        if (startScreen.value.isStarting) return
-        startScreen.value = WorkoutUiState.NoActiveWorkout(isStarting = true)
-        finishedWorkout = null
-        viewModelScope.launch {
-            try {
-                startBlock()
-            } finally {
-                startScreen.update { it.copy(isStarting = false) }
-            }
-        }
+        if (active == null) writeFailed.value = false
     }
 
     /**
@@ -331,75 +284,13 @@ class WorkoutViewModel internal constructor(
         dialog.value = null
         write {
             when (finishWorkout(workout.id)) {
-                FinishWorkoutResult.FINISHED -> {
-                    finishedWorkout = workout
-                    // Detecting records only reads, so it does not hold up the write queue.
-                    viewModelScope.launch { reportFinished(workout.id) }
-                }
+                FinishWorkoutResult.FINISHED -> finished.send(WorkoutFinished(workout.id, workout.name))
 
                 FinishWorkoutResult.NO_COMPLETED_SETS -> dialog.value = WorkoutDialog.NoCompletedSets
 
                 // Discarded meanwhile: there is nothing to report or to save as a routine.
                 FinishWorkoutResult.NOT_FOUND -> Unit
             }
-        }
-    }
-
-    /**
-     * Shows the "workout saved" message together with the record celebration, if any, so the snackbar does not
-     * appear before the celebration. Skipped if another workout was started meanwhile ([start] forgets
-     * [finishedWorkout]), so neither ends up on that workout's start screen.
-     */
-    private suspend fun reportFinished(workoutId: Long) {
-        val celebration = recordCelebration(workoutId)
-        if (finishedWorkout?.id != workoutId) return
-        startScreen.update { it.copy(userMessage = WorkoutMessage.WORKOUT_SAVED, celebration = celebration) }
-    }
-
-    /**
-     * The celebration for the records the finished workout with [workoutId] broke, `null` if there is none. Failing
-     * to detect records only skips the celebration: the workout is already saved.
-     */
-    @Suppress("TooGenericExceptionCaught", "SwallowedException")
-    private suspend fun recordCelebration(workoutId: Long): RecordCelebration? = try {
-        detectNewRecords(workoutId).toCelebration(locale.value)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        null
-    }
-
-    private fun dismissDialog() {
-        dialog.value = null
-        startScreen.update { it.copy(saveAsRoutine = null) }
-    }
-
-    /** The name field starts with the workout's name (the routine it was started from), if it has one. */
-    private fun openSaveAsRoutine() {
-        val workout = finishedWorkout ?: return
-        routineName = workout.name.orEmpty()
-        startScreen.update { it.copy(saveAsRoutine = SaveAsRoutineDialog()) }
-    }
-
-    private fun changeRoutineName(text: String) {
-        routineName = text
-        startScreen.update { it.copy(saveAsRoutine = it.saveAsRoutine?.copy(nameError = null)) }
-    }
-
-    /** Validates like the routine editor; closes the dialog right away, so the routine cannot be saved twice. */
-    private fun saveAsRoutine() {
-        val workout = finishedWorkout ?: return
-        val name = routineName.trim()
-        val nameError = validateRoutineName(name)
-        if (nameError != null) {
-            startScreen.update { it.copy(saveAsRoutine = SaveAsRoutineDialog(nameError)) }
-            return
-        }
-        finishedWorkout = null
-        startScreen.update { it.copy(saveAsRoutine = null) }
-        viewModelScope.launch {
-            saveWorkoutAsRoutine(workout.id, name)
-            startScreen.update { it.copy(userMessage = WorkoutMessage.ROUTINE_SAVED) }
         }
     }
 
@@ -415,9 +306,11 @@ class WorkoutViewModel internal constructor(
         write { repository.updateSet(set) }
     }
 
-    /** Runs [block] after all writes started before it. */
+    /** Runs [block] after all writes started before it; if it fails, [ActiveWorkoutUiState.Active.writeFailed]. */
     private fun write(block: suspend () -> Unit) {
-        viewModelScope.launch { writeMutex.withLock { block() } }
+        viewModelScope.launch {
+            writeMutex.withLock { runWrite(block).onFailure { writeFailed.value = true } }
+        }
     }
 
     private class Loaded(val workout: ActiveWorkout?)
@@ -430,8 +323,9 @@ class WorkoutViewModel internal constructor(
 private fun ActiveWorkout.toUiState(
     missing: Map<Long, Set<SetField>>,
     dialog: WorkoutDialog?,
+    writeFailed: Boolean,
     locale: Locale,
-) = WorkoutUiState.Active(
+) = ActiveWorkoutUiState.Active(
     workoutId = workout.id,
     startedAt = workout.startedAt,
     name = workout.name,
@@ -453,19 +347,8 @@ private fun ActiveWorkout.toUiState(
         )
     },
     dialog = dialog,
+    writeFailed = writeFailed,
 )
-
-/** Sorted by name for [locale] (the repository's case-insensitive order is ASCII only). */
-private fun List<Routine>.toSummaries(locale: Locale): List<RoutineSummaryUi> {
-    val collator = Collator.getInstance(locale)
-    return sortedWith(compareBy(collator) { it.name }).map { routine ->
-        RoutineSummaryUi(
-            id = routine.id,
-            name = routine.name,
-            exerciseNames = routine.exercises.map { it.exercise.displayName(locale) },
-        )
-    }
-}
 
 /** The exercise containing the set with [setId] and the set's index in it. */
 private fun ActiveWorkout.locate(setId: Long): Pair<WorkoutExercise, Int>? = workout.exercises.firstNotNullOfOrNull {
@@ -485,10 +368,3 @@ private fun WorkoutSet.valueOf(field: SetField): Any? = when (field) {
     SetField.REPS -> reps
     SetField.DURATION -> durationSec
 }
-
-internal fun WorkoutSet.toInput(format: WeightInputFormat) = SetInput(
-    weight = weightKg?.let { formatWeight(it, format) }.orEmpty(),
-    reps = reps?.toString().orEmpty(),
-    // Seconds, not "1:30": the number keyboard has no ":" and editing "1:30" would break it.
-    duration = durationSec?.toString().orEmpty(),
-)

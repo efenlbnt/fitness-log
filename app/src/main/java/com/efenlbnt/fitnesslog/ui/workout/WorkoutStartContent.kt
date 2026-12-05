@@ -7,9 +7,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
@@ -31,22 +31,25 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.efenlbnt.fitnesslog.R
+import com.efenlbnt.fitnesslog.ui.components.CenteredLazyColumn
+import com.efenlbnt.fitnesslog.ui.components.EmptyListMessage
+import com.efenlbnt.fitnesslog.ui.components.ListLoadingIndicator
 import com.efenlbnt.fitnesslog.ui.routines.RoutineCard
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.MessageShown
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.SaveAsRoutineClicked
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.StartClicked
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.StartRoutineClicked
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutStartUiEvent.MessageShown
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutStartUiEvent.SaveAsRoutineClicked
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutStartUiEvent.StartClicked
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutStartUiEvent.StartRoutineClicked
 
 /** Start screen (no active workout): start an empty workout, or start / create / edit a routine. */
 @Composable
 internal fun WorkoutStartContent(
-    uiState: WorkoutUiState.NoActiveWorkout,
-    onEvent: (WorkoutUiEvent) -> Unit,
+    uiState: WorkoutStartUiState,
+    onEvent: (WorkoutStartUiEvent) -> Unit,
     onNewRoutineClick: () -> Unit,
     onEditRoutineClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
+    CenteredLazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -82,21 +85,24 @@ internal fun WorkoutStartContent(
                 }
             }
         }
-        if (uiState.routines.isEmpty()) {
-            item(key = "routines-empty") {
-                Text(
-                    text = stringResource(R.string.workout_routines_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        when {
+            uiState.isLoading -> item(key = "routines-loading") { ListLoadingIndicator() }
+
+            uiState.routines.isEmpty() -> item(key = "routines-empty") {
+                EmptyListMessage(
+                    icon = Icons.AutoMirrored.Filled.List,
+                    title = stringResource(R.string.workout_routines_empty_title),
+                    description = stringResource(R.string.workout_routines_empty_description),
                 )
             }
-        }
-        items(items = uiState.routines, key = { it.id }) { routine ->
-            RoutineCard(
-                routine = routine,
-                onStartClick = { onEvent(StartRoutineClicked(routine.id)) },
-                onEditClick = { onEditRoutineClick(routine.id) },
-            )
+
+            else -> items(items = uiState.routines, key = { it.id }) { routine ->
+                RoutineCard(
+                    routine = routine,
+                    onStartClick = { onEvent(StartRoutineClicked(routine.id)) },
+                    onEditClick = { onEditRoutineClick(routine.id) },
+                )
+            }
         }
     }
 }
@@ -138,12 +144,13 @@ private fun StartEmptyWorkout(enabled: Boolean, onStartClick: () -> Unit) {
 internal fun UserMessageEffect(
     message: WorkoutMessage,
     snackbarHostState: SnackbarHostState,
-    onEvent: (WorkoutUiEvent) -> Unit,
+    onEvent: (WorkoutStartUiEvent) -> Unit,
 ) {
     val text = stringResource(
         when (message) {
             WorkoutMessage.WORKOUT_SAVED -> R.string.workout_message_saved
             WorkoutMessage.ROUTINE_SAVED -> R.string.workout_message_routine_saved
+            WorkoutMessage.FAILED -> R.string.error_generic
         },
     )
     val actionLabel = if (message == WorkoutMessage.WORKOUT_SAVED) {

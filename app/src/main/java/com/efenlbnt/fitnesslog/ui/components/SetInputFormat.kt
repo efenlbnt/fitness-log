@@ -1,4 +1,4 @@
-package com.efenlbnt.fitnesslog.ui.workout
+package com.efenlbnt.fitnesslog.ui.components
 
 import com.efenlbnt.fitnesslog.domain.model.WeightUnit
 import java.text.DecimalFormat

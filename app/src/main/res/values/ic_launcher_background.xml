@@ -1,0 +1,4 @@
+<resources>
+    <!-- Adaptive icon background: the light scheme's primary container orange. -->
+    <color name="ic_launcher_background">#FFFF7A2F</color>
+</resources>

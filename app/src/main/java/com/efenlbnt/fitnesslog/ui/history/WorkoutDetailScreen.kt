@@ -48,13 +48,15 @@ import com.efenlbnt.fitnesslog.domain.model.WeightUnit
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
 import com.efenlbnt.fitnesslog.ui.components.LocalWeightUnit
 import com.efenlbnt.fitnesslog.ui.components.PlaceholderContent
+import com.efenlbnt.fitnesslog.ui.components.PreviewWideLightDark
+import com.efenlbnt.fitnesslog.ui.components.ScrollableCenteredBox
+import com.efenlbnt.fitnesslog.ui.components.SetInput
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.CancelEditClicked
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.EditClicked
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.MessageShown
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.SaveAsRoutineClicked
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.SaveClicked
 import com.efenlbnt.fitnesslog.ui.theme.FitnessLogTheme
-import com.efenlbnt.fitnesslog.ui.workout.SetInput
 import java.time.Duration
 import java.time.LocalDateTime
 
@@ -177,12 +179,13 @@ fun WorkoutDetailScreen(
                 CircularProgressIndicator()
             }
 
-            loaded == null -> PlaceholderContent(
-                icon = Icons.Filled.Warning,
-                title = stringResource(R.string.workout_detail_not_found_title),
-                description = stringResource(R.string.workout_detail_not_found_description),
-                modifier = contentModifier,
-            )
+            loaded == null -> ScrollableCenteredBox(modifier = contentModifier) {
+                PlaceholderContent(
+                    icon = Icons.Filled.Warning,
+                    title = stringResource(R.string.workout_detail_not_found_title),
+                    description = stringResource(R.string.workout_detail_not_found_description),
+                )
+            }
 
             edit != null -> WorkoutEditContent(
                 edit = edit,
@@ -322,6 +325,7 @@ private val previewEditRows = listOf(
 )
 
 @PreviewLightDark
+@PreviewWideLightDark
 @Composable
 private fun WorkoutDetailScreenPreview() {
     FitnessLogTheme(dynamicColor = false) {
@@ -359,6 +363,7 @@ private fun WorkoutDetailScreenPoundsPreview() {
 }
 
 @PreviewLightDark
+@PreviewWideLightDark
 @Composable
 private fun WorkoutDetailScreenEditPreview() {
     FitnessLogTheme(dynamicColor = false) {
@@ -379,6 +384,7 @@ private fun WorkoutDetailScreenEditPreview() {
 }
 
 @PreviewLightDark
+@PreviewWideLightDark
 @Composable
 private fun WorkoutDetailScreenNotFoundPreview() {
     FitnessLogTheme(dynamicColor = false) {

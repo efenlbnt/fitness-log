@@ -1,11 +1,10 @@
-package com.efenlbnt.fitnesslog.ui.workout
+package com.efenlbnt.fitnesslog.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.stringResource
 import com.efenlbnt.fitnesslog.R
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
-import com.efenlbnt.fitnesslog.ui.components.weightUnitSymbol
 
 /* Weight labels of the set tables (active workout, workout detail and its editor) in the `LocalWeightUnit`. */
 

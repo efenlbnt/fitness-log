@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -54,6 +54,7 @@ import com.efenlbnt.fitnesslog.R
 import com.efenlbnt.fitnesslog.domain.model.Equipment
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.MuscleGroup
+import com.efenlbnt.fitnesslog.ui.components.rememberSyncedTextFieldState
 import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.EditorDeleteClicked
 import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.EditorDismissed
 import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.EditorEquipmentChanged
@@ -220,8 +221,7 @@ private fun ExerciseNameField(
         null -> null
     }
     OutlinedTextField(
-        value = name,
-        onValueChange = onNameChange,
+        state = rememberSyncedTextFieldState(name, onNameChange),
         modifier = Modifier.fillMaxWidth(),
         label = { Text(text = stringResource(R.string.exercises_editor_name_label)) },
         supportingText = {
@@ -237,12 +237,12 @@ private fun ExerciseNameField(
             }
         },
         isError = error != null,
-        singleLine = true,
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Sentences,
             imeAction = ImeAction.Done,
         ),
-        keyboardActions = KeyboardActions(onDone = { keyboardController?.hide() }),
+        onKeyboardAction = { keyboardController?.hide() },
+        lineLimits = TextFieldLineLimits.SingleLine,
     )
 }
 

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
@@ -39,7 +38,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.efenlbnt.fitnesslog.R
+import com.efenlbnt.fitnesslog.ui.components.CenteredLazyColumn
+import com.efenlbnt.fitnesslog.ui.components.ListLoadingIndicator
 import com.efenlbnt.fitnesslog.ui.components.PlaceholderContent
+import com.efenlbnt.fitnesslog.ui.components.PreviewWideLightDark
 import com.efenlbnt.fitnesslog.ui.components.currentLocale
 import com.efenlbnt.fitnesslog.ui.components.formatSkeleton
 import com.efenlbnt.fitnesslog.ui.history.HistoryUiEvent.DayClicked
@@ -104,7 +106,7 @@ fun HistoryScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = { TopAppBar(title = { Text(text = stringResource(R.string.history_title)) }) },
     ) { innerPadding ->
-        LazyColumn(
+        CenteredLazyColumn(
             modifier = Modifier
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
@@ -131,7 +133,7 @@ fun HistoryScreen(
                 }
             }
             when {
-                uiState.isLoading -> Unit
+                uiState.isLoading -> item(key = "loading") { ListLoadingIndicator() }
 
                 uiState.workouts.isEmpty() -> item(key = "empty") {
                     PlaceholderContent(
@@ -262,6 +264,7 @@ private val previewWorkouts = listOf(
 )
 
 @PreviewLightDark
+@PreviewWideLightDark
 @Composable
 private fun HistoryScreenPreview() {
     FitnessLogTheme(dynamicColor = false) {
@@ -280,11 +283,24 @@ private fun HistoryScreenPreview() {
 }
 
 @PreviewLightDark
+@PreviewWideLightDark
 @Composable
 private fun HistoryScreenEmptyPreview() {
     FitnessLogTheme(dynamicColor = false) {
         HistoryScreen(
             uiState = HistoryUiState(month = YearMonth.from(previewToday), today = previewToday, isLoading = false),
+            onEvent = {},
+            onWorkoutClick = {},
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun HistoryScreenLoadingPreview() {
+    FitnessLogTheme(dynamicColor = false) {
+        HistoryScreen(
+            uiState = HistoryUiState(month = YearMonth.from(previewToday), today = previewToday),
             onEvent = {},
             onWorkoutClick = {},
         )

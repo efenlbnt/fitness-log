@@ -10,11 +10,14 @@ import com.efenlbnt.fitnesslog.fake.FakeExerciseRepository
 import com.efenlbnt.fitnesslog.fake.FakeRoutineRepository
 import com.efenlbnt.fitnesslog.fake.FakeSettingsRepository
 import com.efenlbnt.fitnesslog.testutil.MainDispatcherRule
+import com.efenlbnt.fitnesslog.ui.components.ROUTINE_NAME_MAX_LENGTH
+import com.efenlbnt.fitnesslog.ui.components.RoutineNameError
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.BackClicked
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.DeleteClicked
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.DeleteConfirmed
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.DialogDismissed
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.DiscardConfirmed
+import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.ErrorShown
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.ExerciseMoved
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.ExerciseRemoved
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.ExercisesPicked
@@ -491,5 +494,44 @@ class RoutineEditorViewModelTest {
         viewModel.onEvent(BackClicked)
         assertNull(state.dialog)
         assertTrue(state.isClosed)
+    }
+
+    @Test
+    fun failedSave_keepsTheEditorOpenWithItsValues_andShowsTheError() = runTest {
+        val failing = object : RoutineRepository by routineRepository {
+            override suspend fun saveRoutine(routine: Routine): Long = error("Disk full")
+        }
+        viewModel = RoutineEditorViewModel(0, failing, exerciseRepository, settings, locale)
+        viewModel.onEvent(NameChanged("Push Day"))
+        viewModel.onEvent(ExercisesPicked(listOf(bench.id)))
+
+        viewModel.onEvent(SaveClicked)
+
+        assertTrue(state.writeFailed)
+        assertFalse(state.isClosed)
+        assertFalse(state.isSaving)
+        assertEquals("Push Day", viewModel.name)
+        assertEquals(1, viewModel.exercises.size)
+        viewModel.onEvent(ErrorShown)
+        assertFalse(state.writeFailed)
+    }
+
+    @Test
+    fun failedDelete_keepsTheEditorOpen_andShowsTheError() = runTest {
+        routineRepository = FakeRoutineRepository(listOf(pushDay))
+        val failing = object : RoutineRepository by routineRepository {
+            override suspend fun deleteRoutine(id: Long) {
+                error("Disk full")
+            }
+        }
+        viewModel = RoutineEditorViewModel(pushDay.id, failing, exerciseRepository, settings, locale)
+
+        viewModel.onEvent(DeleteClicked)
+        viewModel.onEvent(DeleteConfirmed)
+
+        assertTrue(state.writeFailed)
+        assertFalse(state.isClosed)
+        assertFalse(state.isSaving)
+        assertEquals(listOf(pushDay.id), storedRoutines().map { it.id })
     }
 }

@@ -203,7 +203,7 @@ class SettingsViewModel internal constructor(
 
     private suspend fun toggleSync(enabled: Boolean) {
         when {
-            !enabled -> healthSync.setEnabled(false)
+            !enabled -> setSyncEnabled(false)
             gateway.hasPermissions() -> enableSync()
             else -> requestPermissions()
         }
@@ -220,7 +220,7 @@ class SettingsViewModel internal constructor(
     private suspend fun onPermissionRequestFinished() {
         refresh()
         if (access.value?.hasPermissions == true) {
-            healthSync.setEnabled(true)
+            setSyncEnabled(true)
         } else {
             userMessage.value = SettingsMessage.HealthConnectPermissionDenied
         }
@@ -229,7 +229,12 @@ class SettingsViewModel internal constructor(
     /** Only called with every permission granted; marks them granted first so the "paused" state never flashes. */
     private suspend fun enableSync() {
         access.update { it?.copy(hasPermissions = true) }
-        healthSync.setEnabled(true)
+        setSyncEnabled(true)
+    }
+
+    /** Stores the sync setting; a failure shows [SettingsMessage.GenericError]. */
+    private suspend fun setSyncEnabled(enabled: Boolean) {
+        runWrite { healthSync.setEnabled(enabled) }.onFailure { userMessage.value = SettingsMessage.GenericError }
     }
 
     private data class HealthConnectAccess(

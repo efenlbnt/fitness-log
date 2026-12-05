@@ -18,7 +18,7 @@ const val EXERCISE_NAME_MAX_LENGTH = 50
  * Empty while [hasExercises] is `true` means "no results".
  * @property editor Add/edit sheet state; `null` when the sheet is closed.
  * @property userMessage One-off message to show (e.g. in a snackbar); send [ExerciseLibraryUiEvent.MessageShown]
- * once it has been shown.
+ * with its id once it has been shown.
  */
 data class ExerciseLibraryUiState(
     val isLoading: Boolean = true,
@@ -26,7 +26,7 @@ data class ExerciseLibraryUiState(
     val selectedMuscleGroup: MuscleGroup? = null,
     val groups: List<ExerciseGroup> = emptyList(),
     val editor: ExerciseEditorState? = null,
-    val userMessage: ExerciseLibraryMessage? = null,
+    val userMessage: ExerciseLibraryUserMessage? = null,
 )
 
 /** Exercises of one muscle group, sorted by [ExerciseListItem.displayName]. */
@@ -79,4 +79,13 @@ enum class ExerciseNameError {
 enum class ExerciseLibraryMessage {
     EXERCISE_DELETED,
     EXERCISE_ARCHIVED,
+
+    /** Saving or deleting an exercise failed. */
+    GENERIC_ERROR,
 }
+
+/**
+ * A [message] waiting to be shown. Every message gets a new [id], so the same message twice in a row (e.g. two
+ * deletions while the first snackbar is still visible) is still a new state and is shown again.
+ */
+data class ExerciseLibraryUserMessage(val message: ExerciseLibraryMessage, val id: Long)

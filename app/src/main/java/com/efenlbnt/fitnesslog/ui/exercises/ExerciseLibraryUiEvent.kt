@@ -33,6 +33,9 @@ sealed interface ExerciseLibraryUiEvent {
 
     data object EditorDismissed : ExerciseLibraryUiEvent
 
-    /** The current [ExerciseLibraryUiState.userMessage] has been shown. */
-    data object MessageShown : ExerciseLibraryUiEvent
+    /**
+     * The message with [messageId] has been shown; clears [ExerciseLibraryUiState.userMessage] unless a newer
+     * message has replaced it meanwhile.
+     */
+    data class MessageShown(val messageId: Long) : ExerciseLibraryUiEvent
 }

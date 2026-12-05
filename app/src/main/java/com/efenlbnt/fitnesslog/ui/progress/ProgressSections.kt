@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenu
@@ -32,6 +33,7 @@ import com.efenlbnt.fitnesslog.ui.components.LocalWeightUnit
 import com.efenlbnt.fitnesslog.ui.components.currentLocale
 import com.efenlbnt.fitnesslog.ui.components.formatEstimatedKg
 import com.efenlbnt.fitnesslog.ui.components.formatVolume
+import com.efenlbnt.fitnesslog.ui.components.rememberSyncedTextFieldState
 import com.efenlbnt.fitnesslog.ui.components.weightText
 import com.efenlbnt.fitnesslog.ui.components.weightUnitSymbol
 import com.efenlbnt.fitnesslog.ui.progress.ProgressUiEvent.ExerciseSelected
@@ -123,13 +125,12 @@ private fun ExercisePicker(exercises: List<ExerciseOption>, selected: ExerciseOp
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
         OutlinedTextField(
-            value = selected.displayName,
-            onValueChange = {},
+            state = rememberSyncedTextFieldState(selected.displayName, onTextChange = {}),
             modifier = Modifier
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                 .fillMaxWidth(),
             readOnly = true,
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             label = { Text(text = stringResource(R.string.progress_exercise_label)) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
         )

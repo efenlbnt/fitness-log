@@ -2,8 +2,10 @@ package com.efenlbnt.fitnesslog.ui.exercises
 
 import com.efenlbnt.fitnesslog.domain.model.Equipment
 import com.efenlbnt.fitnesslog.domain.model.Exercise
+import com.efenlbnt.fitnesslog.domain.model.ExerciseRemoval
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.MuscleGroup
+import com.efenlbnt.fitnesslog.domain.repository.ExerciseRepository
 import com.efenlbnt.fitnesslog.fake.FakeExerciseRepository
 import com.efenlbnt.fitnesslog.testutil.MainDispatcherRule
 import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.AddClicked
@@ -17,6 +19,7 @@ import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.ExerciseClick
 import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.MessageShown
 import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.MuscleGroupFilterClicked
 import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.QueryChanged
+import java.io.IOException
 import java.util.Locale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +30,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -61,11 +65,19 @@ class ExerciseLibraryViewModelTest {
     private lateinit var repository: FakeExerciseRepository
     private lateinit var viewModel: ExerciseLibraryViewModel
 
-    /** Creates the ViewModel and keeps [ExerciseLibraryViewModel.uiState] subscribed for the whole test. */
-    private fun TestScope.createViewModel(language: String = "en", isExerciseInUse: (Long) -> Boolean = { false }) {
+    /**
+     * Creates the ViewModel and keeps [ExerciseLibraryViewModel.uiState] subscribed for the whole test.
+     *
+     * @param wrap Wraps the fake repository, e.g. to make a write fail.
+     */
+    private fun TestScope.createViewModel(
+        language: String = "en",
+        isExerciseInUse: (Long) -> Boolean = { false },
+        wrap: (ExerciseRepository) -> ExerciseRepository = { it },
+    ) {
         repository = FakeExerciseRepository(library, isExerciseInUse)
         locale.value = Locale.forLanguageTag(language)
-        viewModel = ExerciseLibraryViewModel(repository, locale)
+        viewModel = ExerciseLibraryViewModel(wrap(repository), locale)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
     }
 
@@ -423,10 +435,11 @@ class ExerciseLibraryViewModelTest {
         viewModel.onEvent(EditorDeleteClicked)
 
         assertNull(state.editor)
-        assertEquals(ExerciseLibraryMessage.EXERCISE_DELETED, state.userMessage)
+        val message = checkNotNull(state.userMessage)
+        assertEquals(ExerciseLibraryMessage.EXERCISE_DELETED, message.message)
         assertTrue(storedExercises().none { it.id == 8L })
 
-        viewModel.onEvent(MessageShown)
+        viewModel.onEvent(MessageShown(message.id))
 
         assertNull(state.userMessage)
     }
@@ -439,8 +452,107 @@ class ExerciseLibraryViewModelTest {
         viewModel.onEvent(EditorDeleteClicked)
 
         assertNull(state.editor)
-        assertEquals(ExerciseLibraryMessage.EXERCISE_ARCHIVED, state.userMessage)
+        assertEquals(ExerciseLibraryMessage.EXERCISE_ARCHIVED, state.userMessage?.message)
         assertTrue(state.groups.none { group -> group.exercises.any { it.id == 8L } })
+    }
+
+    @Test
+    fun deletingAgain_whileFirstMessageIsShowing_showsTheSameMessageAgain() = runTest {
+        createViewModel()
+        viewModel.onEvent(AddClicked)
+        fillValidForm("Cable Press")
+        viewModel.onEvent(EditorSaveClicked)
+        val addedId = storedExercises().single { it.name == "Cable Press" }.id
+        viewModel.onEvent(ExerciseClicked(8))
+        viewModel.onEvent(EditorDeleteClicked)
+        val first = checkNotNull(state.userMessage)
+
+        // The first snackbar is still visible: MessageShown has not been sent yet.
+        viewModel.onEvent(ExerciseClicked(addedId))
+        viewModel.onEvent(EditorDeleteClicked)
+
+        val second = checkNotNull(state.userMessage)
+        assertEquals(ExerciseLibraryMessage.EXERCISE_DELETED, second.message)
+        assertNotEquals(first, second)
+    }
+
+    @Test
+    fun messageShown_forAnOlderMessage_keepsTheNewerOne() = runTest {
+        createViewModel()
+        viewModel.onEvent(ExerciseClicked(8))
+        viewModel.onEvent(EditorDeleteClicked)
+        val stale = checkNotNull(state.userMessage)
+        viewModel.onEvent(AddClicked)
+        fillValidForm("Cable Press")
+        viewModel.onEvent(EditorSaveClicked)
+        viewModel.onEvent(ExerciseClicked(storedExercises().single { it.name == "Cable Press" }.id))
+        viewModel.onEvent(EditorDeleteClicked)
+        val current = checkNotNull(state.userMessage)
+
+        viewModel.onEvent(MessageShown(stale.id))
+        assertEquals(current, state.userMessage)
+
+        viewModel.onEvent(MessageShown(current.id))
+        assertNull(state.userMessage)
+    }
+
+    // endregion
+
+    // region Write errors
+
+    @Test
+    fun failedAdd_showsGenericError() = runTest {
+        createViewModel(
+            wrap = { fake ->
+                object : ExerciseRepository by fake {
+                    override suspend fun addExercise(exercise: Exercise): Long = throw IOException("disk full")
+                }
+            },
+        )
+        viewModel.onEvent(AddClicked)
+        fillValidForm("Cable Press")
+
+        viewModel.onEvent(EditorSaveClicked)
+
+        assertNull(state.editor)
+        assertEquals(ExerciseLibraryMessage.GENERIC_ERROR, state.userMessage?.message)
+        assertEquals(library, storedExercises().sortedBy { it.id })
+    }
+
+    @Test
+    fun failedUpdate_showsGenericError() = runTest {
+        createViewModel(
+            wrap = { fake ->
+                object : ExerciseRepository by fake {
+                    override suspend fun updateExercise(exercise: Exercise) = throw IOException("disk full")
+                }
+            },
+        )
+        viewModel.onEvent(ExerciseClicked(8))
+        viewModel.onEvent(EditorNameChanged("My Better Press"))
+
+        viewModel.onEvent(EditorSaveClicked)
+
+        assertEquals(ExerciseLibraryMessage.GENERIC_ERROR, state.userMessage?.message)
+        assertEquals(library, storedExercises().sortedBy { it.id })
+    }
+
+    @Test
+    fun failedDelete_showsGenericError() = runTest {
+        createViewModel(
+            wrap = { fake ->
+                object : ExerciseRepository by fake {
+                    override suspend fun deleteOrArchive(id: Long): ExerciseRemoval = throw IOException("disk full")
+                }
+            },
+        )
+        viewModel.onEvent(ExerciseClicked(8))
+
+        viewModel.onEvent(EditorDeleteClicked)
+
+        assertNull(state.editor)
+        assertEquals(ExerciseLibraryMessage.GENERIC_ERROR, state.userMessage?.message)
+        assertTrue(storedExercises().any { it.id == 8L })
     }
 
     // endregion

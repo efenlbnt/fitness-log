@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.efenlbnt.fitnesslog.R
+import com.efenlbnt.fitnesslog.ui.components.centeredContentWidth
 import com.efenlbnt.fitnesslog.ui.theme.FitnessLogTheme
 import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
@@ -63,7 +64,13 @@ fun LicensesScreen(libraries: Libs?, onBackClick: () -> Unit, modifier: Modifier
                 CircularProgressIndicator()
             }
         } else {
-            LibrariesContainer(libraries, Modifier.fillMaxSize(), contentPadding = innerPadding)
+            LibrariesContainer(
+                libraries = libraries,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .centeredContentWidth(),
+                contentPadding = innerPadding,
+            )
         }
     }
 }

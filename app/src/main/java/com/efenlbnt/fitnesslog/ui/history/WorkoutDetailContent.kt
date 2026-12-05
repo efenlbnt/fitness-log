@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -28,13 +27,14 @@ import androidx.compose.ui.unit.dp
 import com.efenlbnt.fitnesslog.R
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
+import com.efenlbnt.fitnesslog.ui.components.CenteredLazyColumn
+import com.efenlbnt.fitnesslog.ui.components.HeaderCell
 import com.efenlbnt.fitnesslog.ui.components.LocalWeightUnit
+import com.efenlbnt.fitnesslog.ui.components.SetTableRow
 import com.efenlbnt.fitnesslog.ui.components.currentLocale
-import com.efenlbnt.fitnesslog.ui.workout.HeaderCell
-import com.efenlbnt.fitnesslog.ui.workout.SetTableRow
-import com.efenlbnt.fitnesslog.ui.workout.formatDuration
-import com.efenlbnt.fitnesslog.ui.workout.formatWeight
-import com.efenlbnt.fitnesslog.ui.workout.weightColumnLabel
+import com.efenlbnt.fitnesslog.ui.components.formatDuration
+import com.efenlbnt.fitnesslog.ui.components.formatWeight
+import com.efenlbnt.fitnesslog.ui.components.weightColumnLabel
 
 internal val SetNumberColumnWidth = 48.dp
 private val SetRowMinHeight = 40.dp
@@ -42,7 +42,7 @@ private val SetRowMinHeight = 40.dp
 /** Read-only workout: date, times, duration, volume, note and a set table per exercise. */
 @Composable
 internal fun WorkoutDetailContent(workout: WorkoutDetailUi, modifier: Modifier = Modifier) {
-    LazyColumn(
+    CenteredLazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),

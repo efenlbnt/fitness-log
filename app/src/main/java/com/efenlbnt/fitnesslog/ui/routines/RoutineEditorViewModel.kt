@@ -17,12 +17,15 @@ import com.efenlbnt.fitnesslog.domain.repository.ExerciseRepository
 import com.efenlbnt.fitnesslog.domain.repository.RoutineRepository
 import com.efenlbnt.fitnesslog.domain.repository.SettingsRepository
 import com.efenlbnt.fitnesslog.ui.components.AppLocale
+import com.efenlbnt.fitnesslog.ui.components.runWrite
+import com.efenlbnt.fitnesslog.ui.components.validateRoutineName
 import com.efenlbnt.fitnesslog.ui.navigation.RoutineEditorRoute
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.BackClicked
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.DeleteClicked
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.DeleteConfirmed
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.DialogDismissed
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.DiscardConfirmed
+import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.ErrorShown
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.ExerciseMoved
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.ExerciseRemoved
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.ExercisesPicked
@@ -113,6 +116,7 @@ class RoutineEditorViewModel internal constructor(
         viewModelScope.launch { locale.collect(::renameRows) }
     }
 
+    @Suppress("CyclomaticComplexMethod") // Flat dispatch: one branch per event, the logic is in the handlers.
     fun onEvent(event: RoutineEditorUiEvent) {
         when (event) {
             is NameChanged -> changeName(event.name)
@@ -128,6 +132,7 @@ class RoutineEditorViewModel internal constructor(
             BackClicked -> back()
             DiscardConfirmed -> state.update { it.copy(dialog = null, isClosed = true) }
             DialogDismissed -> state.update { it.copy(dialog = null) }
+            ErrorShown -> state.update { it.copy(writeFailed = false) }
         }
     }
 
@@ -209,9 +214,9 @@ class RoutineEditorViewModel internal constructor(
         updateRow(key) { copy(targetSets = targetSets.coerceIn(TARGET_SETS_RANGE)) }
     }
 
-    /** Takes [text] only if it is at most [MAX_NUMBER_DIGITS] digits; the range is checked by the row. */
+    /** Takes [text] only if [isNumberFieldText]. */
     private fun changeNumber(key: Long, text: String, change: RoutineExerciseRow.(String) -> RoutineExerciseRow) {
-        if (text.length <= MAX_NUMBER_DIGITS && text.all { it in '0'..'9' }) updateRow(key) { change(text) }
+        if (isNumberFieldText(text)) updateRow(key) { change(text) }
     }
 
     private fun save() {
@@ -240,10 +245,7 @@ class RoutineEditorViewModel internal constructor(
         )
         state.update { it.copy(isSaving = true) }
         // The editor closes only after the write: closing clears this ViewModel and would cancel it.
-        viewModelScope.launch {
-            routineRepository.saveRoutine(routine)
-            state.update { it.copy(isSaving = false, isClosed = true) }
-        }
+        write { routineRepository.saveRoutine(routine) }
     }
 
     private fun askToDelete() {
@@ -253,9 +255,14 @@ class RoutineEditorViewModel internal constructor(
     private fun delete() {
         if (isNew || state.value.isSaving) return
         state.update { it.copy(dialog = null, isSaving = true) }
+        write { routineRepository.deleteRoutine(routineId) }
+    }
+
+    /** Runs the save or delete [block], then closes the editor; if it fails, the editor stays open with the error. */
+    private fun write(block: suspend () -> Unit) {
         viewModelScope.launch {
-            routineRepository.deleteRoutine(routineId)
-            state.update { it.copy(isSaving = false, isClosed = true) }
+            val failed = runWrite(block).isFailure
+            state.update { it.copy(isSaving = false, isClosed = !failed, writeFailed = failed) }
         }
     }
 
@@ -267,9 +274,5 @@ class RoutineEditorViewModel internal constructor(
         state.update {
             if (hasChanges) it.copy(dialog = RoutineEditorDialog.DiscardChanges) else it.copy(isClosed = true)
         }
-    }
-
-    private companion object {
-        const val MAX_NUMBER_DIGITS = 3
     }
 }

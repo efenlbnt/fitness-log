@@ -139,7 +139,6 @@
     <!-- Workout start screen: routines -->
     <string name="workout_routines_title">Routines</string>
     <string name="workout_new_routine">New routine</string>
-    <string name="workout_routines_empty">No routines yet. Create one to start your usual workout with a single tap.</string>
 
     <!-- Routine card -->
     <string name="routine_card_start">Start</string>
@@ -319,4 +318,7 @@
     <string name="reminder_channel_description">Reminds you on your workout days</string>
     <string name="reminder_notification_title">Time to work out</string>
     <string name="reminder_notification_text">No workout logged today yet. Tap to start one.</string>
+    <string name="workout_routines_empty_title">No routines yet</string>
+    <string name="workout_routines_empty_description">Create one to start your usual workout with a single tap.</string>
+    <string name="routine_editor_no_exercises_title">No exercises yet</string>
 </resources>

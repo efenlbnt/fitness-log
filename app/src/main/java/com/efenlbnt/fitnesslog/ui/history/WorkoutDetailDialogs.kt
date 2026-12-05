@@ -7,12 +7,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.efenlbnt.fitnesslog.R
+import com.efenlbnt.fitnesslog.ui.components.RoutineNameError
+import com.efenlbnt.fitnesslog.ui.components.RoutineNameField
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.DialogDismissed
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.DiscardConfirmed
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.RoutineNameChanged
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.SaveRoutineConfirmed
-import com.efenlbnt.fitnesslog.ui.routines.RoutineNameError
-import com.efenlbnt.fitnesslog.ui.routines.RoutineNameField
 import com.efenlbnt.fitnesslog.ui.theme.FitnessLogTheme
 
 @Composable

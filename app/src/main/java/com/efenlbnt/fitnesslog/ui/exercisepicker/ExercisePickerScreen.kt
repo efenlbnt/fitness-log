@@ -42,6 +42,9 @@ import com.efenlbnt.fitnesslog.R
 import com.efenlbnt.fitnesslog.domain.model.Equipment
 import com.efenlbnt.fitnesslog.domain.model.MuscleGroup
 import com.efenlbnt.fitnesslog.ui.components.PlaceholderContent
+import com.efenlbnt.fitnesslog.ui.components.PreviewWideLightDark
+import com.efenlbnt.fitnesslog.ui.components.ScrollableCenteredBox
+import com.efenlbnt.fitnesslog.ui.components.centeredContentWidth
 import com.efenlbnt.fitnesslog.ui.exercisepicker.ExercisePickerUiEvent.ExerciseToggled
 import com.efenlbnt.fitnesslog.ui.exercisepicker.ExercisePickerUiEvent.MuscleGroupFilterClicked
 import com.efenlbnt.fitnesslog.ui.exercisepicker.ExercisePickerUiEvent.QueryChanged
@@ -132,25 +135,28 @@ fun ExercisePickerScreen(
                 CircularProgressIndicator()
             }
 
-            !uiState.hasExercises -> PlaceholderContent(
-                icon = Icons.AutoMirrored.Filled.List,
-                title = stringResource(R.string.exercises_empty_title),
-                description = stringResource(R.string.exercise_picker_empty_description),
-                modifier = contentModifier,
-            )
+            !uiState.hasExercises -> ScrollableCenteredBox(modifier = contentModifier) {
+                PlaceholderContent(
+                    icon = Icons.AutoMirrored.Filled.List,
+                    title = stringResource(R.string.exercises_empty_title),
+                    description = stringResource(R.string.exercise_picker_empty_description),
+                )
+            }
 
-            else -> Column(modifier = contentModifier) {
+            else -> Column(modifier = contentModifier.centeredContentWidth()) {
                 ExerciseSearchField(query = query, onQueryChange = { onEvent(QueryChanged(it)) })
                 MuscleGroupFilterRow(
                     selected = uiState.selectedMuscleGroup,
                     onClick = { onEvent(MuscleGroupFilterClicked(it)) },
                 )
                 if (uiState.groups.isEmpty()) {
-                    PlaceholderContent(
-                        icon = Icons.Filled.Search,
-                        title = stringResource(R.string.exercises_no_results_title),
-                        description = stringResource(R.string.exercises_no_results_description),
-                    )
+                    ScrollableCenteredBox {
+                        PlaceholderContent(
+                            icon = Icons.Filled.Search,
+                            title = stringResource(R.string.exercises_no_results_title),
+                            description = stringResource(R.string.exercises_no_results_description),
+                        )
+                    }
                 } else {
                     PickerList(
                         groups = uiState.groups,
@@ -229,6 +235,25 @@ private val previewGroups = listOf(
 @PreviewLightDark
 @Composable
 private fun ExercisePickerScreenPreview() {
+    FitnessLogTheme(dynamicColor = false) {
+        ExercisePickerScreen(
+            uiState = ExercisePickerUiState(
+                isLoading = false,
+                hasExercises = true,
+                groups = previewGroups,
+                selectedIds = listOf(5, 1),
+            ),
+            query = "",
+            onEvent = {},
+            onCloseClick = {},
+            onAddClick = {},
+        )
+    }
+}
+
+@PreviewWideLightDark
+@Composable
+private fun ExercisePickerScreenWidePreview() {
     FitnessLogTheme(dynamicColor = false) {
         ExercisePickerScreen(
             uiState = ExercisePickerUiState(

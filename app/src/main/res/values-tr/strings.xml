@@ -136,7 +136,6 @@
     <!-- Workout start screen: routines -->
     <string name="workout_routines_title">Rutinler</string>
     <string name="workout_new_routine">Yeni rutin</string>
-    <string name="workout_routines_empty">Henüz rutin yok. Sık yaptığın antrenmanı tek dokunuşla başlatmak için bir rutin oluştur.</string>
 
     <!-- Routine card -->
     <string name="routine_card_start">Başlat</string>
@@ -301,4 +300,7 @@
     <string name="reminder_channel_description">Antrenman günlerinde sana hatırlatır</string>
     <string name="reminder_notification_title">Antrenman zamanı</string>
     <string name="reminder_notification_text">Bugün henüz antrenman kaydetmedin. Başlamak için dokun.</string>
+    <string name="workout_routines_empty_title">Henüz rutin yok</string>
+    <string name="workout_routines_empty_description">Sık yaptığın antrenmanı tek dokunuşla başlatmak için bir rutin oluştur.</string>
+    <string name="routine_editor_no_exercises_title">Henüz egzersiz yok</string>
 </resources>

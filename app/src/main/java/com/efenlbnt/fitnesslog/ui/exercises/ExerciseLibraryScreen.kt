@@ -32,6 +32,9 @@ import com.efenlbnt.fitnesslog.R
 import com.efenlbnt.fitnesslog.domain.model.Equipment
 import com.efenlbnt.fitnesslog.domain.model.MuscleGroup
 import com.efenlbnt.fitnesslog.ui.components.PlaceholderContent
+import com.efenlbnt.fitnesslog.ui.components.PreviewWideLightDark
+import com.efenlbnt.fitnesslog.ui.components.ScrollableCenteredBox
+import com.efenlbnt.fitnesslog.ui.components.centeredContentWidth
 import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.AddClicked
 import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.ExerciseClicked
 import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.MessageShown
@@ -68,11 +71,12 @@ fun ExerciseLibraryScreen(
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    uiState.userMessage?.let { message ->
-        val text = stringResource(message.textRes())
-        LaunchedEffect(message) {
+    uiState.userMessage?.let { userMessage ->
+        val text = stringResource(userMessage.message.textRes())
+        // A new message (new id) cancels this effect, which dismisses the snackbar still on screen.
+        LaunchedEffect(userMessage) {
             snackbarHostState.showSnackbar(text)
-            onEvent(MessageShown)
+            onEvent(MessageShown(userMessage.id))
         }
     }
 
@@ -95,14 +99,15 @@ fun ExerciseLibraryScreen(
                 CircularProgressIndicator()
             }
 
-            !uiState.hasExercises -> PlaceholderContent(
-                icon = Icons.AutoMirrored.Filled.List,
-                title = stringResource(R.string.exercises_empty_title),
-                description = stringResource(R.string.exercises_empty_description),
-                modifier = contentModifier,
-            )
+            !uiState.hasExercises -> ScrollableCenteredBox(modifier = contentModifier) {
+                PlaceholderContent(
+                    icon = Icons.AutoMirrored.Filled.List,
+                    title = stringResource(R.string.exercises_empty_title),
+                    description = stringResource(R.string.exercises_empty_description),
+                )
+            }
 
-            else -> Column(modifier = contentModifier) {
+            else -> Column(modifier = contentModifier.centeredContentWidth()) {
                 ExerciseSearchField(
                     query = query,
                     onQueryChange = { onEvent(QueryChanged(it)) },
@@ -112,11 +117,13 @@ fun ExerciseLibraryScreen(
                     onClick = { onEvent(MuscleGroupFilterClicked(it)) },
                 )
                 if (uiState.groups.isEmpty()) {
-                    PlaceholderContent(
-                        icon = Icons.Filled.Search,
-                        title = stringResource(R.string.exercises_no_results_title),
-                        description = stringResource(R.string.exercises_no_results_description),
-                    )
+                    ScrollableCenteredBox {
+                        PlaceholderContent(
+                            icon = Icons.Filled.Search,
+                            title = stringResource(R.string.exercises_no_results_title),
+                            description = stringResource(R.string.exercises_no_results_description),
+                        )
+                    }
                 } else {
                     ExerciseList(
                         groups = uiState.groups,
@@ -171,6 +178,32 @@ private fun ExerciseLibraryScreenNoResultsPreview() {
                 hasExercises = true,
                 selectedMuscleGroup = MuscleGroup.CHEST,
             ),
+            query = "squat",
+            editorName = "",
+            onEvent = {},
+        )
+    }
+}
+
+@PreviewWideLightDark
+@Composable
+private fun ExerciseLibraryScreenWidePreview() {
+    FitnessLogTheme(dynamicColor = false) {
+        ExerciseLibraryScreen(
+            uiState = ExerciseLibraryUiState(isLoading = false, hasExercises = true, groups = previewGroups),
+            query = "",
+            editorName = "",
+            onEvent = {},
+        )
+    }
+}
+
+@PreviewWideLightDark
+@Composable
+private fun ExerciseLibraryScreenNoResultsWidePreview() {
+    FitnessLogTheme(dynamicColor = false) {
+        ExerciseLibraryScreen(
+            uiState = ExerciseLibraryUiState(isLoading = false, hasExercises = true),
             query = "squat",
             editorName = "",
             onEvent = {},

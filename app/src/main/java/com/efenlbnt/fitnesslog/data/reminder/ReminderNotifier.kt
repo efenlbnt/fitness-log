@@ -38,7 +38,7 @@ class NotificationReminderNotifier @Inject constructor(
         val strings = appLanguageContext.get()
         createChannel(strings)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_rest)
+            .setSmallIcon(R.drawable.ic_notification_reminder)
             .setContentTitle(strings.getString(R.string.reminder_notification_title))
             .setContentText(strings.getString(R.string.reminder_notification_text))
             .setContentIntent(openAppIntent())

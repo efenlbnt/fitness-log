@@ -7,6 +7,7 @@ import com.efenlbnt.fitnesslog.domain.model.ReminderSettings
 import com.efenlbnt.fitnesslog.domain.model.ThemeMode
 import com.efenlbnt.fitnesslog.domain.model.UserSettings
 import com.efenlbnt.fitnesslog.domain.model.WeightUnit
+import com.efenlbnt.fitnesslog.domain.repository.HealthSyncRepository
 import com.efenlbnt.fitnesslog.domain.repository.SettingsRepository
 import com.efenlbnt.fitnesslog.domain.repository.WorkoutExporter
 import com.efenlbnt.fitnesslog.fake.FakeHealthConnectGateway
@@ -77,14 +78,19 @@ class SettingsViewModelTest {
     private val state get() = viewModel.uiState.value
     private val requestPermissions = SettingsAction.RequestHealthConnectPermissions(gateway.requiredPermissions)
 
-    /** Creates the ViewModel, keeps its state collected and, if [resumed], sends [ScreenResumed]. */
+    /**
+     * Creates the ViewModel, keeps its state collected and, if [resumed], sends [ScreenResumed].
+     *
+     * @param wrapHealthSync Wraps [healthSync], e.g. to make a write fail.
+     */
     private fun TestScope.createViewModel(
         syncEnabled: Boolean = false,
         resumed: Boolean = true,
         settings: SettingsRepository = settingsRepository,
+        wrapHealthSync: (HealthSyncRepository) -> HealthSyncRepository = { it },
     ) {
         healthSync = FakeHealthSyncRepository(enabled = syncEnabled)
-        viewModel = SettingsViewModel(gateway, healthSync, settings, exporter, CLOCK, zone = { ZONE })
+        viewModel = SettingsViewModel(gateway, wrapHealthSync(healthSync), settings, exporter, CLOCK, zone = { ZONE })
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         if (resumed) viewModel.onEvent(ScreenResumed)
     }
@@ -154,6 +160,22 @@ class SettingsViewModelTest {
         assertEquals(listOf(true), healthSync.setEnabledCalls)
         assertEquals(available(isSyncEnabled = true, hasPermissions = true), state.healthConnect)
         assertNull(state.pendingAction)
+    }
+
+    @Test
+    fun failedSyncWrite_showsTheGenericError() = runTest {
+        createViewModel(
+            wrapHealthSync = { fake ->
+                object : HealthSyncRepository by fake {
+                    override suspend fun setEnabled(enabled: Boolean) = throw IOException("disk full")
+                }
+            },
+        )
+
+        viewModel.onEvent(SyncToggled(true))
+
+        assertEquals(SettingsMessage.GenericError, state.userMessage)
+        assertEquals(available(isSyncEnabled = false, hasPermissions = true), state.healthConnect)
     }
 
     @Test

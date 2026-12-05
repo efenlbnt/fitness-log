@@ -70,8 +70,10 @@ style:
     ignoreAnnotated:
       - Preview
       - PreviewLightDark
+      - PreviewWideLightDark
   UnusedPrivateMember:
     # Private @Preview functions are only used by tooling.
     ignoreAnnotated:
       - Preview
       - PreviewLightDark
+      - PreviewWideLightDark

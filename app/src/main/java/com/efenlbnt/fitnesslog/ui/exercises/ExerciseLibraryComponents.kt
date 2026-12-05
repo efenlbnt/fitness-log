@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.efenlbnt.fitnesslog.R
 import com.efenlbnt.fitnesslog.domain.model.MuscleGroup
+import com.efenlbnt.fitnesslog.ui.components.rememberSyncedTextFieldState
 
 /** Room for the FAB (56dp) plus its 16dp margins, so the last row is not covered. */
 private val ListBottomPadding = 88.dp
@@ -46,8 +47,7 @@ internal fun ExerciseSearchField(
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     OutlinedTextField(
-        value = query,
-        onValueChange = onQueryChange,
+        state = rememberSyncedTextFieldState(query, onQueryChange),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -65,11 +65,11 @@ internal fun ExerciseSearchField(
         } else {
             null
         },
-        singleLine = true,
         shape = MaterialTheme.shapes.extraLarge,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         // Results update while typing; the search action only hides the keyboard.
-        keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
+        onKeyboardAction = { keyboardController?.hide() },
+        lineLimits = TextFieldLineLimits.SingleLine,
     )
 }
 

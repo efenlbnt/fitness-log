@@ -22,3 +22,6 @@ captures/
 # Signing keys
 *.keystore
 *.jks
+
+# Local release signing config (see keystore.properties.example)
+keystore.properties

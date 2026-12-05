@@ -1,0 +1,55 @@
+package com.efenlbnt.fitnesslog.ui.workout
+
+import com.efenlbnt.fitnesslog.domain.model.SetField
+
+/** User actions on the workout in progress. */
+sealed interface ActiveWorkoutUiEvent {
+    /** Exercises chosen in the exercise picker, in the order they should be appended. */
+    data class ExercisesPicked(val exerciseIds: List<Long>) : ActiveWorkoutUiEvent
+
+    /** The text of a set field changed; it is parsed and saved right away (`null` if it cannot be parsed). */
+    sealed interface SetValueChanged : ActiveWorkoutUiEvent {
+        val setId: Long
+        val text: String
+        val field: SetField
+    }
+
+    data class WeightChanged(override val setId: Long, override val text: String) : SetValueChanged {
+        override val field get() = SetField.WEIGHT
+    }
+
+    data class RepsChanged(override val setId: Long, override val text: String) : SetValueChanged {
+        override val field get() = SetField.REPS
+    }
+
+    data class DurationChanged(override val setId: Long, override val text: String) : SetValueChanged {
+        override val field get() = SetField.DURATION
+    }
+
+    /** Completes the set (filling empty fields from its hint) or, if it is completed, un-completes it. */
+    data class SetCheckToggled(val setId: Long) : ActiveWorkoutUiEvent
+
+    /** Appends an empty set to the exercise. */
+    data class AddSetClicked(val workoutExerciseId: Long) : ActiveWorkoutUiEvent
+
+    data class DeleteSetClicked(val setId: Long) : ActiveWorkoutUiEvent
+
+    data class RemoveExerciseClicked(val workoutExerciseId: Long) : ActiveWorkoutUiEvent
+
+    /** Opens [WorkoutDialog.ConfirmFinish], or [WorkoutDialog.NoCompletedSets] if no set is completed. */
+    data object FinishClicked : ActiveWorkoutUiEvent
+
+    data object FinishConfirmed : ActiveWorkoutUiEvent
+
+    /** Opens [WorkoutDialog.ConfirmDiscard]. */
+    data object DiscardClicked : ActiveWorkoutUiEvent
+
+    /** Discards the workout (from [WorkoutDialog.ConfirmDiscard] or [WorkoutDialog.NoCompletedSets]). */
+    data object DiscardConfirmed : ActiveWorkoutUiEvent
+
+    /** Closes the open confirmation dialog. */
+    data object DialogDismissed : ActiveWorkoutUiEvent
+
+    /** The message for [ActiveWorkoutUiState.Active.writeFailed] has been shown. */
+    data object ErrorShown : ActiveWorkoutUiEvent
+}

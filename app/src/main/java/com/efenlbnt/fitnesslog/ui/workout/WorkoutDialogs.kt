@@ -8,17 +8,46 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.efenlbnt.fitnesslog.R
-import com.efenlbnt.fitnesslog.ui.routines.RoutineNameError
-import com.efenlbnt.fitnesslog.ui.routines.RoutineNameField
+import com.efenlbnt.fitnesslog.ui.components.RoutineNameError
+import com.efenlbnt.fitnesslog.ui.components.RoutineNameField
+import com.efenlbnt.fitnesslog.ui.records.RecordCelebrationDialog
 import com.efenlbnt.fitnesslog.ui.theme.FitnessLogTheme
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DialogDismissed
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DiscardConfirmed
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.FinishConfirmed
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.RoutineNameChanged
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.SaveRoutineConfirmed
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.DiscardConfirmed
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.FinishConfirmed
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutStartUiEvent.RecordCelebrationDismissed
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutStartUiEvent.RoutineNameChanged
+import com.efenlbnt.fitnesslog.ui.workout.WorkoutStartUiEvent.SaveRoutineConfirmed
+
+/** The dialogs of the workout in progress ([activeState]) or of the start screen ([startState]). */
+@Composable
+internal fun WorkoutScreenDialogs(
+    activeState: ActiveWorkoutUiState,
+    startState: WorkoutStartUiState,
+    routineName: String,
+    onActiveEvent: (ActiveWorkoutUiEvent) -> Unit,
+    onStartEvent: (WorkoutStartUiEvent) -> Unit,
+) {
+    when (activeState) {
+        is ActiveWorkoutUiState.Active -> WorkoutDialogHost(dialog = activeState.dialog, onEvent = onActiveEvent)
+
+        ActiveWorkoutUiState.NoActiveWorkout -> {
+            startState.celebration?.let { celebration ->
+                RecordCelebrationDialog(
+                    celebration = celebration,
+                    onDismiss = { onStartEvent(RecordCelebrationDismissed) },
+                )
+            }
+            startState.saveAsRoutine?.let { dialog ->
+                SaveAsRoutineDialog(name = routineName, error = dialog.nameError, onEvent = onStartEvent)
+            }
+        }
+
+        ActiveWorkoutUiState.Loading -> Unit
+    }
+}
 
 @Composable
-internal fun WorkoutDialogHost(dialog: WorkoutDialog?, onEvent: (WorkoutUiEvent) -> Unit) {
+private fun WorkoutDialogHost(dialog: WorkoutDialog?, onEvent: (ActiveWorkoutUiEvent) -> Unit) {
     when (dialog) {
         null -> Unit
 
@@ -36,7 +65,7 @@ internal fun WorkoutDialogHost(dialog: WorkoutDialog?, onEvent: (WorkoutUiEvent)
             confirmText = stringResource(R.string.workout_finish),
             dismissText = stringResource(R.string.workout_dialog_cancel),
             onConfirm = { onEvent(FinishConfirmed) },
-            onDismiss = { onEvent(DialogDismissed) },
+            onDismiss = { onEvent(ActiveWorkoutUiEvent.DialogDismissed) },
         )
 
         WorkoutDialog.NoCompletedSets -> ConfirmDialog(
@@ -45,7 +74,7 @@ internal fun WorkoutDialogHost(dialog: WorkoutDialog?, onEvent: (WorkoutUiEvent)
             confirmText = stringResource(R.string.workout_discard_dialog_confirm),
             dismissText = stringResource(R.string.workout_dialog_keep),
             onConfirm = { onEvent(DiscardConfirmed) },
-            onDismiss = { onEvent(DialogDismissed) },
+            onDismiss = { onEvent(ActiveWorkoutUiEvent.DialogDismissed) },
         )
 
         WorkoutDialog.ConfirmDiscard -> ConfirmDialog(
@@ -54,23 +83,23 @@ internal fun WorkoutDialogHost(dialog: WorkoutDialog?, onEvent: (WorkoutUiEvent)
             confirmText = stringResource(R.string.workout_discard_dialog_confirm),
             dismissText = stringResource(R.string.workout_dialog_keep),
             onConfirm = { onEvent(DiscardConfirmed) },
-            onDismiss = { onEvent(DialogDismissed) },
+            onDismiss = { onEvent(ActiveWorkoutUiEvent.DialogDismissed) },
         )
     }
 }
 
 /** Asks for the name of the routine to create from the workout finished last; the name is [name]. */
 @Composable
-internal fun SaveAsRoutineDialog(name: String, error: RoutineNameError?, onEvent: (WorkoutUiEvent) -> Unit) {
+private fun SaveAsRoutineDialog(name: String, error: RoutineNameError?, onEvent: (WorkoutStartUiEvent) -> Unit) {
     AlertDialog(
-        onDismissRequest = { onEvent(DialogDismissed) },
+        onDismissRequest = { onEvent(WorkoutStartUiEvent.DialogDismissed) },
         confirmButton = {
             TextButton(onClick = { onEvent(SaveRoutineConfirmed) }) {
                 Text(text = stringResource(R.string.workout_save_as_routine_confirm))
             }
         },
         dismissButton = {
-            TextButton(onClick = { onEvent(DialogDismissed) }) {
+            TextButton(onClick = { onEvent(WorkoutStartUiEvent.DialogDismissed) }) {
                 Text(text = stringResource(R.string.workout_dialog_cancel))
             }
         },

@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -22,6 +24,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -33,16 +36,18 @@ import androidx.compose.ui.unit.dp
 import com.efenlbnt.fitnesslog.R
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.SetField
+import com.efenlbnt.fitnesslog.ui.components.CenteredLazyColumn
+import com.efenlbnt.fitnesslog.ui.components.ExerciseMenu
+import com.efenlbnt.fitnesslog.ui.components.SetTableRow
+import com.efenlbnt.fitnesslog.ui.components.SetValueField
+import com.efenlbnt.fitnesslog.ui.components.rememberSyncedTextFieldState
+import com.efenlbnt.fitnesslog.ui.components.weightFieldLabel
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.AddSetClicked
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.DeleteSetClicked
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.NameChanged
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.NoteChanged
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.RemoveExerciseClicked
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.SetValueChanged
-import com.efenlbnt.fitnesslog.ui.workout.ExerciseMenu
-import com.efenlbnt.fitnesslog.ui.workout.SetTableRow
-import com.efenlbnt.fitnesslog.ui.workout.SetValueField
-import com.efenlbnt.fitnesslog.ui.workout.weightFieldLabel
 
 private val DeleteSetWidth = 48.dp
 
@@ -56,19 +61,19 @@ internal fun WorkoutEditContent(
     onEvent: (WorkoutDetailUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
+    CenteredLazyColumn(
         modifier = modifier.imePadding(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item(key = "name") {
             OutlinedTextField(
-                value = name,
-                onValueChange = { onEvent(NameChanged(it)) },
+                state = rememberSyncedTextFieldState(name) { onEvent(NameChanged(it)) },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(text = stringResource(R.string.workout_detail_name_label)) },
                 placeholder = { Text(text = stringResource(R.string.history_workout_default_name)) },
-                singleLine = true,
+                inputTransformation = InputTransformation.maxLengthTrim(WORKOUT_NAME_MAX_LENGTH),
+                lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Sentences,
                     imeAction = ImeAction.Next,
@@ -77,8 +82,7 @@ internal fun WorkoutEditContent(
         }
         item(key = "note") {
             OutlinedTextField(
-                value = note,
-                onValueChange = { onEvent(NoteChanged(it)) },
+                state = rememberSyncedTextFieldState(note) { onEvent(NoteChanged(it)) },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(text = stringResource(R.string.workout_detail_note_label)) },
                 supportingText = {
@@ -88,7 +92,8 @@ internal fun WorkoutEditContent(
                         textAlign = TextAlign.End,
                     )
                 },
-                minLines = 3,
+                inputTransformation = InputTransformation.maxLengthTrim(WORKOUT_NOTE_MAX_LENGTH),
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
         }
@@ -126,13 +131,16 @@ private fun EditExerciseCard(
             trailingWidth = DeleteSetWidth,
         )
         exercise.sets.forEachIndexed { index, set ->
-            EditSetRowContent(
-                number = index + 1,
-                set = set,
-                type = exercise.type,
-                missingFields = missingFields[set.key].orEmpty(),
-                onEvent = onEvent,
-            )
+            // Keyed so a row's field state (focus, cursor) stays with its set when a set above is removed.
+            key(set.key) {
+                EditSetRowContent(
+                    number = index + 1,
+                    set = set,
+                    type = exercise.type,
+                    missingFields = missingFields[set.key].orEmpty(),
+                    onEvent = onEvent,
+                )
+            }
         }
         TextButton(
             onClick = { onEvent(AddSetClicked(exercise.workoutExerciseId)) },

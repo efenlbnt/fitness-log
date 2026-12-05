@@ -1,38 +1,30 @@
 package com.efenlbnt.fitnesslog.ui.workout
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -40,15 +32,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.error
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,15 +46,24 @@ import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.SetField
 import com.efenlbnt.fitnesslog.domain.model.WeightUnit
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
+import com.efenlbnt.fitnesslog.ui.components.ExerciseMenu
+import com.efenlbnt.fitnesslog.ui.components.HeaderCell
 import com.efenlbnt.fitnesslog.ui.components.LocalWeightUnit
+import com.efenlbnt.fitnesslog.ui.components.SetInput
+import com.efenlbnt.fitnesslog.ui.components.SetTableRow
+import com.efenlbnt.fitnesslog.ui.components.SetValueField
+import com.efenlbnt.fitnesslog.ui.components.formatDuration
+import com.efenlbnt.fitnesslog.ui.components.formatWeight
+import com.efenlbnt.fitnesslog.ui.components.weightColumnLabel
+import com.efenlbnt.fitnesslog.ui.components.weightFieldLabel
 import com.efenlbnt.fitnesslog.ui.components.weightText
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.AddSetClicked
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DeleteSetClicked
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DurationChanged
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.RemoveExerciseClicked
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.RepsChanged
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.SetCheckToggled
-import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.WeightChanged
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.AddSetClicked
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.DeleteSetClicked
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.DurationChanged
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.RemoveExerciseClicked
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.RepsChanged
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.SetCheckToggled
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.WeightChanged
 import java.util.Locale
 
 /** Column widths of the set table; the "Previous" column takes the remaining space. */
@@ -74,16 +71,14 @@ private val SetNumberWidth = 48.dp
 private val FieldWidth = 64.dp
 private val DurationFieldWidth = FieldWidth * 2 + 8.dp
 private val CheckWidth = 48.dp
-private val FieldHeight = 40.dp
 
-private const val PLACEHOLDER_ALPHA = 0.6f
 private const val COMPLETED_ROW_ALPHA = 0.5f
 
 @Composable
 internal fun ExerciseCard(
     exercise: ActiveExerciseUi,
     setInputs: Map<Long, SetInput>,
-    onEvent: (WorkoutUiEvent) -> Unit,
+    onEvent: (ActiveWorkoutUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Card(modifier = modifier.fillMaxWidth()) {
@@ -104,12 +99,15 @@ internal fun ExerciseCard(
         }
         SetTableHeader(type = exercise.type)
         exercise.sets.forEach { set ->
-            SetRow(
-                set = set,
-                type = exercise.type,
-                input = setInputs[set.setId] ?: SetInput(),
-                onEvent = onEvent,
-            )
+            // Keyed so a row's field state (focus, cursor) stays with its set when a set above is removed.
+            key(set.setId) {
+                SetRow(
+                    set = set,
+                    type = exercise.type,
+                    input = setInputs[set.setId] ?: SetInput(),
+                    onEvent = onEvent,
+                )
+            }
         }
         TextButton(
             onClick = { onEvent(AddSetClicked(exercise.workoutExerciseId)) },
@@ -119,29 +117,6 @@ internal fun ExerciseCard(
         ) {
             Icon(imageVector = Icons.Filled.Add, contentDescription = null)
             Text(text = stringResource(R.string.workout_add_set), modifier = Modifier.padding(start = 8.dp))
-        }
-    }
-}
-
-@Composable
-internal fun ExerciseMenu(exerciseName: String, onRemoveClick: () -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(
-                imageVector = Icons.Filled.MoreVert,
-                contentDescription = stringResource(R.string.workout_exercise_options, exerciseName),
-            )
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(text = stringResource(R.string.workout_remove_exercise)) },
-                onClick = {
-                    expanded = false
-                    onRemoveClick()
-                },
-                leadingIcon = { Icon(imageVector = Icons.Filled.Delete, contentDescription = null) },
-            )
         }
     }
 }
@@ -167,36 +142,11 @@ private fun SetTableHeader(type: ExerciseType) {
 }
 
 @Composable
-internal fun HeaderCell(text: String, modifier: Modifier) {
-    Text(
-        text = text,
-        modifier = modifier,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
-}
-
-@Composable
-internal fun SetTableRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        content = content,
-    )
-}
-
-@Composable
 private fun SetRow(
     set: SetRowUi,
     type: ExerciseType,
     input: SetInput,
-    onEvent: (WorkoutUiEvent) -> Unit,
+    onEvent: (ActiveWorkoutUiEvent) -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val unit = LocalWeightUnit.current
@@ -284,71 +234,6 @@ private fun SetNumber(number: Int, onDeleteClick: () -> Unit) {
             )
         }
     }
-}
-
-/**
- * Compact text field of the set table. The 48dp tall touch area holds a [FieldHeight] tall box; [placeholder]
- * (the hint) is shown faded while the field is empty, and [isError] outlines it in the error color.
- */
-@Composable
-internal fun SetValueField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String?,
-    isError: Boolean,
-    label: String,
-    keyboardType: KeyboardType,
-    modifier: Modifier = Modifier,
-) {
-    val colors = MaterialTheme.colorScheme
-    val textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface, textAlign = TextAlign.Center)
-    val errorText = stringResource(R.string.workout_field_required)
-    // The value-based overload is deprecated in favor of TextFieldState, but the project's TextField pattern keeps
-    // field texts as plain String state in the ViewModel (see docs/PROGRESS.md), like the other screens.
-    @Suppress("DEPRECATION")
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .semantics {
-                contentDescription = label
-                if (isError) error(errorText)
-            },
-        textStyle = textStyle,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Next),
-        singleLine = true,
-        cursorBrush = SolidColor(colors.primary),
-        decorationBox = { innerTextField ->
-            Box(modifier = Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(FieldHeight)
-                        .clip(MaterialTheme.shapes.small)
-                        .background(if (isError) colors.errorContainer else colors.surface)
-                        .then(
-                            if (isError) {
-                                Modifier.border(1.dp, colors.error, MaterialTheme.shapes.small)
-                            } else {
-                                Modifier
-                            },
-                        )
-                        .padding(horizontal = 4.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (value.isEmpty() && placeholder != null) {
-                        Text(
-                            text = placeholder,
-                            style = textStyle.copy(color = colors.onSurfaceVariant.copy(alpha = PLACEHOLDER_ALPHA)),
-                            maxLines = 1,
-                        )
-                    }
-                    innerTextField()
-                }
-            }
-        },
-    )
 }
 
 /** "80 kg × 8", "+10 lb × 8", "8 reps" or "1:30"; "—" if there is no previous set. */

@@ -10,6 +10,7 @@ import com.efenlbnt.fitnesslog.domain.model.ExerciseRemoval
 import com.efenlbnt.fitnesslog.domain.model.MuscleGroup
 import com.efenlbnt.fitnesslog.domain.repository.ExerciseRepository
 import com.efenlbnt.fitnesslog.ui.components.AppLocale
+import com.efenlbnt.fitnesslog.ui.components.runWrite
 import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.AddClicked
 import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.EditorDeleteClicked
 import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.EditorDismissed
@@ -44,6 +45,8 @@ import kotlinx.coroutines.launch
  * Text field values ([query], [editorName]) are Compose state updated synchronously in [onEvent], not part of
  * [uiState]: a `TextField` fed from the asynchronous `combine(...).stateIn(...)` pipeline can lose or reorder
  * characters while typing (see "Effective state management for TextField in Compose").
+ *
+ * Failed writes show [ExerciseLibraryMessage.GENERIC_ERROR].
  */
 @HiltViewModel
 class ExerciseLibraryViewModel internal constructor(
@@ -69,7 +72,8 @@ class ExerciseLibraryViewModel internal constructor(
 
     private val muscleGroupFilter = MutableStateFlow<MuscleGroup?>(null)
     private val editor = MutableStateFlow<ExerciseEditorState?>(null)
-    private val userMessage = MutableStateFlow<ExerciseLibraryMessage?>(null)
+    private val userMessage = MutableStateFlow<ExerciseLibraryUserMessage?>(null)
+    private var nextMessageId = 0L
 
     val uiState: StateFlow<ExerciseLibraryUiState> = combine(
         combine(exercises, locale, ::Pair),
@@ -113,7 +117,7 @@ class ExerciseLibraryViewModel internal constructor(
 
             EditorDismissed -> editor.value = null
 
-            MessageShown -> userMessage.value = null
+            is MessageShown -> userMessage.update { current -> current?.takeUnless { it.id == event.messageId } }
         }
     }
 
@@ -181,7 +185,9 @@ class ExerciseLibraryViewModel internal constructor(
         // Close first so a second tap cannot save twice while the write is in progress.
         editor.value = null
         viewModelScope.launch {
-            if (editedId == null) repository.addExercise(exercise) else repository.updateExercise(exercise)
+            runWrite {
+                if (editedId == null) repository.addExercise(exercise) else repository.updateExercise(exercise)
+            }.onFailure { showMessage(ExerciseLibraryMessage.GENERIC_ERROR) }
         }
     }
 
@@ -203,11 +209,21 @@ class ExerciseLibraryViewModel internal constructor(
         val exerciseId = (editor.value?.mode as? ExerciseEditorMode.Edit)?.exerciseId ?: return
         editor.value = null
         viewModelScope.launch {
-            userMessage.value = when (repository.deleteOrArchive(exerciseId)) {
-                ExerciseRemoval.DELETED -> ExerciseLibraryMessage.EXERCISE_DELETED
-                ExerciseRemoval.ARCHIVED -> ExerciseLibraryMessage.EXERCISE_ARCHIVED
-            }
+            val message = runWrite { repository.deleteOrArchive(exerciseId) }.fold(
+                onSuccess = { removal ->
+                    when (removal) {
+                        ExerciseRemoval.DELETED -> ExerciseLibraryMessage.EXERCISE_DELETED
+                        ExerciseRemoval.ARCHIVED -> ExerciseLibraryMessage.EXERCISE_ARCHIVED
+                    }
+                },
+                onFailure = { ExerciseLibraryMessage.GENERIC_ERROR },
+            )
+            showMessage(message)
         }
+    }
+
+    private fun showMessage(message: ExerciseLibraryMessage) {
+        userMessage.value = ExerciseLibraryUserMessage(message, nextMessageId++)
     }
 
     private companion object {

@@ -36,4 +36,7 @@ sealed interface RoutineEditorUiEvent {
     data object DiscardConfirmed : RoutineEditorUiEvent
 
     data object DialogDismissed : RoutineEditorUiEvent
+
+    /** The message for [RoutineEditorUiState.writeFailed] has been shown. */
+    data object ErrorShown : RoutineEditorUiEvent
 }

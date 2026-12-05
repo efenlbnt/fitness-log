@@ -42,6 +42,10 @@ import com.efenlbnt.fitnesslog.ui.navigation.SettingsRoute
 import com.efenlbnt.fitnesslog.ui.navigation.TopLevelDestination
 import com.efenlbnt.fitnesslog.ui.navigation.WorkoutDetailRoute
 import com.efenlbnt.fitnesslog.ui.navigation.WorkoutRoute
+import com.efenlbnt.fitnesslog.ui.navigation.detailEnter
+import com.efenlbnt.fitnesslog.ui.navigation.detailPopExit
+import com.efenlbnt.fitnesslog.ui.navigation.fadeThroughEnter
+import com.efenlbnt.fitnesslog.ui.navigation.fadeThroughExit
 import com.efenlbnt.fitnesslog.ui.progress.ProgressScreen
 import com.efenlbnt.fitnesslog.ui.resttimer.RestTimerHost
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorScreen
@@ -84,6 +88,10 @@ fun FitnessLogApp(
             modifier = Modifier
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding),
+            enterTransition = { fadeThroughEnter() },
+            exitTransition = { fadeThroughExit() },
+            popEnterTransition = { fadeThroughEnter() },
+            popExitTransition = { fadeThroughExit() },
         ) {
             composable<WorkoutRoute> { entry ->
                 val pickedExerciseIds by remember(entry) {
@@ -101,7 +109,10 @@ fun FitnessLogApp(
                     },
                 )
             }
-            composable<RoutineEditorRoute> { entry ->
+            composable<RoutineEditorRoute>(
+                enterTransition = { detailEnter() },
+                popExitTransition = { detailPopExit() },
+            ) { entry ->
                 val pickedExerciseIds by remember(entry) {
                     entry.savedStateHandle.getStateFlow<LongArray?>(PICKED_EXERCISE_IDS, null)
                 }.collectAsStateWithLifecycle()
@@ -113,7 +124,10 @@ fun FitnessLogApp(
                     onClose = { navController.popBackStack<RoutineEditorRoute>(inclusive = true) },
                 )
             }
-            composable<ExercisePickerRoute> { entry ->
+            composable<ExercisePickerRoute>(
+                enterTransition = { detailEnter() },
+                popExitTransition = { detailPopExit() },
+            ) { entry ->
                 ExercisePickerScreen(
                     onCloseClick = dropUnlessResumed { navController.popBackStack() },
                     onExercisesPicked = { ids ->
@@ -140,7 +154,10 @@ fun FitnessLogApp(
                     },
                 )
             }
-            composable<WorkoutDetailRoute> { entry ->
+            composable<WorkoutDetailRoute>(
+                enterTransition = { detailEnter() },
+                popExitTransition = { detailPopExit() },
+            ) { entry ->
                 WorkoutDetailScreen(
                     onBackClick = dropUnlessResumed { navController.popBackStack() },
                     onDeleteClick = dropUnlessResumed {
@@ -154,7 +171,10 @@ fun FitnessLogApp(
             composable<SettingsRoute> {
                 SettingsScreen(onLicensesClick = dropUnlessResumed { navController.navigate(LicensesRoute) })
             }
-            composable<LicensesRoute> {
+            composable<LicensesRoute>(
+                enterTransition = { detailEnter() },
+                popExitTransition = { detailPopExit() },
+            ) {
                 LicensesScreen(onBackClick = dropUnlessResumed { navController.popBackStack() })
             }
         }
