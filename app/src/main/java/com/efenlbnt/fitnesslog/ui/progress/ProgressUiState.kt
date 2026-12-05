@@ -2,6 +2,7 @@ package com.efenlbnt.fitnesslog.ui.progress
 
 import com.efenlbnt.fitnesslog.domain.model.ProgressRange
 import com.efenlbnt.fitnesslog.domain.model.RecordType
+import com.efenlbnt.fitnesslog.domain.model.WEEKLY_STREAK_TARGET_DAYS
 import java.time.LocalDate
 
 /**
@@ -12,6 +13,7 @@ import java.time.LocalDate
  * @property volumeThisWeekKg Their total volume.
  * @property streakWeeks Weekly streak (see [com.efenlbnt.fitnesslog.domain.model.WeeklyStreak]).
  * @property streakDaysThisWeek Distinct workout days of the current week so far.
+ * @property streakTargetDays Distinct workout days a week needs to count towards the streak (a setting).
  * @property weeklyVolumes Last 12 weeks by first day of the week, oldest first; the last one is the current week.
  * @property exercises Exercises that can be shown in the e1RM chart, sorted by display name; empty if there is none.
  * @property selectedExerciseId Exercise of the e1RM chart; `null` only if [exercises] is empty.
@@ -25,6 +27,7 @@ data class ProgressUiState(
     val volumeThisWeekKg: Double = 0.0,
     val streakWeeks: Int = 0,
     val streakDaysThisWeek: Int = 0,
+    val streakTargetDays: Int = WEEKLY_STREAK_TARGET_DAYS,
     val weeklyVolumes: List<DatedValue> = emptyList(),
     val exercises: List<ExerciseOption> = emptyList(),
     val selectedExerciseId: Long? = null,

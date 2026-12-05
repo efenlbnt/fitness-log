@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.efenlbnt.fitnesslog.domain.model.Exercise
 import com.efenlbnt.fitnesslog.domain.model.MuscleGroup
 import com.efenlbnt.fitnesslog.domain.repository.ExerciseRepository
+import com.efenlbnt.fitnesslog.ui.components.AppLocale
 import com.efenlbnt.fitnesslog.ui.exercisepicker.ExercisePickerUiEvent.ExerciseToggled
 import com.efenlbnt.fitnesslog.ui.exercisepicker.ExercisePickerUiEvent.MuscleGroupFilterClicked
 import com.efenlbnt.fitnesslog.ui.exercisepicker.ExercisePickerUiEvent.QueryChanged
@@ -15,6 +16,7 @@ import com.efenlbnt.fitnesslog.ui.exercises.toGroups
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Locale
 import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,19 +27,19 @@ import kotlinx.coroutines.flow.update
 /**
  * Multi-select exercise picker with the exercise library's search and muscle group filter.
  *
- * @param currentLocale App language for display names and sorting (see the exercise library). Tests pass a fixed
- * locale through this internal constructor.
+ * @param locale App language for display names and sorting (see the exercise library); the list is rebuilt when it
+ * changes. Tests pass their own flow through this internal constructor.
  *
  * The search text ([query]) is Compose state updated synchronously in [onEvent] (TextField pattern).
  */
 @HiltViewModel
 class ExercisePickerViewModel internal constructor(
     repository: ExerciseRepository,
-    private val currentLocale: () -> Locale,
+    locale: Flow<Locale>,
 ) : ViewModel() {
 
     @Inject
-    constructor(repository: ExerciseRepository) : this(repository, { Locale.getDefault() })
+    constructor(repository: ExerciseRepository, appLocale: AppLocale) : this(repository, appLocale.locale)
 
     /** `null` until the repository emits for the first time. */
     private val exercises: StateFlow<List<Exercise>?> = repository.observeExercises()
@@ -55,12 +57,13 @@ class ExercisePickerViewModel internal constructor(
         queryFlow,
         muscleGroupFilter,
         selectedIds,
-    ) { exercises, query, muscleGroup, selected ->
+        locale,
+    ) { exercises, query, muscleGroup, selected, locale ->
         ExercisePickerUiState(
             isLoading = exercises == null,
             hasExercises = !exercises.isNullOrEmpty(),
             selectedMuscleGroup = muscleGroup,
-            groups = exercises.orEmpty().toGroups(query, muscleGroup, currentLocale()),
+            groups = exercises.orEmpty().toGroups(query, muscleGroup, locale),
             selectedIds = selected,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ExercisePickerUiState())

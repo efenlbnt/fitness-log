@@ -1,0 +1,24 @@
+<resources>
+    <!-- Weight units. Weights are stored in kg and shown in the unit chosen in the settings. -->
+    <string name="weight_unit_kg" translatable="false">kg</string>
+    <string name="weight_unit_lb" translatable="false">lb</string>
+    <!-- %1$s: a weight or volume, already formatted; %2$s: unit symbol (weight_unit_kg / weight_unit_lb) -->
+    <string name="weight_with_unit" translatable="false">%1$s %2$s</string>
+
+    <!-- Set tables. Column header of the added weight of bodyweight exercises; %1$s: unit symbol -->
+    <string name="workout_column_added_weight_in_unit" translatable="false">+%1$s</string>
+    <!-- %1$d: set number, %2$s: unit symbol -->
+    <string name="workout_field_weight_in_unit">Set %1$d weight in %2$s</string>
+    <string name="workout_field_added_weight_in_unit">Set %1$d added weight in %2$s</string>
+    <!-- "Previous" column; %1$s: weight with its unit (weight_with_unit), %2$d: reps -->
+    <string name="workout_previous_weight_with_reps" translatable="false">%1$s × %2$d</string>
+    <string name="workout_previous_added_weight_with_reps" translatable="false">+%1$s × %2$d</string>
+
+    <!-- Progress charts; %1$s: unit symbol -->
+    <string name="progress_volume_chart_subtitle_in_unit">Last 12 weeks · %1$s</string>
+    <string name="progress_one_rep_max_subtitle_in_unit">Best set of each workout (Epley) · %1$s</string>
+    <!-- %1$s: highest weekly volume, %2$s: volume of the current week (both with their unit, weight_with_unit) -->
+    <string name="progress_volume_chart_description_with_unit">Weekly volume of the last 12 weeks; highest %1$s, this week %2$s</string>
+    <!-- %1$s: exercise name, %2$s: first value, %3$s: latest value, %4$s: highest value (with their unit) -->
+    <string name="progress_one_rep_max_chart_description_with_unit">Estimated 1RM of %1$s; first %2$s, latest %3$s, highest %4$s</string>
+</resources>

@@ -28,9 +28,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.efenlbnt.fitnesslog.R
 import com.efenlbnt.fitnesslog.domain.model.ProgressRange
+import com.efenlbnt.fitnesslog.ui.components.LocalWeightUnit
 import com.efenlbnt.fitnesslog.ui.components.currentLocale
 import com.efenlbnt.fitnesslog.ui.components.formatEstimatedKg
 import com.efenlbnt.fitnesslog.ui.components.formatVolume
+import com.efenlbnt.fitnesslog.ui.components.weightText
+import com.efenlbnt.fitnesslog.ui.components.weightUnitSymbol
 import com.efenlbnt.fitnesslog.ui.progress.ProgressUiEvent.ExerciseSelected
 import com.efenlbnt.fitnesslog.ui.progress.ProgressUiEvent.RangeSelected
 
@@ -40,16 +43,17 @@ private val CHART_HEIGHT = 200.dp
 internal fun WeeklyVolumeSection(weeks: List<DatedValue>) {
     SectionCard(
         title = stringResource(R.string.progress_volume_chart_title),
-        subtitle = stringResource(R.string.progress_volume_chart_subtitle),
+        subtitle = stringResource(R.string.progress_volume_chart_subtitle_in_unit, weightUnitSymbol()),
     ) {
         if (weeks.none { it.valueKg > 0 }) {
             SectionMessage(stringResource(R.string.progress_volume_chart_empty))
         } else {
             val locale = currentLocale()
+            val unit = LocalWeightUnit.current
             val description = stringResource(
-                R.string.progress_volume_chart_description,
-                formatVolume(weeks.maxOf { it.valueKg }, locale),
-                formatVolume(weeks.last().valueKg, locale),
+                R.string.progress_volume_chart_description_with_unit,
+                weightText(formatVolume(weeks.maxOf { it.valueKg }, unit, locale)),
+                weightText(formatVolume(weeks.last().valueKg, unit, locale)),
             )
             WeeklyVolumeChart(
                 weeks = weeks,
@@ -66,7 +70,8 @@ internal fun WeeklyVolumeSection(weeks: List<DatedValue>) {
 internal fun OneRepMaxSection(uiState: ProgressUiState, onEvent: (ProgressUiEvent) -> Unit) {
     SectionCard(
         title = stringResource(R.string.progress_one_rep_max_title),
-        subtitle = stringResource(R.string.progress_one_rep_max_subtitle).takeIf { uiState.exercises.isNotEmpty() },
+        subtitle = stringResource(R.string.progress_one_rep_max_subtitle_in_unit, weightUnitSymbol())
+            .takeIf { uiState.exercises.isNotEmpty() },
     ) {
         val selected = uiState.exercises.find { it.id == uiState.selectedExerciseId }
         if (selected == null) {
@@ -92,12 +97,13 @@ internal fun OneRepMaxSection(uiState: ProgressUiState, onEvent: (ProgressUiEven
 
             else -> {
                 val locale = currentLocale()
+                val unit = LocalWeightUnit.current
                 val description = stringResource(
-                    R.string.progress_one_rep_max_chart_description,
+                    R.string.progress_one_rep_max_chart_description_with_unit,
                     selected.displayName,
-                    formatEstimatedKg(history.first().valueKg, locale),
-                    formatEstimatedKg(history.last().valueKg, locale),
-                    formatEstimatedKg(history.maxOf { it.valueKg }, locale),
+                    weightText(formatEstimatedKg(history.first().valueKg, unit, locale)),
+                    weightText(formatEstimatedKg(history.last().valueKg, unit, locale)),
+                    weightText(formatEstimatedKg(history.maxOf { it.valueKg }, unit, locale)),
                 )
                 OneRepMaxChart(
                     points = history,

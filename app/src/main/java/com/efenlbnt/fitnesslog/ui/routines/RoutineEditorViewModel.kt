@@ -12,9 +12,11 @@ import com.efenlbnt.fitnesslog.domain.model.Exercise
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.Routine
 import com.efenlbnt.fitnesslog.domain.model.RoutineExercise
+import com.efenlbnt.fitnesslog.domain.model.displayName
 import com.efenlbnt.fitnesslog.domain.repository.ExerciseRepository
 import com.efenlbnt.fitnesslog.domain.repository.RoutineRepository
-import com.efenlbnt.fitnesslog.ui.exercises.displayName
+import com.efenlbnt.fitnesslog.domain.repository.SettingsRepository
+import com.efenlbnt.fitnesslog.ui.components.AppLocale
 import com.efenlbnt.fitnesslog.ui.navigation.RoutineEditorRoute
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.BackClicked
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.DeleteClicked
@@ -35,7 +37,9 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -47,15 +51,16 @@ import kotlinx.coroutines.launch
  * drag and drop needs the list reordered in the same frame as the move.
  *
  * @param routineId Routine to edit, `0` for a new one. An existing routine is read once when the editor opens.
- * @param currentLocale App language, for exercise names. Tests pass a fixed locale through this internal
- * constructor.
+ * @param locale App language, for exercise names; the rows are renamed when it changes. Tests pass their own flow
+ * through this internal constructor.
  */
 @HiltViewModel
 class RoutineEditorViewModel internal constructor(
     private val routineId: Long,
     private val routineRepository: RoutineRepository,
     private val exerciseRepository: ExerciseRepository,
-    private val currentLocale: () -> Locale,
+    settingsRepository: SettingsRepository,
+    private val locale: StateFlow<Locale>,
 ) : ViewModel() {
 
     @Inject
@@ -63,11 +68,14 @@ class RoutineEditorViewModel internal constructor(
         savedStateHandle: SavedStateHandle,
         routineRepository: RoutineRepository,
         exerciseRepository: ExerciseRepository,
+        settingsRepository: SettingsRepository,
+        appLocale: AppLocale,
     ) : this(
         savedStateHandle.toRoute<RoutineEditorRoute>().routineId,
         routineRepository,
         exerciseRepository,
-        { Locale.getDefault() },
+        settingsRepository,
+        appLocale.locale,
     )
 
     private val isNew = routineId == 0L
@@ -95,6 +103,15 @@ class RoutineEditorViewModel internal constructor(
     val uiState: StateFlow<RoutineEditorUiState> = state.asStateFlow()
 
     private val loadJob = viewModelScope.launch { if (!isNew) load() }
+
+    init {
+        viewModelScope.launch {
+            settingsRepository.settings.map { it.defaultRestSec }.distinctUntilChanged().collect { restSec ->
+                state.update { it.copy(defaultRestSec = restSec) }
+            }
+        }
+        viewModelScope.launch { locale.collect(::renameRows) }
+    }
 
     fun onEvent(event: RoutineEditorUiEvent) {
         when (event) {
@@ -161,12 +178,19 @@ class RoutineEditorViewModel internal constructor(
         return RoutineExerciseRow(
             key = nextRowKey++,
             exerciseId = exercise.id,
-            name = exercise.displayName(currentLocale()),
+            name = exercise.displayName(locale.value),
             targetSets = targetSets,
             showsReps = showsReps,
             reps = if (showsReps) reps else "",
             rest = rest,
         )
+    }
+
+    /** Exercise names in [locale]; the saved rows are renamed too, so this alone is not an unsaved change. */
+    private fun renameRows(locale: Locale) {
+        fun RoutineExerciseRow.renamed() = copy(name = exercisesById.getValue(exerciseId).displayName(locale))
+        rows.indices.forEach { rows[it] = rows[it].renamed() }
+        savedRows = savedRows.map { it.renamed() }
     }
 
     private fun move(fromKey: Long, toKey: Long) {

@@ -19,6 +19,7 @@ import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.MuscleGroupFi
 import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.QueryChanged
 import java.util.Locale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -56,13 +57,15 @@ class ExerciseLibraryViewModelTest {
         ),
     )
 
+    private val locale = MutableStateFlow(Locale.ENGLISH)
     private lateinit var repository: FakeExerciseRepository
     private lateinit var viewModel: ExerciseLibraryViewModel
 
     /** Creates the ViewModel and keeps [ExerciseLibraryViewModel.uiState] subscribed for the whole test. */
     private fun TestScope.createViewModel(language: String = "en", isExerciseInUse: (Long) -> Boolean = { false }) {
         repository = FakeExerciseRepository(library, isExerciseInUse)
-        viewModel = ExerciseLibraryViewModel(repository) { Locale.forLanguageTag(language) }
+        locale.value = Locale.forLanguageTag(language)
+        viewModel = ExerciseLibraryViewModel(repository, locale)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
     }
 
@@ -169,6 +172,17 @@ class ExerciseLibraryViewModelTest {
             ),
             groupNames(),
         )
+    }
+
+    @Test
+    fun languageChange_rebuildsTheList_withTheNewNamesAndOrder() = runTest {
+        createViewModel(language = "en")
+        viewModel.onEvent(MuscleGroupFilterClicked(MuscleGroup.BACK))
+        assertEquals(listOf(MuscleGroup.BACK to listOf("Lat Pulldown", "Pull-up")), groupNames())
+
+        locale.value = Locale.forLanguageTag("tr")
+
+        assertEquals(listOf(MuscleGroup.BACK to listOf("Barfiks", "Lat Çekiş")), groupNames())
     }
 
     @Test

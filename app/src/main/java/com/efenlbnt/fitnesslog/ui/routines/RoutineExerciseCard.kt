@@ -54,6 +54,7 @@ import com.efenlbnt.fitnesslog.ui.theme.FitnessLogTheme
  * @param dragHandleModifier Makes the handle draggable (from the reorderable item scope).
  * @param onMoveUp Accessibility action moving the row up; `null` for the first row.
  * @param onMoveDown Accessibility action moving the row down; `null` for the last row.
+ * @param defaultRestSec Rest time from the settings, shown as placeholder of an empty rest field.
  */
 @Composable
 internal fun RoutineExerciseCard(
@@ -61,6 +62,7 @@ internal fun RoutineExerciseCard(
     isDragging: Boolean,
     onMoveUp: (() -> Unit)?,
     onMoveDown: (() -> Unit)?,
+    defaultRestSec: Int,
     onEvent: (RoutineEditorUiEvent) -> Unit,
     modifier: Modifier = Modifier,
     dragHandleModifier: Modifier = Modifier,
@@ -126,7 +128,7 @@ internal fun RoutineExerciseCard(
                     description = stringResource(R.string.routine_editor_field_rest, row.name),
                     isError = !row.isRestValid,
                     range = REST_SEC_RANGE,
-                    placeholder = DEFAULT_REST_SEC.toString(),
+                    placeholder = defaultRestSec.toString(),
                 )
             }
         }
@@ -257,6 +259,7 @@ private fun RoutineExerciseCardPreview() {
                 isDragging = false,
                 onMoveUp = null,
                 onMoveDown = {},
+                defaultRestSec = DEFAULT_REST_SEC,
                 onEvent = {},
             )
             RoutineExerciseCard(
@@ -271,6 +274,7 @@ private fun RoutineExerciseCardPreview() {
                 isDragging = true,
                 onMoveUp = {},
                 onMoveDown = null,
+                defaultRestSec = DEFAULT_REST_SEC,
                 onEvent = {},
             )
         }

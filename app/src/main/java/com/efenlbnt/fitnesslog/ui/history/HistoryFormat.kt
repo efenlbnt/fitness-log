@@ -4,9 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.stringResource
 import com.efenlbnt.fitnesslog.R
+import com.efenlbnt.fitnesslog.ui.components.LocalWeightUnit
 import com.efenlbnt.fitnesslog.ui.components.currentLocale
 import com.efenlbnt.fitnesslog.ui.components.formatVolume
-import com.efenlbnt.fitnesslog.ui.components.kgText
+import com.efenlbnt.fitnesslog.ui.components.weightText
 import java.time.Duration
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -15,10 +16,10 @@ import java.util.Locale
 
 private const val MINUTES_PER_HOUR = 60
 
-/** "4,250 kg". */
+/** "4,250 kg" or, in lb, "9,370 lb". */
 @Composable
 @ReadOnlyComposable
-internal fun volumeText(kg: Double): String = kgText(formatVolume(kg, currentLocale()))
+internal fun volumeText(kg: Double): String = weightText(formatVolume(kg, LocalWeightUnit.current, currentLocale()))
 
 /** "1 h 5 min" or "45 min" (rounded down to whole minutes). */
 @Composable

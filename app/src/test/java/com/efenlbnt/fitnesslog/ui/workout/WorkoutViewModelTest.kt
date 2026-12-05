@@ -6,6 +6,7 @@ import com.efenlbnt.fitnesslog.domain.model.RestTimerState
 import com.efenlbnt.fitnesslog.domain.model.Routine
 import com.efenlbnt.fitnesslog.domain.model.RoutineExercise
 import com.efenlbnt.fitnesslog.domain.model.SetField
+import com.efenlbnt.fitnesslog.domain.model.WeightUnit
 import com.efenlbnt.fitnesslog.domain.model.Workout
 import com.efenlbnt.fitnesslog.domain.model.WorkoutExercise
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
@@ -24,6 +25,7 @@ import com.efenlbnt.fitnesslog.domain.usecase.bench
 import com.efenlbnt.fitnesslog.domain.usecase.plank
 import com.efenlbnt.fitnesslog.domain.usecase.pullUp
 import com.efenlbnt.fitnesslog.fake.FakeRoutineRepository
+import com.efenlbnt.fitnesslog.fake.FakeSettingsRepository
 import com.efenlbnt.fitnesslog.fake.FakeWorkoutRepository
 import com.efenlbnt.fitnesslog.testutil.MainDispatcherRule
 import com.efenlbnt.fitnesslog.testutil.MutableClock
@@ -57,6 +59,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -88,6 +91,8 @@ class WorkoutViewModelTest {
     private val clock = MutableClock(Instant.ofEpochSecond(1_000))
     private val restTimer = RestTimerImpl(clock)
     private val routineRepository = FakeRoutineRepository()
+    private val settings = FakeSettingsRepository()
+    private val locale = MutableStateFlow(Locale.ENGLISH)
 
     private lateinit var repository: WorkoutRepository
     private lateinit var viewModel: WorkoutViewModel
@@ -99,19 +104,21 @@ class WorkoutViewModelTest {
         detectNewRecords: DetectNewRecordsUseCase = DetectNewRecordsUseCase(repository),
     ) {
         this@WorkoutViewModelTest.repository = repository
+        locale.value = Locale.forLanguageTag(language)
         viewModel = WorkoutViewModel(
             observeActiveWorkout = ObserveActiveWorkoutUseCase(repository),
             startWorkout = StartWorkoutUseCase(repository, clock),
             startWorkoutFromRoutine = StartWorkoutFromRoutineUseCase(repository, routineRepository, clock),
             addExercisesToWorkout = AddExercisesToWorkoutUseCase(repository),
-            completeSet = CompleteSetUseCase(repository, restTimer),
+            completeSet = CompleteSetUseCase(repository, restTimer, settings),
             finishWorkout = FinishWorkoutUseCase(repository, restTimer, clock),
             discardWorkout = DiscardWorkoutUseCase(repository, restTimer),
             saveWorkoutAsRoutine = SaveWorkoutAsRoutineUseCase(repository, routineRepository),
             detectNewRecords = detectNewRecords,
             repository = repository,
             routineRepository = routineRepository,
-            currentLocale = { Locale.forLanguageTag(language) },
+            settingsRepository = settings,
+            locale = locale,
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
     }
@@ -379,6 +386,93 @@ class WorkoutViewModelTest {
         viewModel.onEvent(SetCheckToggled(id))
 
         assertEquals(WorkoutSet(id = id, order = 0, weightKg = 60.0, reps = 8, completed = false), stored(id))
+    }
+
+    // endregion
+
+    // region Weight unit and language
+
+    @Test
+    fun weightTypedInPounds_isSavedInKg_andStillShowsAsTypedAfterCompleting() = runTest {
+        settings.setWeightUnit(WeightUnit.LB)
+        createActiveWorkout(bench.id)
+        val id = setId()
+
+        viewModel.onEvent(WeightChanged(id, "135"))
+        viewModel.onEvent(RepsChanged(id, "5"))
+        viewModel.onEvent(SetCheckToggled(id))
+
+        assertEquals(WeightUnit.LB.toKg(135.0), stored(id).weightKg!!, 0.0)
+        assertEquals(SetInput(weight = "135", reps = "5"), viewModel.setInputs[id])
+    }
+
+    @Test
+    fun completingFromTheHint_inPounds_savesTheHintsKg_andShowsThemInPounds() = runTest {
+        settings.setWeightUnit(WeightUnit.LB)
+        createActiveWorkout(bench.id, history = listOf(finishedBench(100.0 to 5)))
+        val id = setId()
+
+        viewModel.onEvent(SetCheckToggled(id))
+
+        assertEquals(100.0, stored(id).weightKg!!, 0.0)
+        assertEquals(SetInput(weight = "220.46", reps = "5"), viewModel.setInputs[id])
+    }
+
+    @Test
+    fun changingTheUnit_rewritesTheWeightTexts_withoutWriting() = runTest {
+        val writes = mutableListOf<WorkoutSet>()
+        val fake = FakeWorkoutRepository(exercises = listOf(bench, pullUp, plank))
+        createViewModel(
+            object : WorkoutRepository by fake {
+                override suspend fun updateSet(set: WorkoutSet) {
+                    writes += set
+                    fake.updateSet(set)
+                }
+            },
+        )
+        viewModel.onEvent(StartClicked)
+        viewModel.onEvent(ExercisesPicked(listOf(bench.id)))
+        val id = setId()
+        viewModel.onEvent(WeightChanged(id, "60"))
+        writes.clear()
+
+        settings.setWeightUnit(WeightUnit.LB)
+        assertEquals("132.28", viewModel.setInputs.getValue(id).weight)
+        settings.setWeightUnit(WeightUnit.KG)
+        assertEquals("60", viewModel.setInputs.getValue(id).weight)
+
+        assertTrue(writes.isEmpty())
+        assertEquals(60.0, stored(id).weightKg!!, 0.0)
+    }
+
+    @Test
+    fun changingTheLanguage_renamesExercises_andRewritesTheDecimalSeparator() = runTest {
+        val benchTr = bench.copy(nameTr = "Bench Press TR")
+        createViewModel(FakeWorkoutRepository(exercises = listOf(benchTr)))
+        viewModel.onEvent(StartClicked)
+        viewModel.onEvent(ExercisesPicked(listOf(benchTr.id)))
+        val id = setId()
+        viewModel.onEvent(WeightChanged(id, "82.5"))
+
+        locale.value = Locale.forLanguageTag("tr")
+
+        assertEquals("Bench Press TR", active.exercises.single().name)
+        assertEquals("82,5", viewModel.setInputs.getValue(id).weight)
+        assertEquals(82.5, stored(id).weightKg!!, 0.0)
+    }
+
+    @Test
+    fun changingTheLanguage_resortsTheRoutines() = runTest {
+        routineRepository.saveRoutine(Routine(name = "Core"))
+        routineRepository.saveRoutine(Routine(name = "Çekiş"))
+        createViewModel()
+        val names = { (state as WorkoutUiState.NoActiveWorkout).routines.map { it.name } }
+        // English sorts "Ç" as a "C" with an accent; in Turkish it is a letter of its own after "C".
+        assertEquals(listOf("Çekiş", "Core"), names())
+
+        locale.value = Locale.forLanguageTag("tr")
+
+        assertEquals(listOf("Core", "Çekiş"), names())
     }
 
     // endregion

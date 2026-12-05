@@ -1,13 +1,14 @@
 package com.efenlbnt.fitnesslog.domain.usecase
 
-import com.efenlbnt.fitnesslog.domain.model.DEFAULT_REST_SEC
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.SetField
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
 import com.efenlbnt.fitnesslog.domain.model.missingFields
 import com.efenlbnt.fitnesslog.domain.repository.RestTimer
+import com.efenlbnt.fitnesslog.domain.repository.SettingsRepository
 import com.efenlbnt.fitnesslog.domain.repository.WorkoutRepository
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 
 sealed interface CompleteSetResult {
     /** [set] is the completed set with the values to save (including ones taken from the hint). */
@@ -30,6 +31,7 @@ sealed interface CompleteSetResult {
 class CompleteSetUseCase @Inject constructor(
     private val repository: WorkoutRepository,
     private val restTimer: RestTimer,
+    private val settingsRepository: SettingsRepository,
 ) {
     /** [prepare]s the set and, if it is complete, [save]s it with [restSec]. */
     suspend operator fun invoke(
@@ -63,11 +65,12 @@ class CompleteSetUseCase @Inject constructor(
      * Saves [completed] (the set of a [CompleteSetResult.Completed] from [prepare]) and starts the rest timer.
      *
      * @param restSec Rest time of the set's exercise ([com.efenlbnt.fitnesslog.domain.model.WorkoutExercise.restSec]);
-     * `null` uses [DEFAULT_REST_SEC]. `0` means no rest: a running timer is stopped instead.
+     * `null` uses the [com.efenlbnt.fitnesslog.domain.model.UserSettings.defaultRestSec] setting. `0` means no rest:
+     * a running timer is stopped instead.
      */
     suspend fun save(completed: WorkoutSet, restSec: Int?) {
         repository.updateSet(completed)
-        val rest = restSec ?: DEFAULT_REST_SEC
+        val rest = restSec ?: settingsRepository.settings.first().defaultRestSec
         if (rest > 0) restTimer.start(rest) else restTimer.skip()
     }
 }

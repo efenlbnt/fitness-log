@@ -38,6 +38,12 @@ class WeeklyProgressTest {
     private fun workoutWithVolume(date: String, volumeKg: Double) =
         finishedWorkout(0, at(date), performed(bench, workoutSet(volumeKg, 1)))
 
+    /** [weeklyStreak] with the default target of [WEEKLY_STREAK_TARGET_DAYS] days. */
+    private fun streak(workouts: List<Workout>, today: LocalDate, zone: ZoneId, weekFields: WeekFields) =
+        weeklyStreak(workouts, today, zone, weekFields, WEEKLY_STREAK_TARGET_DAYS)
+
+    private fun expected(weeks: Int, daysThisWeek: Int) = WeeklyStreak(weeks, daysThisWeek, WEEKLY_STREAK_TARGET_DAYS)
+
     @Test
     fun streak_countsConsecutiveWeeksWithTargetDays_andSkipsUnfinishedCurrentWeek() {
         val workouts =
@@ -53,14 +59,23 @@ class WeeklyProgressTest {
                 // Four weeks ago: 4 days, but behind the gap.
                 workoutsOn("2026-11-02", "2026-11-03", "2026-11-05", "2026-11-07")
 
-        val streak = weeklyStreak(workouts, today, zone, weekFields)
+        val streak = streak(workouts, today, zone, weekFields)
 
-        assertEquals(WeeklyStreak(weeks = 2, daysThisWeek = 2), streak)
+        assertEquals(expected(weeks = 2, daysThisWeek = 2), streak)
+    }
+
+    @Test
+    fun streak_usesTheGivenTargetDays() {
+        // Previous week 2 days, two weeks ago 1 day.
+        val workouts = workoutsOn("2026-11-23", "2026-11-25", "2026-11-17")
+
+        assertEquals(WeeklyStreak(1, 0, 2), weeklyStreak(workouts, today, zone, weekFields, targetDays = 2))
+        assertEquals(WeeklyStreak(2, 0, 1), weeklyStreak(workouts, today, zone, weekFields, targetDays = 1))
     }
 
     @Test
     fun streak_ofNoWorkouts_isZero() {
-        assertEquals(WeeklyStreak(weeks = 0, daysThisWeek = 0), weeklyStreak(emptyList(), today, zone, weekFields))
+        assertEquals(expected(weeks = 0, daysThisWeek = 0), streak(emptyList(), today, zone, weekFields))
     }
 
     @Test
@@ -69,7 +84,7 @@ class WeeklyProgressTest {
         val workouts = workoutsOn("2026-11-23", "2026-11-25", "2026-11-27") +
             workoutOn(LocalDate.parse("2026-11-27"), hour = 7)
 
-        assertEquals(WeeklyStreak(weeks = 0, daysThisWeek = 0), weeklyStreak(workouts, today, zone, weekFields))
+        assertEquals(expected(weeks = 0, daysThisWeek = 0), streak(workouts, today, zone, weekFields))
     }
 
     @Test
@@ -79,7 +94,7 @@ class WeeklyProgressTest {
         val workouts = workoutsOn("2026-11-30", "2026-12-02", "2026-12-04", "2026-12-06") +
             workoutsOn("2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26")
 
-        assertEquals(WeeklyStreak(weeks = 2, daysThisWeek = 4), weeklyStreak(workouts, sunday, zone, weekFields))
+        assertEquals(expected(weeks = 2, daysThisWeek = 4), streak(workouts, sunday, zone, weekFields))
     }
 
     @Test
@@ -88,7 +103,7 @@ class WeeklyProgressTest {
             // Two weeks ago: nothing. Three weeks ago: 4 days, but behind the gap.
             workoutsOn("2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12")
 
-        assertEquals(WeeklyStreak(weeks = 1, daysThisWeek = 0), weeklyStreak(workouts, today, zone, weekFields))
+        assertEquals(expected(weeks = 1, daysThisWeek = 0), streak(workouts, today, zone, weekFields))
     }
 
     @Test
@@ -98,8 +113,8 @@ class WeeklyProgressTest {
 
         assertEquals(LocalDate.of(2026, 11, 22), weekStart(LocalDate.of(2026, 11, 22), usWeeks))
         assertEquals(LocalDate.of(2026, 11, 16), weekStart(LocalDate.of(2026, 11, 22), trWeeks))
-        assertEquals(WeeklyStreak(weeks = 1, daysThisWeek = 0), weeklyStreak(workouts, today, zone, usWeeks))
-        assertEquals(WeeklyStreak(weeks = 0, daysThisWeek = 0), weeklyStreak(workouts, today, zone, trWeeks))
+        assertEquals(expected(weeks = 1, daysThisWeek = 0), streak(workouts, today, zone, usWeeks))
+        assertEquals(expected(weeks = 0, daysThisWeek = 0), streak(workouts, today, zone, trWeeks))
     }
 
     @Test
@@ -109,8 +124,8 @@ class WeeklyProgressTest {
             // Sunday 22:30 UTC is Monday 01:30 in Istanbul (UTC+3), the first day of the current week.
             finishedWorkout(0, Instant.parse("2026-11-29T22:30:00Z"))
 
-        assertEquals(WeeklyStreak(weeks = 1, daysThisWeek = 0), weeklyStreak(workouts, today, zone, weekFields))
-        assertEquals(WeeklyStreak(weeks = 0, daysThisWeek = 1), weeklyStreak(workouts, today, istanbul, weekFields))
+        assertEquals(expected(weeks = 1, daysThisWeek = 0), streak(workouts, today, zone, weekFields))
+        assertEquals(expected(weeks = 0, daysThisWeek = 1), streak(workouts, today, istanbul, weekFields))
     }
 
     @Test

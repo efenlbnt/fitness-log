@@ -9,6 +9,7 @@ import com.efenlbnt.fitnesslog.domain.model.Exercise
 import com.efenlbnt.fitnesslog.domain.model.ExerciseRemoval
 import com.efenlbnt.fitnesslog.domain.model.MuscleGroup
 import com.efenlbnt.fitnesslog.domain.repository.ExerciseRepository
+import com.efenlbnt.fitnesslog.ui.components.AppLocale
 import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.AddClicked
 import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.EditorDeleteClicked
 import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.EditorDismissed
@@ -24,6 +25,7 @@ import com.efenlbnt.fitnesslog.ui.exercises.ExerciseLibraryUiEvent.QueryChanged
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Locale
 import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -35,9 +37,9 @@ import kotlinx.coroutines.launch
 /**
  * Exercise library: search, muscle group filter, grouped list and the add/edit custom exercise editor.
  *
- * @param currentLocale Returns the app language, read whenever the list is rebuilt. Turkish shows
- * `nameTr ?: name`, any other language shows `name`; sorting uses a [Collator] for this locale.
- * Tests pass a fixed locale through this internal constructor.
+ * @param locale The app language; the list is rebuilt when it changes. Turkish shows `nameTr ?: name`, any other
+ * language shows `name`; sorting uses a [java.text.Collator] for this locale. Tests pass their own flow through this
+ * internal constructor.
  *
  * Text field values ([query], [editorName]) are Compose state updated synchronously in [onEvent], not part of
  * [uiState]: a `TextField` fed from the asynchronous `combine(...).stateIn(...)` pipeline can lose or reorder
@@ -46,11 +48,11 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class ExerciseLibraryViewModel internal constructor(
     private val repository: ExerciseRepository,
-    private val currentLocale: () -> Locale,
+    locale: Flow<Locale>,
 ) : ViewModel() {
 
     @Inject
-    constructor(repository: ExerciseRepository) : this(repository, { Locale.getDefault() })
+    constructor(repository: ExerciseRepository, appLocale: AppLocale) : this(repository, appLocale.locale)
 
     /** `null` until the repository emits for the first time. */
     private val exercises: StateFlow<List<Exercise>?> = repository.observeExercises()
@@ -70,17 +72,17 @@ class ExerciseLibraryViewModel internal constructor(
     private val userMessage = MutableStateFlow<ExerciseLibraryMessage?>(null)
 
     val uiState: StateFlow<ExerciseLibraryUiState> = combine(
-        exercises,
+        combine(exercises, locale, ::Pair),
         queryFlow,
         muscleGroupFilter,
         editor,
         userMessage,
-    ) { exercises, query, muscleGroup, editor, message ->
+    ) { (exercises, locale), query, muscleGroup, editor, message ->
         ExerciseLibraryUiState(
             isLoading = exercises == null,
             hasExercises = !exercises.isNullOrEmpty(),
             selectedMuscleGroup = muscleGroup,
-            groups = exercises.orEmpty().toGroups(query, muscleGroup, currentLocale()),
+            groups = exercises.orEmpty().toGroups(query, muscleGroup, locale),
             editor = editor,
             userMessage = message,
         )

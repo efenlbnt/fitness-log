@@ -18,15 +18,12 @@ Kapsam dışı ama ileride yapılabilecek fikirler.
 - Egzersiz kütüphanesi snackbar'ı: aynı mesaj (ör. iki silme) snackbar görünürken tekrar gelirse ikincisi gösterilmiyor → mesaja benzersiz id ekle — Adım 10 adayı
 - ViewModel yazma işlemlerinde (ekle/güncelle/sil) Room hatası yakalanmıyor → genel hata mesajı — Adım 10 adayı
 - Egzersiz editör sheet'i için Compose UI testi (kaydedince kapanma, scrim'e dokununca tek `EditorDismissed`) — Hilt test altyapısıyla birlikte, Adım 10 adayı
-- Uygulama içi dil seçimi gelirse (Adım 09) egzersiz listesinin locale'i `StateFlow` olarak `combine`'a eklenmeli; şu an dil değişiminde liste bir sonraki emisyona kadar eski dilde kalabilir
 - RESISTANCE_BAND ekipmanlı hazır egzersizler (seed'de yok)
 - Süre girişi için dk/sn ayrı alanlar ya da ":" yazılabilen klavye (sayı klavyesinde ":" yok; şu an saniye giriliyor)
 - TextField deseninin `TextFieldState`'e taşınması (değer tabanlı `BasicTextField` bu BOM'da deprecated) — Adım 10 adayı
 - Tamamlanmış seti olan egzersizi antrenmandan çıkarırken onay sorulması
 - Cihaz testi (`FitnessLogAppTest`) için HiltTestRunner + in-memory DB (`androidx.test:runner` gerekir); şu an gerçek uygulama grafiğiyle salt okuma yapan duman testi, kritik akış Robolectric'te
 - Antrenman çoklu yazımlarını (egzersiz + ilk set, bitirirken silme + finish, rutinden başlatma) repository'de `@Transaction`'lı metotlara taşıma — Adım 06/10 adayı
-- Aktif antrenman ekranında locale tek kaynaktan (VM `Locale.getDefault()` vs. Composable `LocalConfiguration`) — Adım 09'daki uygulama içi dil seçimiyle birlikte
-- Application'da `MainScope()` yerine Hilt'ten `@ApplicationScope CoroutineScope` — Adım 09 (WorkManager) ile birlikte
 - Sayaç başlayınca/atlanınca eski "Dinlenme bitti" bildirimini kaldırma; exact alarm izni sonradan verilince çalışan alarmı exact'e çevirme (`ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`)
 - Rutin egzersizi için hedef süre (DURATION egzersizleri; şu an yalnızca set sayısı)
 - Rutin editöründe kaydedilmemiş değişikliklerin süreç ölümünde korunması (`SavedStateHandle`)
@@ -38,10 +35,18 @@ Kapsam dışı ama ileride yapılabilecek fikirler.
 - Geçmişte düzenlemede egzersiz ekleme ve antrenman tarih/saatini değiştirme
 - BODYWEIGHT_REPS (en çok tekrar) ve DURATION (en uzun süre) egzersizleri için rekorlar ve ilerleme grafiği
 - 1RM grafiğinde gerçek zaman ekseni (şu an index tabanlı, noktalar eşit aralıklı) ve veri değişince animasyon (`CartesianChartModelProducer`)
-- Haftalık seri hedefini (`WEEKLY_STREAK_TARGET_DAYS = 4`) ayarlardan değiştirilebilir yapma — Adım 09 adayı
 - İlerleme özetinde "bugün"ün gece yarısı/hafta dönümünde yeniden hesaplanması (şu an yalnızca DB değişince)
 - Health Connect: uygulama ön plana dönünce (veya HC'den dışarıdan izin verilince) senkron tetiği; şu an yalnızca açılış, ayar açma ve kuyruk değişikliği
 - Health Connect: `HealthConnectGatewayImpl.availability()` testi (NOT_INSTALLED dalı yalnızca API 28–33'te; Robolectric'e ek SDK jar'ı gerekir)
 - Health Connect: Ayarlar'da "Health Connect'te verileri yönet" bağlantısı (`getHealthConnectManageDataIntent`)
 - Health Connect: egzersiz segmentleri (set başına zaman damgası tutulmadığı için şu an yok) ve kalori/hacim gibi ek kayıtlar
 - Antrenmanın yapıldığı zone'u saklama (HC offset'i ve seyahat durumları için)
+- README: Türkçe bölge ayarlı Excel'de CSV'yi açma notu ("Veri > Metinden/CSV'den") — Adım 10
+- Hatırlatıcı bildirimi için ayrı ikon (şu an dinlenme ikonu) — Adım 10'daki launcher ikonu ile birlikte
+- AboutLibraries lisans metinlerini repoya koyup (`configPath`) build'i ağdan bağımsız yapma
+- Release'te minify/resource shrink açılırsa `tools:keep="@raw/aboutlibraries"` — Adım 10
+- Hatırlatıcı açıkken bildirim izni sistemden kaldırılırsa Ayarlar'da uyarı
+- `WorkoutDao.observeFinished*` sorgularına ikincil sıralama (`, id DESC`) — aynı başlangıçlı antrenmanlarda Geçmiş sırası kararlı olsun
+- CSV'de gece yarısını geçen antrenman için bitiş tarihi sütunu (şu an `end_time` yalnızca saat, `duration_min` doğru)
+- Hatırlatıcı worker'ının gerçek WorkManager ile testi (`WorkManagerTestInitHelper` + `TestDriver`; şu an fake + Hilt testi)
+- Android Auto Backup'a DataStore ayarlarının dahil edilmesi kararı

@@ -11,7 +11,7 @@ import java.time.temporal.WeekFields
  * History calendar does).
  */
 
-/** Distinct workout days a week needs to count towards the [WeeklyStreak]. May become a setting in step 09. */
+/** Default of the [UserSettings.weeklyStreakTargetDays] setting. */
 const val WEEKLY_STREAK_TARGET_DAYS = 4
 
 /** Number of weeks in [weeklyVolumes], the current week included. */
@@ -29,14 +29,17 @@ data class WeekVolume(
 )
 
 /**
- * @property weeks Consecutive weeks, each with at least [WEEKLY_STREAK_TARGET_DAYS] distinct workout days, counted
- * back from the current week. The current week counts once it reaches the target; until then it is skipped without
- * breaking the streak.
+ * @property weeks Consecutive weeks, each with at least [targetDays] distinct workout days, counted back from the
+ * current week. The current week counts once it reaches the target; until then it is skipped without breaking the
+ * streak.
  * @property daysThisWeek Distinct workout days in the current week so far (e.g. 2 for "2/4").
+ * @property targetDays Distinct workout days a week needs to count (e.g. 4 for "2/4"), see
+ * [UserSettings.weeklyStreakTargetDays].
  */
 data class WeeklyStreak(
     val weeks: Int,
     val daysThisWeek: Int,
+    val targetDays: Int,
 )
 
 /** First day of the week containing [date]. */
@@ -58,23 +61,30 @@ fun weeklyVolumes(workouts: List<Workout>, today: LocalDate, zone: ZoneId, weekF
 }
 
 /**
- * The [WeeklyStreak] as of [today]. [workouts] are finished workouts; two workouts on the same local day count as
- * one day.
+ * The [WeeklyStreak] as of [today] for weeks needing [targetDays] distinct workout days. [workouts] are finished
+ * workouts; two workouts on the same local day count as one day. [targetDays] must be positive.
  */
-fun weeklyStreak(workouts: List<Workout>, today: LocalDate, zone: ZoneId, weekFields: WeekFields): WeeklyStreak {
+fun weeklyStreak(
+    workouts: List<Workout>,
+    today: LocalDate,
+    zone: ZoneId,
+    weekFields: WeekFields,
+    targetDays: Int,
+): WeeklyStreak {
+    require(targetDays > 0) { "targetDays must be positive: $targetDays" }
     val daysByWeek = workouts.map { it.localDate(zone) }
         .distinct()
         .groupingBy { weekStart(it, weekFields) }
         .eachCount()
     val currentWeek = weekStart(today, weekFields)
     val daysThisWeek = daysByWeek[currentWeek] ?: 0
-    var weeks = if (daysThisWeek >= WEEKLY_STREAK_TARGET_DAYS) 1 else 0
+    var weeks = if (daysThisWeek >= targetDays) 1 else 0
     var week = currentWeek.minusWeeks(1)
-    while ((daysByWeek[week] ?: 0) >= WEEKLY_STREAK_TARGET_DAYS) {
+    while ((daysByWeek[week] ?: 0) >= targetDays) {
         weeks++
         week = week.minusWeeks(1)
     }
-    return WeeklyStreak(weeks, daysThisWeek)
+    return WeeklyStreak(weeks, daysThisWeek, targetDays)
 }
 
 /** Local date of [Workout.startedAt] in [zone]. */

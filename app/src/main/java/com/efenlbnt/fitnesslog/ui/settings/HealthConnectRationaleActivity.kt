@@ -1,10 +1,10 @@
 package com.efenlbnt.fitnesslog.ui.settings
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.StringRes
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -28,21 +28,33 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.efenlbnt.fitnesslog.R
+import com.efenlbnt.fitnesslog.domain.repository.SettingsRepository
+import com.efenlbnt.fitnesslog.ui.theme.AppThemedContent
 import com.efenlbnt.fitnesslog.ui.theme.FitnessLogTheme
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 /**
  * Explains what the app does with Health Connect data. Health Connect opens it from its permission screens (it is
  * declared as the permission rationale activity in the manifest).
+ *
+ * Like `MainActivity`, an [AppCompatActivity] so it is shown in the in-app language, and themed from the settings
+ * (theme and dynamic color) like the rest of the app.
  */
-class HealthConnectRationaleActivity : ComponentActivity() {
+@AndroidEntryPoint
+class HealthConnectRationaleActivity : AppCompatActivity() {
+
+    @Inject
+    lateinit var settingsRepository: SettingsRepository
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            FitnessLogTheme {
-                HealthConnectRationaleScreen(onCloseClick = ::finish)
-            }
+            val settings = settingsRepository.settings.collectAsStateWithLifecycle(initialValue = null).value
+            AppThemedContent(settings) { HealthConnectRationaleScreen(onCloseClick = ::finish) }
         }
     }
 }

@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,7 +44,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.efenlbnt.fitnesslog.R
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.SetField
+import com.efenlbnt.fitnesslog.domain.model.WeightUnit
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
+import com.efenlbnt.fitnesslog.ui.components.LocalWeightUnit
 import com.efenlbnt.fitnesslog.ui.components.PlaceholderContent
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.CancelEditClicked
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.EditClicked
@@ -332,6 +335,26 @@ private fun WorkoutDetailScreenPreview() {
             onBackClick = {},
             onDeleteClick = {},
         )
+    }
+}
+
+/** Weights, volumes and column headers converted from the stored kg to lb. */
+@PreviewLightDark
+@Composable
+private fun WorkoutDetailScreenPoundsPreview() {
+    FitnessLogTheme(dynamicColor = false) {
+        CompositionLocalProvider(LocalWeightUnit provides WeightUnit.LB) {
+            WorkoutDetailScreen(
+                uiState = WorkoutDetailUiState.Loaded(workout = previewWorkout),
+                name = "",
+                note = "",
+                exercises = emptyList(),
+                routineName = "",
+                onEvent = {},
+                onBackClick = {},
+                onDeleteClick = {},
+            )
+        }
     }
 }
 

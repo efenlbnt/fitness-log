@@ -9,9 +9,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.efenlbnt.fitnesslog.ui.components.LocalWeightUnit
 import com.efenlbnt.fitnesslog.ui.components.currentLocale
 import com.efenlbnt.fitnesslog.ui.components.formatSkeleton
-import com.efenlbnt.fitnesslog.ui.components.formatVolume
+import com.efenlbnt.fitnesslog.ui.components.formatWholeNumber
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
@@ -40,23 +41,25 @@ import kotlin.math.roundToInt
 
 /*
  * Vico charts of the progress tab. Both take a non-empty list (the caller shows an empty state instead) and use the
- * entry index as x, so every week / workout gets the same width and the whole chart fits without scrolling.
+ * entry index as x, so every week / workout gets the same width and the whole chart fits without scrolling. The y
+ * values are converted to the [LocalWeightUnit], so the axis gets round numbers in that unit.
  */
 
 private const val PAST_WEEK_ALPHA = 0.4f
 private const val AREA_ALPHA = 0.3f
 private const val VOLUME_LABEL_EVERY_WEEKS = 3
 private const val ONE_REP_MAX_LABELS = 4
-private const val ONE_REP_MAX_MIN_PADDING_KG = 5.0
+private const val ONE_REP_MAX_MIN_PADDING = 5.0
 private const val ONE_REP_MAX_PADDING_FRACTION = 0.1
-private const val ONE_REP_MAX_ROUNDING_KG = 10.0
+private const val ONE_REP_MAX_ROUNDING = 10.0
 
 /** Column chart of [weeks] (oldest first); the last one, the current week, is highlighted. */
 @Composable
 internal fun WeeklyVolumeChart(weeks: List<DatedValue>, modifier: Modifier = Modifier) {
     val locale = currentLocale()
-    val model = remember(weeks) {
-        CartesianChartModel(ColumnCartesianLayerModel.build { series(weeks.map { it.valueKg }) })
+    val unit = LocalWeightUnit.current
+    val model = remember(weeks, unit) {
+        CartesianChartModel(ColumnCartesianLayerModel.build { series(weeks.map { unit.fromKg(it.valueKg) }) })
     }
     val currentColor = MaterialTheme.colorScheme.primary
     val columnProvider = remember(currentColor, weeks.size) {
@@ -69,7 +72,7 @@ internal fun WeeklyVolumeChart(weeks: List<DatedValue>, modifier: Modifier = Mod
         )
     }
     val weekFormatter = remember(weeks, locale) { indexDateFormatter(weeks, "MMMd", locale) }
-    val volumeFormatter = remember(locale) { CartesianValueFormatter { _, y, _ -> formatVolume(y, locale) } }
+    val volumeFormatter = remember(locale) { CartesianValueFormatter { _, y, _ -> formatWholeNumber(y, locale) } }
     // Labels every third week, ending with the current one.
     val itemPlacer = remember(weeks.size) {
         HorizontalAxis.ItemPlacer.aligned(
@@ -95,8 +98,9 @@ internal fun WeeklyVolumeChart(weeks: List<DatedValue>, modifier: Modifier = Mod
 @Composable
 internal fun OneRepMaxChart(points: List<DatedValue>, modifier: Modifier = Modifier) {
     val locale = currentLocale()
-    val model = remember(points) {
-        CartesianChartModel(LineCartesianLayerModel.build { series(points.map { it.valueKg }) })
+    val unit = LocalWeightUnit.current
+    val model = remember(points, unit) {
+        CartesianChartModel(LineCartesianLayerModel.build { series(points.map { unit.fromKg(it.valueKg) }) })
     }
     val color = MaterialTheme.colorScheme.primary
     val line = LineCartesianLayer.rememberLine(
@@ -115,7 +119,7 @@ internal fun OneRepMaxChart(points: List<DatedValue>, modifier: Modifier = Modif
     // Over a year boundary, "Mar 4" would be ambiguous.
     val skeleton = if (points.first().date.year == points.last().date.year) "MMMd" else "yMMM"
     val dateFormatter = remember(points, locale) { indexDateFormatter(points, skeleton, locale) }
-    val weightFormatter = remember(locale) { CartesianValueFormatter { _, y, _ -> formatVolume(y, locale) } }
+    val weightFormatter = remember(locale) { CartesianValueFormatter { _, y, _ -> formatWholeNumber(y, locale) } }
     val itemPlacer = remember(points.size) {
         if (points.size == 1) {
             // The x range is -1..1 (see OneRepMaxRangeProvider): label only the point in the middle.
@@ -165,7 +169,7 @@ private class CurrentWeekColumnProvider(
 }
 
 /**
- * Y range around the data instead of from 0, so progress is visible, rounded to whole multiples of 10 kg. Padding
+ * Y range around the data instead of from 0, so progress is visible, rounded to whole multiples of 10. Padding
  * keeps a single point (or a flat line) inside a non-empty range; a single point is also centered horizontally
  * (the x positions around it are not labeled, see the item placer).
  */
@@ -177,11 +181,11 @@ private object OneRepMaxRangeProvider : CartesianLayerRangeProvider {
         if (minX == maxX) maxX + 1 else maxX
 
     override fun getMinY(minY: Double, maxY: Double, extraStore: ExtraStore): Double =
-        (floor((minY - padding(minY, maxY)) / ONE_REP_MAX_ROUNDING_KG) * ONE_REP_MAX_ROUNDING_KG).coerceAtLeast(0.0)
+        (floor((minY - padding(minY, maxY)) / ONE_REP_MAX_ROUNDING) * ONE_REP_MAX_ROUNDING).coerceAtLeast(0.0)
 
     override fun getMaxY(minY: Double, maxY: Double, extraStore: ExtraStore): Double =
-        ceil((maxY + padding(minY, maxY)) / ONE_REP_MAX_ROUNDING_KG) * ONE_REP_MAX_ROUNDING_KG
+        ceil((maxY + padding(minY, maxY)) / ONE_REP_MAX_ROUNDING) * ONE_REP_MAX_ROUNDING
 
     private fun padding(minY: Double, maxY: Double) =
-        maxOf((maxY - minY) * ONE_REP_MAX_PADDING_FRACTION, ONE_REP_MAX_MIN_PADDING_KG)
+        maxOf((maxY - minY) * ONE_REP_MAX_PADDING_FRACTION, ONE_REP_MAX_MIN_PADDING)
 }

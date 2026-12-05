@@ -84,7 +84,8 @@ class WorkoutFlowTest {
         click(hasText("Bench Press"))
         click(hasText(string(R.string.exercise_picker_add_count, 1)))
 
-        input(hasContentDescription(string(R.string.workout_field_weight, 1)), "82,5")
+        val weightField = string(R.string.workout_field_weight_in_unit, 1, string(R.string.weight_unit_kg))
+        input(hasContentDescription(weightField), "82,5")
         input(hasContentDescription(string(R.string.workout_field_reps, 1)), "8")
         val completeSet = hasContentDescription(string(R.string.workout_complete_set, 1))
         click(completeSet)

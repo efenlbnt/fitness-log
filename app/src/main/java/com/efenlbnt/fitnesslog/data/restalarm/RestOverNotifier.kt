@@ -13,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.efenlbnt.fitnesslog.MainActivity
 import com.efenlbnt.fitnesslog.R
+import com.efenlbnt.fitnesslog.data.locale.AppLanguageContext
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
@@ -23,6 +24,7 @@ interface RestOverNotifier {
 
 class NotificationRestOverNotifier @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val appLanguageContext: AppLanguageContext,
 ) : RestOverNotifier {
 
     override fun show() {
@@ -32,25 +34,26 @@ class NotificationRestOverNotifier @Inject constructor(
         ) {
             return
         }
-        createChannel()
+        val strings = appLanguageContext.get()
+        createChannel(strings)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_rest)
-            .setContentTitle(context.getString(R.string.rest_alarm_notification_title))
-            .setContentText(context.getString(R.string.rest_alarm_notification_text))
+            .setContentTitle(strings.getString(R.string.rest_alarm_notification_title))
+            .setContentText(strings.getString(R.string.rest_alarm_notification_text))
             .setContentIntent(openAppIntent())
             .setAutoCancel(true)
             .build()
         NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
     }
 
-    /** Creating an existing channel again only updates its name and description. */
-    private fun createChannel() {
+    /** Creating an existing channel again only updates its name and description (read from [strings]). */
+    private fun createChannel(strings: Context) {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            context.getString(R.string.rest_alarm_channel_name),
+            strings.getString(R.string.rest_alarm_channel_name),
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
-            description = context.getString(R.string.rest_alarm_channel_description)
+            description = strings.getString(R.string.rest_alarm_channel_description)
             enableVibration(true)
             vibrationPattern = VIBRATION_PATTERN_MS
         }

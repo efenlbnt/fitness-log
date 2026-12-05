@@ -42,6 +42,7 @@ import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.SetValueChanged
 import com.efenlbnt.fitnesslog.ui.workout.ExerciseMenu
 import com.efenlbnt.fitnesslog.ui.workout.SetTableRow
 import com.efenlbnt.fitnesslog.ui.workout.SetValueField
+import com.efenlbnt.fitnesslog.ui.workout.weightFieldLabel
 
 private val DeleteSetWidth = 48.dp
 
@@ -162,17 +163,12 @@ private fun EditSetRowContent(
         )
         when (type) {
             ExerciseType.WEIGHT_REPS, ExerciseType.BODYWEIGHT_REPS -> {
-                val weightLabel = if (type == ExerciseType.WEIGHT_REPS) {
-                    R.string.workout_field_weight
-                } else {
-                    R.string.workout_field_added_weight
-                }
                 SetValueField(
                     value = set.input.weight,
                     onValueChange = { onEvent(SetValueChanged(set.key, SetField.WEIGHT, it)) },
                     placeholder = null,
                     isError = SetField.WEIGHT in missingFields,
-                    label = stringResource(weightLabel, number),
+                    label = weightFieldLabel(type, number),
                     keyboardType = KeyboardType.Decimal,
                     modifier = Modifier.weight(1f),
                 )

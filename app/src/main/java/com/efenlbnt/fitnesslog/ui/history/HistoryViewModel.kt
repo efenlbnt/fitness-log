@@ -6,6 +6,7 @@ import com.efenlbnt.fitnesslog.domain.model.Workout
 import com.efenlbnt.fitnesslog.domain.model.duration
 import com.efenlbnt.fitnesslog.domain.model.volumeKg
 import com.efenlbnt.fitnesslog.domain.repository.WorkoutRepository
+import com.efenlbnt.fitnesslog.ui.components.runWrite
 import com.efenlbnt.fitnesslog.ui.history.HistoryUiEvent.DayClicked
 import com.efenlbnt.fitnesslog.ui.history.HistoryUiEvent.DayFilterCleared
 import com.efenlbnt.fitnesslog.ui.history.HistoryUiEvent.DeleteWorkout

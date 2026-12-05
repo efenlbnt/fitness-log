@@ -1,4 +1,4 @@
-package com.efenlbnt.fitnesslog.ui.history
+package com.efenlbnt.fitnesslog.ui.components
 
 import kotlin.coroutines.cancellation.CancellationException
 

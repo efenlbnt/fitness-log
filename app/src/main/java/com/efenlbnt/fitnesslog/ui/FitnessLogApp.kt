@@ -35,6 +35,7 @@ import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailScreen
 import com.efenlbnt.fitnesslog.ui.navigation.ExercisePickerRoute
 import com.efenlbnt.fitnesslog.ui.navigation.ExercisesRoute
 import com.efenlbnt.fitnesslog.ui.navigation.HistoryRoute
+import com.efenlbnt.fitnesslog.ui.navigation.LicensesRoute
 import com.efenlbnt.fitnesslog.ui.navigation.ProgressRoute
 import com.efenlbnt.fitnesslog.ui.navigation.RoutineEditorRoute
 import com.efenlbnt.fitnesslog.ui.navigation.SettingsRoute
@@ -44,6 +45,7 @@ import com.efenlbnt.fitnesslog.ui.navigation.WorkoutRoute
 import com.efenlbnt.fitnesslog.ui.progress.ProgressScreen
 import com.efenlbnt.fitnesslog.ui.resttimer.RestTimerHost
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorScreen
+import com.efenlbnt.fitnesslog.ui.settings.LicensesScreen
 import com.efenlbnt.fitnesslog.ui.settings.SettingsScreen
 import com.efenlbnt.fitnesslog.ui.theme.FitnessLogTheme
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutScreen
@@ -59,7 +61,8 @@ fun FitnessLogApp(
     val showBottomBar = currentDestination?.let {
         it.hasRoute(ExercisePickerRoute::class) ||
             it.hasRoute(RoutineEditorRoute::class) ||
-            it.hasRoute(WorkoutDetailRoute::class)
+            it.hasRoute(WorkoutDetailRoute::class) ||
+            it.hasRoute(LicensesRoute::class)
     } != true
 
     Scaffold(
@@ -148,7 +151,12 @@ fun FitnessLogApp(
                 )
             }
             composable<ProgressRoute> { ProgressScreen() }
-            composable<SettingsRoute> { SettingsScreen() }
+            composable<SettingsRoute> {
+                SettingsScreen(onLicensesClick = dropUnlessResumed { navController.navigate(LicensesRoute) })
+            }
+            composable<LicensesRoute> {
+                LicensesScreen(onBackClick = dropUnlessResumed { navController.popBackStack() })
+            }
         }
     }
 }

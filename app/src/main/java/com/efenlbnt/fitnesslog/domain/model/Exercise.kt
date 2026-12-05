@@ -1,10 +1,12 @@
 package com.efenlbnt.fitnesslog.domain.model
 
+import java.util.Locale
+
 /**
  * An exercise from the library.
  *
  * Built-in exercises carry an English [name] and a Turkish [nameTr]. Custom exercises have a single
- * [name] (shown in every language) and `nameTr = null`. Which name to display is a UI decision.
+ * [name] (shown in every language) and `nameTr = null`. The shown name is [displayName].
  *
  * @property id `0` until persisted.
  * @property name English name for built-in exercises; the user-entered name for custom ones.
@@ -23,3 +25,8 @@ data class Exercise(
     val isCustom: Boolean,
     val isArchived: Boolean = false,
 )
+
+/** Name shown in the app language [locale]: Turkish shows `nameTr ?: name`, any other language shows `name`. */
+fun Exercise.displayName(locale: Locale): String = if (locale.language == TURKISH) nameTr ?: name else name
+
+private const val TURKISH = "tr"

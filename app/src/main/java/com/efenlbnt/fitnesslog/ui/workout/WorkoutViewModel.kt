@@ -10,10 +10,13 @@ import com.efenlbnt.fitnesslog.domain.model.ActiveWorkout
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.Routine
 import com.efenlbnt.fitnesslog.domain.model.SetField
+import com.efenlbnt.fitnesslog.domain.model.WeightUnit
 import com.efenlbnt.fitnesslog.domain.model.Workout
 import com.efenlbnt.fitnesslog.domain.model.WorkoutExercise
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
+import com.efenlbnt.fitnesslog.domain.model.displayName
 import com.efenlbnt.fitnesslog.domain.repository.RoutineRepository
+import com.efenlbnt.fitnesslog.domain.repository.SettingsRepository
 import com.efenlbnt.fitnesslog.domain.repository.WorkoutRepository
 import com.efenlbnt.fitnesslog.domain.usecase.AddExercisesToWorkoutUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.CompleteSetResult
@@ -26,7 +29,7 @@ import com.efenlbnt.fitnesslog.domain.usecase.ObserveActiveWorkoutUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.SaveWorkoutAsRoutineUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.StartWorkoutFromRoutineUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.StartWorkoutUseCase
-import com.efenlbnt.fitnesslog.ui.exercises.displayName
+import com.efenlbnt.fitnesslog.ui.components.AppLocale
 import com.efenlbnt.fitnesslog.ui.records.RecordCelebration
 import com.efenlbnt.fitnesslog.ui.records.toCelebration
 import com.efenlbnt.fitnesslog.ui.routines.RoutineSummaryUi
@@ -78,8 +81,11 @@ import kotlinx.coroutines.sync.withLock
  * set is seen; after that the typed text wins (it may not be parseable, e.g. "82,"), except that completing a set
  * writes the saved values back. The same goes for the routine name field ([routineName]).
  *
- * @param currentLocale App language, for exercise names and the decimal separator of weights. Tests pass a fixed
- * locale through this internal constructor.
+ * Weights are typed in the unit from the settings and stored in kg. When the unit or the app language changes, the
+ * weight texts are rewritten from the stored values without writing anything, so the stored kg do not drift.
+ *
+ * @param locale App language, for exercise names, the order of routines and the decimal separator of weights. Tests
+ * pass their own flow through this internal constructor.
  */
 // One use case per action, all injected by Hilt.
 @Suppress("LongParameterList")
@@ -96,7 +102,8 @@ class WorkoutViewModel internal constructor(
     private val detectNewRecords: DetectNewRecordsUseCase,
     private val repository: WorkoutRepository,
     routineRepository: RoutineRepository,
-    private val currentLocale: () -> Locale,
+    settingsRepository: SettingsRepository,
+    private val locale: StateFlow<Locale>,
 ) : ViewModel() {
 
     @Inject
@@ -112,6 +119,8 @@ class WorkoutViewModel internal constructor(
         detectNewRecords: DetectNewRecordsUseCase,
         repository: WorkoutRepository,
         routineRepository: RoutineRepository,
+        settingsRepository: SettingsRepository,
+        appLocale: AppLocale,
     ) : this(
         observeActiveWorkout,
         startWorkout,
@@ -124,7 +133,8 @@ class WorkoutViewModel internal constructor(
         detectNewRecords,
         repository,
         routineRepository,
-        { Locale.getDefault() },
+        settingsRepository,
+        appLocale.locale,
     )
 
     /**
@@ -137,6 +147,11 @@ class WorkoutViewModel internal constructor(
 
     /** Field texts by set id. A set without an entry has empty fields. */
     val setInputs: Map<Long, SetInput> get() = inputs
+
+    /** kg until the settings have been read; the texts are rewritten once they are. */
+    private val weightFormat: StateFlow<WeightInputFormat> =
+        combine(settingsRepository.settings.map { it.weightUnit }, locale, ::WeightInputFormat)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, WeightInputFormat(WeightUnit.KG, locale.value))
 
     private val missingFields = MutableStateFlow<Map<Long, Set<SetField>>>(emptyMap())
     private val dialog = MutableStateFlow<WorkoutDialog?>(null)
@@ -167,15 +182,19 @@ class WorkoutViewModel internal constructor(
         startScreen,
         missingFields,
         dialog,
-        routineRepository.observeRoutines(),
-    ) { loaded, start, missing, dialog, routines ->
+        combine(routineRepository.observeRoutines(), locale, ::Pair),
+    ) { loaded, start, missing, dialog, (routines, locale) ->
         val active = loaded?.workout
         when {
             loaded == null -> WorkoutUiState.Loading
-            active == null -> start.copy(routines = routines.toSummaries(currentLocale()))
-            else -> active.toUiState(missing, dialog, currentLocale())
+            active == null -> start.copy(routines = routines.toSummaries(locale))
+            else -> active.toUiState(missing, dialog, locale)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), WorkoutUiState.Loading)
+
+    init {
+        viewModelScope.launch { weightFormat.collect(::rewriteWeights) }
+    }
 
     @Suppress("CyclomaticComplexMethod") // Flat dispatch: one branch per event, the logic is in the handlers.
     fun onEvent(event: WorkoutUiEvent) {
@@ -204,10 +223,10 @@ class WorkoutViewModel internal constructor(
     /** Takes over sets seen for the first time and forgets removed ones. */
     private fun syncSets(active: ActiveWorkout?) {
         val stored = active?.workout?.exercises.orEmpty().flatMap { it.sets }
-        val locale = currentLocale()
+        val format = weightFormat.value
         stored.filter { it.id !in sets }.forEach { set ->
             sets[set.id] = set
-            inputs[set.id] = set.toInput(locale)
+            inputs[set.id] = set.toInput(format)
         }
         val storedIds = stored.mapTo(HashSet()) { it.id }
         (sets.keys - storedIds).forEach { id ->
@@ -245,6 +264,14 @@ class WorkoutViewModel internal constructor(
         }
     }
 
+    /** Writes the weight texts from the latest values in [format]; nothing is saved. */
+    private fun rewriteWeights(format: WeightInputFormat) {
+        sets.forEach { (id, set) ->
+            val weight = set.weightKg?.let { formatWeight(it, format) }.orEmpty()
+            inputs[id] = (inputs[id] ?: SetInput()).copy(weight = weight)
+        }
+    }
+
     private fun changeInput(setId: Long, field: SetField, text: String) {
         val stored = sets[setId] ?: return
         val type = current?.locate(setId)?.first?.exercise?.type ?: return
@@ -259,7 +286,7 @@ class WorkoutViewModel internal constructor(
             if (remaining.isEmpty()) missing - setId else missing + (setId to remaining)
         }
         val updated = when (field) {
-            SetField.WEIGHT -> stored.copy(weightKg = parseWeightKg(text))
+            SetField.WEIGHT -> stored.copy(weightKg = parseWeightKg(text, weightFormat.value.unit))
             SetField.REPS -> stored.copy(reps = parseReps(text))
             SetField.DURATION -> stored.copy(durationSec = parseDurationSec(text))
         }
@@ -280,7 +307,7 @@ class WorkoutViewModel internal constructor(
         when (val result = completeSet.prepare(set, workoutExercise.exercise.type, hint)) {
             is CompleteSetResult.Completed -> {
                 sets[set.id] = result.set
-                inputs[set.id] = result.set.toInput(currentLocale())
+                inputs[set.id] = result.set.toInput(weightFormat.value)
                 missingFields.update { it - set.id }
                 write { completeSet.save(result.set, workoutExercise.restSec) }
             }
@@ -335,7 +362,7 @@ class WorkoutViewModel internal constructor(
      */
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
     private suspend fun recordCelebration(workoutId: Long): RecordCelebration? = try {
-        detectNewRecords(workoutId).toCelebration(currentLocale())
+        detectNewRecords(workoutId).toCelebration(locale.value)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -459,8 +486,8 @@ private fun WorkoutSet.valueOf(field: SetField): Any? = when (field) {
     SetField.DURATION -> durationSec
 }
 
-internal fun WorkoutSet.toInput(locale: Locale) = SetInput(
-    weight = weightKg?.let { formatWeight(it, locale) }.orEmpty(),
+internal fun WorkoutSet.toInput(format: WeightInputFormat) = SetInput(
+    weight = weightKg?.let { formatWeight(it, format) }.orEmpty(),
     reps = reps?.toString().orEmpty(),
     // Seconds, not "1:30": the number keyboard has no ":" and editing "1:30" would break it.
     duration = durationSec?.toString().orEmpty(),

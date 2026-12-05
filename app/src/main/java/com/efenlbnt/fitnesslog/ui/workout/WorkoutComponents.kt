@@ -56,7 +56,10 @@ import androidx.compose.ui.unit.dp
 import com.efenlbnt.fitnesslog.R
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.SetField
+import com.efenlbnt.fitnesslog.domain.model.WeightUnit
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
+import com.efenlbnt.fitnesslog.ui.components.LocalWeightUnit
+import com.efenlbnt.fitnesslog.ui.components.weightText
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.AddSetClicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DeleteSetClicked
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutUiEvent.DurationChanged
@@ -150,12 +153,7 @@ private fun SetTableHeader(type: ExerciseType) {
         HeaderCell(text = stringResource(R.string.workout_column_previous), modifier = Modifier.weight(1f))
         when (type) {
             ExerciseType.WEIGHT_REPS, ExerciseType.BODYWEIGHT_REPS -> {
-                val weightLabel = if (type == ExerciseType.WEIGHT_REPS) {
-                    R.string.workout_column_weight
-                } else {
-                    R.string.workout_column_added_weight
-                }
-                HeaderCell(text = stringResource(weightLabel), modifier = Modifier.width(FieldWidth))
+                HeaderCell(text = weightColumnLabel(type), modifier = Modifier.width(FieldWidth))
                 HeaderCell(text = stringResource(R.string.workout_column_reps), modifier = Modifier.width(FieldWidth))
             }
 
@@ -201,6 +199,7 @@ private fun SetRow(
     onEvent: (WorkoutUiEvent) -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
+    val unit = LocalWeightUnit.current
     val rowColor = if (set.completed) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = COMPLETED_ROW_ALPHA)
     } else {
@@ -209,7 +208,7 @@ private fun SetRow(
     SetTableRow(modifier = Modifier.background(rowColor)) {
         SetNumber(number = set.number, onDeleteClick = { onEvent(DeleteSetClicked(set.setId)) })
         Text(
-            text = previousText(set.previous, type, locale),
+            text = previousText(set.previous, type, unit, locale),
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -219,17 +218,12 @@ private fun SetRow(
         )
         when (type) {
             ExerciseType.WEIGHT_REPS, ExerciseType.BODYWEIGHT_REPS -> {
-                val weightLabel = if (type == ExerciseType.WEIGHT_REPS) {
-                    R.string.workout_field_weight
-                } else {
-                    R.string.workout_field_added_weight
-                }
                 SetValueField(
                     value = input.weight,
                     onValueChange = { onEvent(WeightChanged(set.setId, it)) },
-                    placeholder = set.hint?.weightKg?.let { formatWeight(it, locale) },
+                    placeholder = set.hint?.weightKg?.let { formatWeight(it, unit, locale) },
                     isError = SetField.WEIGHT in set.missingFields,
-                    label = stringResource(weightLabel, set.number),
+                    label = weightFieldLabel(type, set.number),
                     keyboardType = KeyboardType.Decimal,
                     modifier = Modifier.width(FieldWidth),
                 )
@@ -357,20 +351,20 @@ internal fun SetValueField(
     )
 }
 
-/** "80 kg × 8", "+10 kg × 8", "8 reps" or "1:30"; "—" if there is no previous set. */
+/** "80 kg × 8", "+10 lb × 8", "8 reps" or "1:30"; "—" if there is no previous set. */
 @Composable
-private fun previousText(set: WorkoutSet?, type: ExerciseType, locale: Locale): String {
-    val weight = set?.weightKg?.let { formatWeight(it, locale) }
+private fun previousText(set: WorkoutSet?, type: ExerciseType, unit: WeightUnit, locale: Locale): String {
+    val weight = set?.weightKg?.let { weightText(formatWeight(it, unit, locale)) }
     val reps = set?.reps
     val duration = set?.durationSec
     return when {
         type == ExerciseType.DURATION && duration != null -> formatDuration(duration)
 
         type == ExerciseType.WEIGHT_REPS && weight != null && reps != null ->
-            stringResource(R.string.workout_previous_weight_reps, weight, reps)
+            stringResource(R.string.workout_previous_weight_with_reps, weight, reps)
 
         type == ExerciseType.BODYWEIGHT_REPS && reps != null && set.weightKg?.let { it > 0 } == true ->
-            stringResource(R.string.workout_previous_added_weight_reps, weight.orEmpty(), reps)
+            stringResource(R.string.workout_previous_added_weight_with_reps, weight.orEmpty(), reps)
 
         type == ExerciseType.BODYWEIGHT_REPS && reps != null ->
             pluralStringResource(R.plurals.workout_previous_reps, reps, reps)

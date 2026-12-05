@@ -3,6 +3,7 @@ package com.efenlbnt.fitnesslog.ui.history
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.Routine
 import com.efenlbnt.fitnesslog.domain.model.SetField
+import com.efenlbnt.fitnesslog.domain.model.WeightUnit
 import com.efenlbnt.fitnesslog.domain.model.Workout
 import com.efenlbnt.fitnesslog.domain.model.WorkoutExercise
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
@@ -14,6 +15,7 @@ import com.efenlbnt.fitnesslog.domain.usecase.bench
 import com.efenlbnt.fitnesslog.domain.usecase.plank
 import com.efenlbnt.fitnesslog.domain.usecase.pullUp
 import com.efenlbnt.fitnesslog.fake.FakeRoutineRepository
+import com.efenlbnt.fitnesslog.fake.FakeSettingsRepository
 import com.efenlbnt.fitnesslog.fake.FakeWorkoutRepository
 import com.efenlbnt.fitnesslog.testutil.MainDispatcherRule
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.AddSetClicked
@@ -41,6 +43,7 @@ import java.util.Locale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -99,6 +102,8 @@ class WorkoutDetailViewModelTest {
     )
 
     private val routineRepository = FakeRoutineRepository()
+    private val settings = FakeSettingsRepository()
+    private val locale = MutableStateFlow(Locale.forLanguageTag("tr"))
     private lateinit var repository: WorkoutRepository
     private lateinit var viewModel: WorkoutDetailViewModel
 
@@ -114,7 +119,8 @@ class WorkoutDetailViewModelTest {
             saveEditedWorkout = SaveEditedWorkoutUseCase(repository),
             saveWorkoutAsRoutine = SaveWorkoutAsRoutineUseCase(repository, routineRepository),
             zone = { ZoneId.of("Europe/Istanbul") },
-            currentLocale = { Locale.forLanguageTag("tr") },
+            settingsRepository = settings,
+            locale = locale,
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
     }
@@ -362,6 +368,104 @@ class WorkoutDetailViewModelTest {
         assertEquals("Felt strong", viewModel.note)
     }
 
+    // Weight unit and language
+
+    @Test
+    fun editInPounds_showsTheStoredKgInPounds_andSavingOtherChangesKeepsThemExactly() = runTest {
+        settings.setWeightUnit(WeightUnit.LB)
+        createViewModel()
+        viewModel.onEvent(EditClicked)
+        assertEquals(listOf("132,28", "137,79"), viewModel.exercises[0].sets.map { it.input.weight })
+
+        viewModel.onEvent(SetValueChanged(100, SetField.REPS, "9"))
+        viewModel.onEvent(SaveClicked)
+
+        val benchSets = stored()!!.exercises[0].sets
+        assertEquals(listOf(60.0 to 9, 62.5 to 6), benchSets.map { it.weightKg to it.reps })
+    }
+
+    @Test
+    fun weightTypedInPounds_isSavedInKg_andShownAsTypedWhenEditingAgain() = runTest {
+        settings.setWeightUnit(WeightUnit.LB)
+        createViewModel()
+        viewModel.onEvent(EditClicked)
+
+        viewModel.onEvent(SetValueChanged(100, SetField.WEIGHT, "135"))
+        viewModel.onEvent(SaveClicked)
+        viewModel.onEvent(EditClicked)
+
+        assertEquals(WeightUnit.LB.toKg(135.0), stored()!!.exercises[0].sets[0].weightKg!!, 0.0)
+        assertEquals("135", viewModel.exercises[0].sets[0].input.weight)
+    }
+
+    @Test
+    fun changingTheUnitWhileEditing_rewritesTheWeights_withoutCountingAsAChange() = runTest {
+        val fake = FakeWorkoutRepository(workouts = listOf(pushDay))
+        var updateCount = 0
+        val countingUpdates = object : WorkoutRepository by fake {
+            override suspend fun updateFinishedWorkout(workout: Workout) {
+                updateCount++
+                fake.updateFinishedWorkout(workout)
+            }
+        }
+        createViewModel(repository = countingUpdates)
+        viewModel.onEvent(EditClicked)
+
+        settings.setWeightUnit(WeightUnit.LB)
+        assertEquals(listOf("132,28", "137,79"), viewModel.exercises[0].sets.map { it.input.weight })
+        settings.setWeightUnit(WeightUnit.KG)
+        assertEquals(listOf("60", "62,5"), viewModel.exercises[0].sets.map { it.input.weight })
+        settings.setWeightUnit(WeightUnit.LB)
+        viewModel.onEvent(SaveClicked)
+
+        assertNull(edit)
+        assertEquals(0, updateCount)
+        assertEquals(pushDay, stored())
+    }
+
+    @Test
+    fun changingTheUnitWhileEditing_convertsATypedWeight() = runTest {
+        createViewModel()
+        viewModel.onEvent(EditClicked)
+        viewModel.onEvent(SetValueChanged(101, SetField.WEIGHT, "70"))
+
+        settings.setWeightUnit(WeightUnit.LB)
+
+        // 70 kg = 154.32 lb; the untouched 60 kg is rewritten from the stored value.
+        assertEquals(listOf("132,28", "154,32"), viewModel.exercises[0].sets.map { it.input.weight })
+    }
+
+    @Test
+    fun changingTheUnitTwiceWhileEditing_keepsATypedWeightExact() = runTest {
+        settings.setWeightUnit(WeightUnit.LB)
+        createViewModel()
+        viewModel.onEvent(EditClicked)
+        viewModel.onEvent(SetValueChanged(101, SetField.WEIGHT, "135"))
+
+        settings.setWeightUnit(WeightUnit.KG)
+        assertEquals("61,23", viewModel.exercises[0].sets[1].input.weight)
+        settings.setWeightUnit(WeightUnit.LB)
+        assertEquals("135", viewModel.exercises[0].sets[1].input.weight)
+        viewModel.onEvent(SaveClicked)
+
+        assertEquals(WeightUnit.LB.toKg(135.0), stored()!!.exercises[0].sets[1].weightKg!!, 0.0)
+        assertEquals(60.0, stored()!!.exercises[0].sets[0].weightKg!!, 0.0)
+    }
+
+    @Test
+    fun changingTheLanguage_renamesTheExercises_andRewritesTheEditor() = runTest {
+        createViewModel()
+        viewModel.onEvent(EditClicked)
+
+        locale.value = Locale.forLanguageTag("en")
+
+        assertEquals("Bench Press", loaded.workout.exercises[0].name)
+        assertEquals("Bench Press", viewModel.exercises[0].name)
+        assertEquals(listOf("60", "62.5"), viewModel.exercises[0].sets.map { it.input.weight })
+        viewModel.onEvent(CancelEditClicked)
+        assertNull(edit)
+    }
+
     // Save as routine
 
     @Test
@@ -436,7 +540,8 @@ class WorkoutDetailViewModelTest {
             saveEditedWorkout = SaveEditedWorkoutUseCase(repository),
             saveWorkoutAsRoutine = SaveWorkoutAsRoutineUseCase(repository, failingRoutines),
             zone = { ZoneId.of("Europe/Istanbul") },
-            currentLocale = { Locale.forLanguageTag("tr") },
+            settingsRepository = settings,
+            locale = locale,
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
 

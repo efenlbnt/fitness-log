@@ -8,6 +8,7 @@ import com.efenlbnt.fitnesslog.domain.usecase.plank
 import com.efenlbnt.fitnesslog.domain.usecase.pullUp
 import com.efenlbnt.fitnesslog.fake.FakeExerciseRepository
 import com.efenlbnt.fitnesslog.fake.FakeRoutineRepository
+import com.efenlbnt.fitnesslog.fake.FakeSettingsRepository
 import com.efenlbnt.fitnesslog.testutil.MainDispatcherRule
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.BackClicked
 import com.efenlbnt.fitnesslog.ui.routines.RoutineEditorUiEvent.DeleteClicked
@@ -27,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -65,12 +67,12 @@ class RoutineEditorViewModelTest {
 
     private val exerciseRepository = FakeExerciseRepository(listOf(bench, pullUp, plank))
     private var routineRepository = FakeRoutineRepository()
+    private val settings = FakeSettingsRepository()
+    private val locale = MutableStateFlow(Locale.ENGLISH)
     private lateinit var viewModel: RoutineEditorViewModel
 
     private fun createViewModel(routineId: Long = 0) {
-        viewModel = RoutineEditorViewModel(routineId, routineRepository, exerciseRepository) {
-            Locale.forLanguageTag("en")
-        }
+        viewModel = RoutineEditorViewModel(routineId, routineRepository, exerciseRepository, settings, locale)
     }
 
     private val state get() = viewModel.uiState.value
@@ -111,6 +113,33 @@ class RoutineEditorViewModelTest {
             ),
             saved.exercisesWithoutIds(),
         )
+    }
+
+    @Test
+    fun restPlaceholder_isTheDefaultRestFromTheSettings_andFollowsItsChanges() = runTest {
+        settings.setDefaultRestSec(120)
+        createViewModel()
+        assertEquals(120, state.defaultRestSec)
+
+        settings.setDefaultRestSec(45)
+
+        assertEquals(45, state.defaultRestSec)
+    }
+
+    @Test
+    fun languageChange_renamesTheRows_withoutCountingAsAChange() = runTest {
+        val benchTr = bench.copy(nameTr = "Göğüs Pres")
+        val routine = pushDay.copy(exercises = listOf(pushDay.exercises[0].copy(exercise = benchTr)))
+        routineRepository = FakeRoutineRepository(listOf(routine))
+        createViewModel(routine.id)
+        assertEquals(listOf("Bench Press"), viewModel.exercises.map { it.name })
+
+        locale.value = Locale.forLanguageTag("tr")
+
+        assertEquals(listOf("Göğüs Pres"), viewModel.exercises.map { it.name })
+        viewModel.onEvent(BackClicked)
+        assertNull(state.dialog)
+        assertTrue(state.isClosed)
     }
 
     @Test
@@ -241,7 +270,7 @@ class RoutineEditorViewModelTest {
                 emitAll(slowRepository.observeRoutine(id))
             }
         }
-        viewModel = RoutineEditorViewModel(pushDay.id, delayed, exerciseRepository) { Locale.forLanguageTag("en") }
+        viewModel = RoutineEditorViewModel(pushDay.id, delayed, exerciseRepository, settings, locale)
 
         viewModel.onEvent(ExercisesPicked(listOf(pullUp.id)))
         assertTrue(state.isLoading)

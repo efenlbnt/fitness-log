@@ -9,12 +9,15 @@ import com.efenlbnt.fitnesslog.domain.model.volumeKg
 import com.efenlbnt.fitnesslog.domain.model.weekStart
 import com.efenlbnt.fitnesslog.domain.model.weeklyStreak
 import com.efenlbnt.fitnesslog.domain.model.weeklyVolumes
+import com.efenlbnt.fitnesslog.domain.repository.SettingsRepository
 import com.efenlbnt.fitnesslog.domain.repository.WorkoutRepository
 import java.time.Clock
 import java.time.ZoneId
 import java.time.temporal.WeekFields
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /**
@@ -22,7 +25,7 @@ import kotlinx.coroutines.flow.map
  *
  * @property workoutsThisWeek Finished workouts started in the current week.
  * @property volumeThisWeekKg Total volume of those workouts.
- * @property streak Weekly streak and the current week's day progress.
+ * @property streak Weekly streak, the current week's day progress and the target from the settings.
  * @property weeklyVolumes Last 12 weeks, oldest first, empty weeks as 0 (see
  * [com.efenlbnt.fitnesslog.domain.model.weeklyVolumes]).
  * @property exercises Exercises that can be selected for the e1RM chart, most recently performed first (see
@@ -37,13 +40,14 @@ data class ProgressOverview(
 )
 
 /**
- * Observes the [ProgressOverview], recomputed whenever finished workouts change.
+ * Observes the [ProgressOverview], recomputed whenever finished workouts or the weekly streak target setting change.
  *
  * Computed in memory from all finished workouts: at personal scale (hundreds of workouts with their sets) this is
  * cheap, keeps the rules in plain, unit-tested Kotlin, and needs no extra queries or schema changes.
  */
 class ObserveProgressOverviewUseCase @Inject constructor(
     private val repository: WorkoutRepository,
+    private val settingsRepository: SettingsRepository,
     private val clock: Clock,
 ) {
     /**
@@ -51,14 +55,17 @@ class ObserveProgressOverviewUseCase @Inject constructor(
      * @param weekFields Week definition, e.g. `WeekFields.of(locale)` (first day of week as in the History calendar).
      */
     operator fun invoke(zone: ZoneId, weekFields: WeekFields): Flow<ProgressOverview> =
-        repository.observeFinishedWorkouts().map { workouts ->
+        combine(
+            repository.observeFinishedWorkouts(),
+            settingsRepository.settings.map { it.weeklyStreakTargetDays }.distinctUntilChanged(),
+        ) { workouts, streakTargetDays ->
             val today = clock.instant().atZone(zone).toLocalDate()
             val currentWeek = weekStart(today, weekFields)
             val thisWeek = workouts.filter { weekStart(it.localDate(zone), weekFields) == currentWeek }
             ProgressOverview(
                 workoutsThisWeek = thisWeek.size,
                 volumeThisWeekKg = thisWeek.sumOf { it.volumeKg },
-                streak = weeklyStreak(workouts, today, zone, weekFields),
+                streak = weeklyStreak(workouts, today, zone, weekFields, streakTargetDays),
                 weeklyVolumes = weeklyVolumes(workouts, today, zone, weekFields),
                 exercises = exercisesWithOneRepMax(workouts),
             )

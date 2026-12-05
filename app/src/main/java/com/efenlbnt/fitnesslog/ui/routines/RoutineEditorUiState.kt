@@ -1,5 +1,7 @@
 package com.efenlbnt.fitnesslog.ui.routines
 
+import com.efenlbnt.fitnesslog.domain.model.DEFAULT_REST_SEC
+
 /** Maximum length of a routine name, after trimming. */
 const val ROUTINE_NAME_MAX_LENGTH = 50
 
@@ -10,7 +12,7 @@ internal const val DEFAULT_TARGET_SETS = 3
 /** Allowed target reps; an empty field means "no target". */
 internal val TARGET_REPS_RANGE = 1..100
 
-/** Allowed rest time in seconds; an empty field means the default rest time. */
+/** Allowed rest time in seconds; an empty field means the default rest time from the settings. */
 internal val REST_SEC_RANGE = 0..600
 
 /**
@@ -25,6 +27,7 @@ internal val REST_SEC_RANGE = 0..600
  * @property dialog Confirmation dialog to show, `null` if none.
  * @property isSaving `true` while the routine is being saved or deleted; saving again is ignored meanwhile.
  * @property isClosed The editor is done (saved, deleted or left); the screen should navigate back.
+ * @property defaultRestSec Rest time from the settings, used for rows with an empty rest field (shown as placeholder).
  */
 data class RoutineEditorUiState(
     val isNew: Boolean,
@@ -35,6 +38,7 @@ data class RoutineEditorUiState(
     val dialog: RoutineEditorDialog? = null,
     val isSaving: Boolean = false,
     val isClosed: Boolean = false,
+    val defaultRestSec: Int = DEFAULT_REST_SEC,
 )
 
 enum class RoutineNameError {

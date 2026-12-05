@@ -2,10 +2,9 @@ package com.efenlbnt.fitnesslog.ui.exercises
 
 import com.efenlbnt.fitnesslog.domain.model.Exercise
 import com.efenlbnt.fitnesslog.domain.model.MuscleGroup
+import com.efenlbnt.fitnesslog.domain.model.displayName
 import java.text.Collator
 import java.util.Locale
-
-private const val TURKISH = "tr"
 
 /**
  * Normalizes text for search and duplicate-name checks: trims, folds case and treats the Turkish
@@ -17,9 +16,6 @@ internal fun String.normalizeForSearch(): String = trim()
     .replace('I', 'i')
     .replace('ı', 'i')
     .lowercase(Locale.ROOT)
-
-/** Name shown in the app language: Turkish shows `nameTr ?: name`, any other language shows `name`. */
-internal fun Exercise.displayName(locale: Locale): String = if (locale.language == TURKISH) nameTr ?: name else name
 
 /**
  * Filters by [muscleGroup] (all if `null`) AND [query], then groups in [MuscleGroup] order. Within a group,

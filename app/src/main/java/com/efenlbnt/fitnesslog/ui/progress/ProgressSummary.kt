@@ -21,10 +21,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.efenlbnt.fitnesslog.R
-import com.efenlbnt.fitnesslog.domain.model.WEEKLY_STREAK_TARGET_DAYS
+import com.efenlbnt.fitnesslog.ui.components.LocalWeightUnit
 import com.efenlbnt.fitnesslog.ui.components.currentLocale
 import com.efenlbnt.fitnesslog.ui.components.formatVolume
-import com.efenlbnt.fitnesslog.ui.components.kgText
+import com.efenlbnt.fitnesslog.ui.components.weightText
 
 @Composable
 internal fun WeekSummary(uiState: ProgressUiState) {
@@ -39,10 +39,14 @@ internal fun WeekSummary(uiState: ProgressUiState) {
             )
             StatTile(
                 label = stringResource(R.string.progress_volume_this_week),
-                value = kgText(formatVolume(uiState.volumeThisWeekKg, currentLocale())),
+                value = weightText(formatVolume(uiState.volumeThisWeekKg, LocalWeightUnit.current, currentLocale())),
             )
         }
-        StreakCard(weeks = uiState.streakWeeks, daysThisWeek = uiState.streakDaysThisWeek)
+        StreakCard(
+            weeks = uiState.streakWeeks,
+            daysThisWeek = uiState.streakDaysThisWeek,
+            targetDays = uiState.streakTargetDays,
+        )
     }
 }
 
@@ -58,7 +62,7 @@ private fun RowScope.StatTile(label: String, value: String) {
 }
 
 @Composable
-private fun StreakCard(weeks: Int, daysThisWeek: Int) {
+private fun StreakCard(weeks: Int, daysThisWeek: Int, targetDays: Int) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
@@ -79,23 +83,21 @@ private fun StreakCard(weeks: Int, daysThisWeek: Int) {
                     )
                 }
                 Text(
-                    text = if (daysThisWeek >= WEEKLY_STREAK_TARGET_DAYS) {
+                    text = if (daysThisWeek >= targetDays) {
                         stringResource(R.string.progress_streak_days_reached, daysThisWeek)
                     } else {
-                        stringResource(R.string.progress_streak_days, daysThisWeek, WEEKLY_STREAK_TARGET_DAYS)
+                        stringResource(R.string.progress_streak_days, daysThisWeek, targetDays)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
             LinearProgressIndicator(
-                progress = {
-                    daysThisWeek.coerceAtMost(WEEKLY_STREAK_TARGET_DAYS) / WEEKLY_STREAK_TARGET_DAYS.toFloat()
-                },
+                progress = { daysThisWeek.coerceAtMost(targetDays) / targetDays.toFloat() },
                 modifier = Modifier.fillMaxWidth(),
             )
             if (weeks == 0) {
                 Text(
-                    text = stringResource(R.string.progress_streak_hint, WEEKLY_STREAK_TARGET_DAYS),
+                    text = stringResource(R.string.progress_streak_hint, targetDays),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -31,9 +31,10 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.efenlbnt.fitnesslog.R
 import com.efenlbnt.fitnesslog.domain.model.RecordType
+import com.efenlbnt.fitnesslog.ui.components.LocalWeightUnit
 import com.efenlbnt.fitnesslog.ui.components.currentLocale
 import com.efenlbnt.fitnesslog.ui.components.formatRecordValue
-import com.efenlbnt.fitnesslog.ui.components.kgText
+import com.efenlbnt.fitnesslog.ui.components.weightText
 import com.efenlbnt.fitnesslog.ui.theme.FitnessLogTheme
 
 /**
@@ -99,10 +100,11 @@ internal fun RecordCelebrationDialog(
     }
 }
 
-/** Exercise name, "Est. 1RM · 100 kg" and "Previous: 95 kg"; read by TalkBack as one item. */
+/** Exercise name, "Est. 1RM · 100 kg" and "Previous: 95 kg" (or lb); read by TalkBack as one item. */
 @Composable
 private fun RecordBadge(record: RecordBadgeUi) {
     val locale = currentLocale()
+    val unit = LocalWeightUnit.current
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -122,14 +124,14 @@ private fun RecordBadge(record: RecordBadgeUi) {
                     text = stringResource(
                         R.string.records_badge_value,
                         stringResource(record.type.labelRes()),
-                        kgText(formatRecordValue(record.type, record.valueKg, locale)),
+                        weightText(formatRecordValue(record.type, record.valueKg, unit, locale)),
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
                     text = stringResource(
                         R.string.records_badge_previous,
-                        kgText(formatRecordValue(record.type, record.previousKg, locale)),
+                        weightText(formatRecordValue(record.type, record.previousKg, unit, locale)),
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

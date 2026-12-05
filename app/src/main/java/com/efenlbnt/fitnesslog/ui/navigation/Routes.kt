@@ -35,3 +35,7 @@ data class RoutineEditorRoute(val routineId: Long = 0L)
  */
 @Serializable
 data class WorkoutDetailRoute(val workoutId: Long)
+
+/** Open source licenses, opened from the settings. The bottom bar is hidden here. */
+@Serializable
+data object LicensesRoute

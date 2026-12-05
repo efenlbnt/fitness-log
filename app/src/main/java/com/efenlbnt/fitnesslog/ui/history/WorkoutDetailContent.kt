@@ -28,11 +28,13 @@ import androidx.compose.ui.unit.dp
 import com.efenlbnt.fitnesslog.R
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
+import com.efenlbnt.fitnesslog.ui.components.LocalWeightUnit
 import com.efenlbnt.fitnesslog.ui.components.currentLocale
 import com.efenlbnt.fitnesslog.ui.workout.HeaderCell
 import com.efenlbnt.fitnesslog.ui.workout.SetTableRow
 import com.efenlbnt.fitnesslog.ui.workout.formatDuration
 import com.efenlbnt.fitnesslog.ui.workout.formatWeight
+import com.efenlbnt.fitnesslog.ui.workout.weightColumnLabel
 
 internal val SetNumberColumnWidth = 48.dp
 private val SetRowMinHeight = 40.dp
@@ -164,8 +166,8 @@ private fun DetailExerciseCard(exercise: DetailExerciseUi) {
 }
 
 /**
- * Header of a set table: "Set", then "kg"/"+kg" and "Reps" or the duration column, then [trailingWidth] of empty
- * space for row actions.
+ * Header of a set table: "Set", then "kg"/"+kg" (or lb) and "Reps" or the duration column, then [trailingWidth] of
+ * empty space for row actions.
  */
 @Composable
 internal fun SetTableHeader(type: ExerciseType, @StringRes durationLabel: Int, trailingWidth: Dp = 0.dp) {
@@ -176,7 +178,7 @@ internal fun SetTableHeader(type: ExerciseType, @StringRes durationLabel: Int, t
         )
         when (type) {
             ExerciseType.WEIGHT_REPS, ExerciseType.BODYWEIGHT_REPS -> {
-                HeaderCell(text = stringResource(weightColumnLabel(type)), modifier = Modifier.weight(1f))
+                HeaderCell(text = weightColumnLabel(type), modifier = Modifier.weight(1f))
                 HeaderCell(text = stringResource(R.string.workout_column_reps), modifier = Modifier.weight(1f))
             }
 
@@ -186,17 +188,11 @@ internal fun SetTableHeader(type: ExerciseType, @StringRes durationLabel: Int, t
     }
 }
 
-@StringRes
-private fun weightColumnLabel(type: ExerciseType): Int = if (type == ExerciseType.BODYWEIGHT_REPS) {
-    R.string.workout_column_added_weight
-} else {
-    R.string.workout_column_weight
-}
-
 /** Values as in the active workout: weight with the locale's decimal separator, "+" for added weight, m:ss. */
 @Composable
 private fun DetailSetRow(number: Int, set: WorkoutSet, type: ExerciseType) {
     val locale = currentLocale()
+    val unit = LocalWeightUnit.current
     val none = stringResource(R.string.workout_previous_none)
     SetTableRow(
         modifier = Modifier
@@ -207,7 +203,7 @@ private fun DetailSetRow(number: Int, set: WorkoutSet, type: ExerciseType) {
         when (type) {
             ExerciseType.WEIGHT_REPS, ExerciseType.BODYWEIGHT_REPS -> {
                 val weight = set.weightKg?.takeIf { type == ExerciseType.WEIGHT_REPS || it > 0 }?.let {
-                    val formatted = formatWeight(it, locale)
+                    val formatted = formatWeight(it, unit, locale)
                     if (type == ExerciseType.BODYWEIGHT_REPS) "+$formatted" else formatted
                 }
                 SetCell(text = weight ?: none, modifier = Modifier.weight(1f))

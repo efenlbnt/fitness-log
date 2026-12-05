@@ -5,11 +5,12 @@ import androidx.lifecycle.viewModelScope
 import com.efenlbnt.fitnesslog.domain.model.PersonalRecords
 import com.efenlbnt.fitnesslog.domain.model.ProgressRange
 import com.efenlbnt.fitnesslog.domain.model.RecordValue
+import com.efenlbnt.fitnesslog.domain.model.displayName
 import com.efenlbnt.fitnesslog.domain.usecase.ExerciseProgress
 import com.efenlbnt.fitnesslog.domain.usecase.ObserveExerciseProgressUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.ObserveProgressOverviewUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.ProgressOverview
-import com.efenlbnt.fitnesslog.ui.exercises.displayName
+import com.efenlbnt.fitnesslog.ui.components.AppLocale
 import com.efenlbnt.fitnesslog.ui.progress.ProgressUiEvent.ExerciseSelected
 import com.efenlbnt.fitnesslog.ui.progress.ProgressUiEvent.RangeSelected
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -25,9 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -39,9 +38,9 @@ import kotlinx.coroutines.flow.update
  * Until the user picks one, the selected exercise is the most recently performed one; if the picked exercise
  * disappears (e.g. its workouts were deleted), the selection falls back to that default again.
  *
- * @param zone Time zone for day and week boundaries. [weekFields] defines the first day of the week, [locale] the
- * displayed exercise names and their order. All three are read whenever the flows are (re)started or the state is
- * rebuilt; tests pass fixed values through this internal constructor.
+ * @param zone Time zone for day and week boundaries, read whenever the flows are (re)started or the state is rebuilt.
+ * [locale] is the app language: the displayed exercise names, their order and, through [weekFields], the first day of
+ * the week; everything is recomputed when it changes. Tests pass their own values through this internal constructor.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -49,26 +48,30 @@ class ProgressViewModel internal constructor(
     observeOverview: ObserveProgressOverviewUseCase,
     private val observeExerciseProgress: ObserveExerciseProgressUseCase,
     private val zone: () -> ZoneId,
-    private val weekFields: () -> WeekFields,
-    private val locale: () -> Locale,
+    weekFields: (Locale) -> WeekFields,
+    locale: Flow<Locale>,
 ) : ViewModel() {
 
     @Inject
     constructor(
         observeOverview: ObserveProgressOverviewUseCase,
         observeExerciseProgress: ObserveExerciseProgressUseCase,
+        appLocale: AppLocale,
     ) : this(
         observeOverview,
         observeExerciseProgress,
         { ZoneId.systemDefault() },
-        { WeekFields.of(Locale.getDefault()) },
-        { Locale.getDefault() },
+        WeekFields::of,
+        appLocale.locale,
     )
 
     /** `exerciseId == null` means the default exercise. */
     private val selection = MutableStateFlow(ChartSelection(exerciseId = null, range = ProgressRange.THREE_MONTHS))
 
-    private val overview: Flow<ProgressOverview> = flow { emitAll(observeOverview(zone(), weekFields())) }
+    /** The overview together with the locale it was computed for. */
+    private val overview: Flow<Pair<ProgressOverview, Locale>> = locale.flatMapLatest { locale ->
+        observeOverview(zone(), weekFields(locale)).map { it to locale }
+    }
 
     /**
      * The exercise progress is loaded inside [flatMapLatest], so a new selection (or overview) replaces the previous
@@ -76,14 +79,17 @@ class ProgressViewModel internal constructor(
      * screen does not briefly shrink while loading.
      */
     val uiState: StateFlow<ProgressUiState> = combine(overview, selection, ::Pair)
-        .flatMapLatest { (overview, selection) ->
+        .flatMapLatest { (localized, selection) ->
+            val (overview, locale) = localized
             val exerciseId = selection.exerciseId?.takeIf { id -> overview.exercises.any { it.id == id } }
                 ?: overview.exercises.firstOrNull()?.id
             val resolved = selection.copy(exerciseId = exerciseId)
             if (exerciseId == null) {
-                flowOf(overview.toUiState(resolved, progress = null))
+                flowOf(overview.toUiState(resolved, progress = null, locale))
             } else {
-                observeExerciseProgress(exerciseId, resolved.range, zone()).map { overview.toUiState(resolved, it) }
+                observeExerciseProgress(exerciseId, resolved.range, zone()).map {
+                    overview.toUiState(resolved, it, locale)
+                }
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ProgressUiState())
@@ -96,9 +102,12 @@ class ProgressViewModel internal constructor(
     }
 
     /** [progress] is that of [selection]; `null` only if there is no exercise to chart. */
-    private fun ProgressOverview.toUiState(selection: ChartSelection, progress: ExerciseProgress?): ProgressUiState {
+    private fun ProgressOverview.toUiState(
+        selection: ChartSelection,
+        progress: ExerciseProgress?,
+        locale: Locale,
+    ): ProgressUiState {
         val zone = zone()
-        val locale = locale()
         val collator = Collator.getInstance(locale)
         return ProgressUiState(
             isLoading = false,
@@ -106,6 +115,7 @@ class ProgressViewModel internal constructor(
             volumeThisWeekKg = volumeThisWeekKg,
             streakWeeks = streak.weeks,
             streakDaysThisWeek = streak.daysThisWeek,
+            streakTargetDays = streak.targetDays,
             weeklyVolumes = weeklyVolumes.map { DatedValue(it.weekStart, it.volumeKg) },
             exercises = exercises.map { ExerciseOption(it.id, it.displayName(locale)) }
                 .sortedWith(compareBy(collator) { it.displayName }),

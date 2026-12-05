@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Rest timer: short vibration when the rest is over. -->
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -19,10 +20,13 @@
         android:name=".FitnessLogApplication"
         android:allowBackup="true"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.FitnessLog">
+        <!-- uiMode: theme changes (system dark mode or the in-app theme setting) are applied by Compose in place. -->
         <activity
             android:name=".MainActivity"
+            android:configChanges="uiMode"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -51,6 +55,36 @@
         <receiver
             android:name=".data.restalarm.RestOverReceiver"
             android:exported="false" />
+        <!-- Workout reminder: plans it again after a time zone or clock change. Not exported: these protected
+             broadcasts come from the system, which still reaches non-exported receivers. -->
+        <receiver
+            android:name=".data.reminder.ReminderTimeChangeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
+        <!-- In-app language: AppCompat stores the chosen locales itself on Android 12 and lower. -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
+        <!-- WorkManager is initialized on demand with Hilt's worker factory (FitnessLogApplication). -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
     </application>
 
 </manifest>

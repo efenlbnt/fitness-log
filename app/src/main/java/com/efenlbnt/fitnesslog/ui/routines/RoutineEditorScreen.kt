@@ -234,6 +234,7 @@ private fun RoutineEditorContent(
                     onMoveDown = exercises.getOrNull(index + 1)?.let { below ->
                         { onEvent(ExerciseMoved(row.key, below.key)) }
                     },
+                    defaultRestSec = uiState.defaultRestSec,
                     onEvent = onEvent,
                     dragHandleModifier = Modifier.draggableHandle(),
                 )

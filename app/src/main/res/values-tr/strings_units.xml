@@ -1,0 +1,11 @@
+<resources>
+    <!-- Set tabloları -->
+    <string name="workout_field_weight_in_unit">Set %1$d ağırlık, %2$s</string>
+    <string name="workout_field_added_weight_in_unit">Set %1$d ek ağırlık, %2$s</string>
+
+    <!-- İlerleme grafikleri -->
+    <string name="progress_volume_chart_subtitle_in_unit">Son 12 hafta · %1$s</string>
+    <string name="progress_one_rep_max_subtitle_in_unit">Her antrenmanın en iyi seti (Epley) · %1$s</string>
+    <string name="progress_volume_chart_description_with_unit">Son 12 haftanın haftalık hacmi; en yüksek %1$s, bu hafta %2$s</string>
+    <string name="progress_one_rep_max_chart_description_with_unit">%1$s tahmini 1RM; ilk %2$s, son %3$s, en yüksek %4$s</string>
+</resources>

@@ -12,6 +12,7 @@ import com.efenlbnt.fitnesslog.domain.usecase.ObserveExerciseProgressUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.ObserveProgressOverviewUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.bench
 import com.efenlbnt.fitnesslog.domain.usecase.plank
+import com.efenlbnt.fitnesslog.fake.FakeSettingsRepository
 import com.efenlbnt.fitnesslog.fake.FakeWorkoutRepository
 import com.efenlbnt.fitnesslog.testutil.MainDispatcherRule
 import com.efenlbnt.fitnesslog.ui.progress.ProgressUiEvent.ExerciseSelected
@@ -22,6 +23,7 @@ import java.time.ZoneOffset
 import java.time.temporal.WeekFields
 import java.util.Locale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -43,20 +45,25 @@ class ProgressViewModelTest {
     /** Friday; with ISO weeks its week starts on Monday 2026-11-30. */
     private val today = LocalDate.of(2026, 12, 4)
 
+    private val settings = FakeSettingsRepository()
+    private val locale = MutableStateFlow(Locale.US)
     private lateinit var repository: FakeWorkoutRepository
     private lateinit var viewModel: ProgressViewModel
 
     private val state get() = viewModel.uiState.value
 
-    private fun TestScope.createViewModel(workouts: List<Workout> = emptyList()) {
+    private fun TestScope.createViewModel(
+        workouts: List<Workout> = emptyList(),
+        weekFields: (Locale) -> WeekFields = { WeekFields.ISO },
+    ) {
         repository = FakeWorkoutRepository(workouts = workouts)
         val clock = Clock.fixed(today.atTime(20, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC)
         viewModel = ProgressViewModel(
-            ObserveProgressOverviewUseCase(repository, clock),
+            ObserveProgressOverviewUseCase(repository, settings, clock),
             ObserveExerciseProgressUseCase(repository, clock),
             zone = { ZoneOffset.UTC },
-            weekFields = { WeekFields.ISO },
-            locale = { Locale.US },
+            weekFields = weekFields,
+            locale = locale,
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
     }
@@ -167,5 +174,36 @@ class ProgressViewModelTest {
         assertEquals(bench.id, state.selectedExerciseId)
         assertEquals(listOf(DatedValue(today.minusDays(3), 100.0)), state.oneRepMaxHistory)
         assertEquals(100.0, state.records?.heaviestWeight?.valueKg)
+    }
+
+    @Test
+    fun streak_usesTheTargetFromTheSettings_andFollowsItsChanges() = runTest {
+        settings.setWeeklyStreakTargetDays(2)
+        createViewModel(listOf(workout(1, today.minusDays(1), bench), workout(2, today, bench)))
+
+        assertEquals(1, state.streakWeeks)
+        assertEquals(2, state.streakDaysThisWeek)
+        assertEquals(2, state.streakTargetDays)
+
+        settings.setWeeklyStreakTargetDays(3)
+
+        assertEquals(0, state.streakWeeks)
+        assertEquals(3, state.streakTargetDays)
+    }
+
+    @Test
+    fun languageChange_rederivesExerciseNamesAndTheFirstDayOfTheWeek() = runTest {
+        val sunday = LocalDate.of(2026, 11, 29)
+        val benchTr = bench.copy(nameTr = "Göğüs Presi")
+        createViewModel(listOf(workout(1, sunday, benchTr)), weekFields = WeekFields::of)
+        // US weeks start on Sunday: the workout is in the current week.
+        assertEquals(listOf("Bench Press"), state.exercises.map { it.displayName })
+        assertEquals(1, state.workoutsThisWeek)
+
+        locale.value = Locale.forLanguageTag("tr-TR")
+
+        // Turkish weeks start on Monday (2026-11-30): the Sunday belongs to the week before.
+        assertEquals(listOf("Göğüs Presi"), state.exercises.map { it.displayName })
+        assertEquals(0, state.workoutsThisWeek)
     }
 }

@@ -2,7 +2,7 @@ package com.efenlbnt.fitnesslog.ui.records
 
 import com.efenlbnt.fitnesslog.domain.model.NewRecord
 import com.efenlbnt.fitnesslog.domain.model.RecordType
-import com.efenlbnt.fitnesslog.ui.exercises.displayName
+import com.efenlbnt.fitnesslog.domain.model.displayName
 import java.util.Locale
 
 /**

@@ -19,14 +19,11 @@
 
     <!-- Weekly volume chart -->
     <string name="progress_volume_chart_title">Weekly volume</string>
-    <string name="progress_volume_chart_subtitle">Last 12 weeks · kg</string>
     <string name="progress_volume_chart_empty">No volume logged in the last 12 weeks.</string>
     <!-- %1$s: highest weekly volume, %2$s: volume of the current week (both formatted numbers) -->
-    <string name="progress_volume_chart_description">Weekly volume of the last 12 weeks; highest %1$s kg, this week %2$s kg</string>
 
     <!-- Estimated 1RM chart -->
     <string name="progress_one_rep_max_title">Estimated 1RM</string>
-    <string name="progress_one_rep_max_subtitle">Best set of each workout (Epley) · kg</string>
     <string name="progress_one_rep_max_no_exercises">Log sets with weight and reps to track your estimated one-rep max and personal records.</string>
     <string name="progress_exercise_label">Exercise</string>
     <string name="progress_range_month">1M</string>
@@ -39,7 +36,6 @@
     <string name="progress_range_all_description">All time</string>
     <string name="progress_range_empty">No data in this range</string>
     <!-- %1$s: exercise name, %2$s: first value, %3$s: latest value, %4$s: highest value (formatted numbers) -->
-    <string name="progress_one_rep_max_chart_description">Estimated 1RM of %1$s; first %2$s kg, latest %3$s kg, highest %4$s kg</string>
 
     <!-- Personal records of the selected exercise -->
     <string name="progress_records_title">Personal records</string>

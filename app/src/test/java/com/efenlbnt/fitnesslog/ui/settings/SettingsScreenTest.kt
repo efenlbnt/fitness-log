@@ -11,8 +11,12 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.efenlbnt.fitnesslog.R
+import com.efenlbnt.fitnesslog.domain.model.ReminderSettings
+import com.efenlbnt.fitnesslog.domain.model.UserSettings
+import com.efenlbnt.fitnesslog.domain.model.WeightUnit
 import com.efenlbnt.fitnesslog.ui.theme.FitnessLogTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -22,8 +26,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The stateless settings screen's Health Connect section. It needs no Hilt: the debug-only tools are the footer of
- * the connected screen.
+ * The stateless settings screen. It needs no Hilt: the debug-only tools are the footer of the connected screen. The
+ * Health Connect tests leave the settings unread (`settings = null`), so that section is at the top.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
@@ -33,14 +37,18 @@ class SettingsScreenTest {
     val composeRule = createComposeRule()
 
     private val events = mutableListOf<SettingsUiEvent>()
+    private var licensesClicks = 0
 
-    private fun setContent(healthConnect: HealthConnectUiState?) {
+    private fun setContent(healthConnect: HealthConnectUiState?, settings: UserSettings? = null) {
         composeRule.setContent {
             FitnessLogTheme(dynamicColor = false) {
                 Surface {
                     SettingsScreen(
-                        uiState = SettingsUiState(healthConnect = healthConnect),
+                        uiState = SettingsUiState(settings = settings, healthConnect = healthConnect),
+                        appVersion = APP_VERSION,
                         onEvent = { events += it },
+                        onLicensesClick = { licensesClicks++ },
+                        showDynamicColor = true,
                     )
                 }
             }
@@ -96,5 +104,68 @@ class SettingsScreenTest {
         node(R.string.settings_health_connect_grant).performClick()
 
         assertEquals(listOf(SettingsUiEvent.GrantPermissionClicked), events)
+    }
+
+    @Test
+    fun allSectionHeaders_areShown() {
+        setContent(
+            healthConnect = HealthConnectUiState.Available(isSyncEnabled = false, hasPermissions = true),
+            settings = UserSettings(),
+        )
+
+        listOf(
+            R.string.settings_appearance_header,
+            R.string.settings_workout_header,
+            R.string.settings_reminder_header,
+            R.string.settings_health_connect_header,
+            R.string.settings_data_header,
+            R.string.settings_about_header,
+        ).forEach { header -> node(header).performScrollTo().assertIsDisplayed() }
+        node(R.string.settings_dynamic_color_title).assertExists()
+        composeRule.onNode(hasText(APP_VERSION)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun selectingLb_sendsTheWeightUnit() {
+        setContent(healthConnect = null, settings = UserSettings())
+
+        node(R.string.weight_unit_lb).performScrollTo().performClick()
+
+        assertEquals(listOf(SettingsUiEvent.WeightUnitSelected(WeightUnit.LB)), events)
+    }
+
+    @Test
+    fun reminderOff_hidesDaysAndTime_andTheSwitchTurnsItOn() {
+        setContent(healthConnect = null, settings = UserSettings())
+
+        node(R.string.settings_reminder_days_title).assertDoesNotExist()
+        composeRule.onNode(isToggleable() and hasText(string(R.string.settings_reminder_title)))
+            .performScrollTo()
+            .performClick()
+
+        assertEquals(listOf(SettingsUiEvent.ReminderToggled(true)), events)
+    }
+
+    @Test
+    fun reminderOnWithoutDays_showsTheHint() {
+        setContent(healthConnect = null, settings = UserSettings(reminder = ReminderSettings(enabled = true)))
+
+        node(R.string.settings_reminder_days_title).performScrollTo().assertIsDisplayed()
+        node(R.string.settings_reminder_no_days).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun exportAndLicenses_sendTheirEvents() {
+        setContent(healthConnect = null, settings = UserSettings())
+
+        node(R.string.settings_export_title).performScrollTo().performClick()
+        node(R.string.settings_licenses_title).performScrollTo().performClick()
+
+        assertEquals(listOf(SettingsUiEvent.ExportClicked), events)
+        assertEquals(1, licensesClicks)
+    }
+
+    private companion object {
+        const val APP_VERSION = "9.8.7"
     }
 }

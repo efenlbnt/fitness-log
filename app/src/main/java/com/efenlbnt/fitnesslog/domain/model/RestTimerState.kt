@@ -3,7 +3,7 @@ package com.efenlbnt.fitnesslog.domain.model
 import java.time.Duration
 import java.time.Instant
 
-/** Rest started after completing a set. Becomes configurable in settings later (step 09). */
+/** Default of the [UserSettings.defaultRestSec] setting. */
 const val DEFAULT_REST_SEC = 90
 
 /** Step of the +/- buttons on the rest timer. */

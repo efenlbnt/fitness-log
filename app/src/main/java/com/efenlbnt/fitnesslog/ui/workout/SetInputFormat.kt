@@ -1,5 +1,6 @@
 package com.efenlbnt.fitnesslog.ui.workout
 
+import com.efenlbnt.fitnesslog.domain.model.WeightUnit
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
@@ -14,11 +15,14 @@ private val MINUTES_SECONDS_PATTERN = Regex("""([0-9]+):([0-5][0-9])""")
 
 private const val SECONDS_PER_MINUTE = 60
 
-/** Parses a weight in kg typed with either decimal separator; `null` if it is not a valid weight. */
-internal fun parseWeightKg(text: String): Double? {
+/** Unit and locale (decimal separator) the weight fields are written in. */
+internal data class WeightInputFormat(val unit: WeightUnit, val locale: Locale)
+
+/** Parses a weight typed in [unit] with either decimal separator into kg; `null` if it is not a valid weight. */
+internal fun parseWeightKg(text: String, unit: WeightUnit): Double? {
     val trimmed = text.trim()
     if (!WEIGHT_PATTERN.matches(trimmed)) return null
-    return trimmed.replace(',', '.').toDoubleOrNull()
+    return trimmed.replace(',', '.').toDoubleOrNull()?.let(unit::toKg)
 }
 
 /** Parses a positive whole number of reps; `null` otherwise. */
@@ -42,9 +46,15 @@ internal fun parseDurationSec(text: String): Int? {
     return seconds?.takeIf { it > 0 }
 }
 
-/** Weight without needless decimals and with the decimal separator of [locale]: "80", "82,5" (tr), "82.5" (en). */
-internal fun formatWeight(kg: Double, locale: Locale): String =
-    DecimalFormat("0.##", DecimalFormatSymbols.getInstance(locale)).format(kg)
+/**
+ * Weight in [unit], at most 2 decimals and without needless ones, with the decimal separator of [locale]: "80",
+ * "82,5" (tr), "82.5" (en).
+ */
+internal fun formatWeight(kg: Double, unit: WeightUnit, locale: Locale): String =
+    DecimalFormat("0.##", DecimalFormatSymbols.getInstance(locale)).format(unit.fromKg(kg))
+
+/** [formatWeight] in [format]. */
+internal fun formatWeight(kg: Double, format: WeightInputFormat): String = formatWeight(kg, format.unit, format.locale)
 
 /** Duration as minutes:seconds, e.g. "1:30" or "0:45". */
 internal fun formatDuration(seconds: Int): String =

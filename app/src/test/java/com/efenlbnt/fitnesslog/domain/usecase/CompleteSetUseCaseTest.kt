@@ -8,6 +8,7 @@ import com.efenlbnt.fitnesslog.domain.model.SetField
 import com.efenlbnt.fitnesslog.domain.model.Workout
 import com.efenlbnt.fitnesslog.domain.model.WorkoutExercise
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
+import com.efenlbnt.fitnesslog.fake.FakeSettingsRepository
 import com.efenlbnt.fitnesslog.fake.FakeWorkoutRepository
 import com.efenlbnt.fitnesslog.testutil.MutableClock
 import java.time.Duration
@@ -38,7 +39,8 @@ class CompleteSetUseCaseTest {
     private val clock = MutableClock(now)
     private val repository = FakeWorkoutRepository(workouts = listOf(workout))
     private val restTimer = RestTimerImpl(clock)
-    private val completeSet = CompleteSetUseCase(repository, restTimer)
+    private val settings = FakeSettingsRepository()
+    private val completeSet = CompleteSetUseCase(repository, restTimer, settings)
 
     private suspend fun stored(setId: Long): WorkoutSet =
         repository.observeWorkout(workout.id).first()!!.exercises.flatMap { it.sets }.single { it.id == setId }
@@ -174,6 +176,31 @@ class CompleteSetUseCaseTest {
         completeSet(benchSet.copy(weightKg = 60.0, reps = 8), ExerciseType.WEIGHT_REPS, previous = null, restSec = 120)
 
         assertEquals(RestTimerState(endsAt = now.plusSeconds(120), totalSec = 120), restTimer.state.value)
+    }
+
+    @Test
+    fun withoutExerciseRestTime_theDefaultRestSettingIsUsed_andZeroMeansNoTimer() = runTest {
+        val filled = benchSet.copy(weightKg = 60.0, reps = 8)
+        settings.setDefaultRestSec(45)
+
+        completeSet(filled, ExerciseType.WEIGHT_REPS, previous = null, restSec = null)
+        assertEquals(RestTimerState(endsAt = now.plusSeconds(45), totalSec = 45), restTimer.state.value)
+
+        settings.setDefaultRestSec(0)
+        completeSet(filled, ExerciseType.WEIGHT_REPS, previous = null, restSec = null)
+        assertNull(restTimer.state.value)
+    }
+
+    @Test
+    fun exerciseRestTime_winsOverTheDefaultRestSetting_includingZero() = runTest {
+        val filled = benchSet.copy(weightKg = 60.0, reps = 8)
+        settings.setDefaultRestSec(45)
+
+        completeSet(filled, ExerciseType.WEIGHT_REPS, previous = null, restSec = 120)
+        assertEquals(RestTimerState(endsAt = now.plusSeconds(120), totalSec = 120), restTimer.state.value)
+
+        completeSet(filled, ExerciseType.WEIGHT_REPS, previous = null, restSec = 0)
+        assertNull(restTimer.state.value)
     }
 
     @Test

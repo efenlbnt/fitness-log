@@ -11,6 +11,7 @@ import com.efenlbnt.fitnesslog.ui.exercisepicker.ExercisePickerUiEvent.MuscleGro
 import com.efenlbnt.fitnesslog.ui.exercisepicker.ExercisePickerUiEvent.QueryChanged
 import java.util.Locale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -35,16 +36,30 @@ class ExercisePickerViewModelTest {
         exercise(4, "Overhead Press", null, MuscleGroup.SHOULDERS),
     )
 
+    private val locale = MutableStateFlow(Locale.ENGLISH)
     private lateinit var viewModel: ExercisePickerViewModel
 
     private fun TestScope.createViewModel(exercises: List<Exercise> = library) {
-        viewModel = ExercisePickerViewModel(FakeExerciseRepository(exercises)) { Locale.forLanguageTag("en") }
+        viewModel = ExercisePickerViewModel(FakeExerciseRepository(exercises), locale)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
     }
 
     private val state get() = viewModel.uiState.value
 
     private fun groupIds() = state.groups.map { group -> group.muscleGroup to group.exercises.map { it.id } }
+
+    @Test
+    fun languageChange_rebuildsTheList_withTheNewNamesAndOrder() = runTest {
+        createViewModel()
+        val chestNames = { state.groups.first { it.muscleGroup == MuscleGroup.CHEST }.exercises.map { it.displayName } }
+        assertEquals(listOf("Bench Press", "Incline Dumbbell Press"), chestNames())
+
+        locale.value = Locale.forLanguageTag("tr")
+
+        assertEquals(listOf("Göğüs Pres", "Incline Dumbbell Press"), chestNames())
+        viewModel.onEvent(ExerciseToggled(2))
+        assertEquals(listOf(2L), state.selectedIds)
+    }
 
     @Test
     fun selection_keepsSelectionOrder_andTogglingAgainDeselects() = runTest {
