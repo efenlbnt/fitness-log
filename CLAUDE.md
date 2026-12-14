@@ -21,7 +21,7 @@ Teknoloji yığını, komutlar, yol haritası ve **Mimari kurallar** platform do
 .claude/agents/, .claude/skills/   ortak ekip ve ilkeler
 .github/workflows/                 android.yml, android-release.yml, ios.yml, ios-release.yml
 docs/PRODUCT-SPEC.md               ürün davranışının tek kaynağı (platformdan bağımsız)
-docs/BACKLOG.md                    TEK backlog (iki platform)
+docs/BACKLOG.md                    TEK backlog (iki platform, öncelik sırasına göre)
 android/                           Gradle projesi; docs/PROGRESS.md, docs/plan/, CHANGELOG.md, README.md
 ios/                               XcodeGen projesi; docs/PROGRESS.md, docs/plan/, docs/ANDROID-PARITY.md, CHANGELOG.md, README.md
 ```
@@ -55,7 +55,7 @@ ios/                               XcodeGen projesi; docs/PROGRESS.md, docs/plan
 5. **Entegrasyon:** Ajan çıktılarını birleştir. Küçük entegrasyon düzeltmelerini kendin yap; büyük işleri tekrar ilgili ajana ver.
 6. **Doğrulama:** Dokunulan her platformda lint + test + build çalıştır (komutlar platform CLAUDE.md'sinde). `code-reviewer` ajanına incelet. Kritik bulguları düzelttir. Kabul kriterlerini tek tek kontrol et.
 7. **Kapanış:** Dokunulan platformun `docs/PROGRESS.md` dosyasını güncelle (durum, tarih, alınan kararlar); `docs/BACKLOG.md`'de biten maddeyi sil ya da kalan platforma göre etiketini daralt. Kullanıcıya kısa bir özet ve sıradaki iş önerisi ver. Kullanıcı onaylarsa Conventional Commits formatında commit at (`feat:`, `fix:`, `test:`, `docs:`, `chore:`).
-8. **Kapsam:** İş dışı fikirleri uygulama, `docs/BACKLOG.md` dosyasına doğru bölüm ve platform etiketiyle yaz.
+8. **Kapsam:** İş dışı fikirleri uygulama, `docs/BACKLOG.md` dosyasına platform etiketiyle ve önceliğine uyan gruba yaz (dosya öncelik sırasına göredir; emin değilsen grubun sonuna ekle ve kullanıcıya sor). Kullanıcı "sıradaki iş" derse backlog'un en üstündeki maddeyi öner.
 9. Kullanıcı farklı bir sırayla ilerlemek veya planı değiştirmek isterse plan dosyalarını ve PROGRESS.md'yi buna göre güncelle.
 
 ### Paralel çalışma
