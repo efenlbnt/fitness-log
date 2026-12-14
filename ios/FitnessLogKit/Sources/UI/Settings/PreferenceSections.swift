@@ -176,7 +176,7 @@ struct AboutSection: View {
     /// "1.0 (1)"; boşsa "—".
     let appVersion: String
 
-    private static let gitHubURL = URL(string: "https://github.com/efenlbnt/fitness-log-ios")
+    private static let gitHubURL = URL(string: "https://github.com/efenlbnt/fitness-log")
 
     var body: some View {
         SettingsSection(title: "settings.about.section", accessibilityIdentifier: "settings.about.section") {

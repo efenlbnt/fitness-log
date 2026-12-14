@@ -1,7 +1,7 @@
 # Adım 04 — Aktif antrenman kaydı akışı
 
 **Proje:** Fitness Log iOS · **Bağımlılık:** Adım 03 · **Tahmini süre:** 2 gün
-**Android karşılığı:** `docs/reference/android/plan/04-antrenman-kaydi.md` · **Spec:** §5
+**Android karşılığı:** `../android/docs/plan/04-antrenman-kaydi.md` · **Spec:** §5
 
 ## Hedef
 Uygulamanın kalbi: antrenmanı başlat, egzersiz ekle, set kaydet, dinlenme sayacı, antrenmanı bitir.

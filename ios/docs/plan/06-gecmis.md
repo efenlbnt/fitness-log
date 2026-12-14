@@ -1,7 +1,7 @@
 # Adım 06 — Antrenman geçmişi ve detay
 
 **Proje:** Fitness Log iOS · **Bağımlılık:** Adım 05 · **Tahmini süre:** 1 gün
-**Android karşılığı:** `docs/reference/android/plan/06-gecmis.md` · **Spec:** §7
+**Android karşılığı:** `../android/docs/plan/06-gecmis.md` · **Spec:** §7
 
 ## Hedef
 Geçmiş antrenmanların takvim/liste görünümü, detay ekranı, düzenleme ve silme.

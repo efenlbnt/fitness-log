@@ -1,0 +1,4 @@
+# Ortak kurallar; platforma özel olanlar android/.gitignore ve ios/.gitignore içinde.
+.DS_Store
+.env
+.claude/settings.local.json

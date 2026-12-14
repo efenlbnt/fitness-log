@@ -1,7 +1,7 @@
 # Adım 01 — Proje iskeleti ve CI
 
 **Proje:** Fitness Log iOS · **Bağımlılık:** Yok · **Tahmini süre:** 0.5–1 gün
-**Android karşılığı:** `docs/reference/android/plan/01-proje-iskeleti-ve-ci.md` · **Spec:** §1
+**Android karşılığı:** `../android/docs/plan/01-proje-iskeleti-ve-ci.md` · **Spec:** §1
 
 ## Hedef
 Derlenen, boş ama mimarisi kurulmuş bir SwiftUI uygulaması ve her push'ta çalışan CI.

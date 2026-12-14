@@ -1,7 +1,7 @@
 # Adım 03 — Egzersiz kütüphanesi
 
 **Proje:** Fitness Log iOS · **Bağımlılık:** Adım 02 · **Tahmini süre:** 1 gün
-**Android karşılığı:** `docs/reference/android/plan/03-egzersiz-kutuphanesi.md` · **Spec:** §2, §4
+**Android karşılığı:** `../android/docs/plan/03-egzersiz-kutuphanesi.md` · **Spec:** §2, §4
 
 ## Hedef
 64 hazır egzersizle gelen, aranabilir ve filtrelenebilir egzersiz kütüphanesi; kullanıcı kendi egzersizini ekleyebilir.
@@ -10,7 +10,7 @@
 Gruplar sırayla yürür (A → B → C). Aynı gruptaki görevler paralel ajanlara verilebilir.
 
 ### Grup A (paralel çalışabilir)
-- [ ] **T1** · `data-layer` — Seed: `docs/reference/android/exercises.json`'u (64 egzersiz, tr/en ad, kas grubu, ekipman, tip) uygulama paketine kaynak olarak taşı; veritabanı ilk oluşturulurken tek transaction'da yükle (migration içinde veya oluşturma kancasında; ekstra bayrak yok). `deleteOrArchive` → `ExerciseRemoval`.
+- [ ] **T1** · `data-layer` — Seed: `../android/app/src/main/assets/exercises.json`'u (64 egzersiz, tr/en ad, kas grubu, ekipman, tip) uygulama paketine kaynak olarak taşı; veritabanı ilk oluşturulurken tek transaction'da yükle (migration içinde veya oluşturma kancasında; ekstra bayrak yok). `deleteOrArchive` → `ExerciseRemoval`.
 - [ ] **T2** · `swiftui-ui` — Egzersiz listesi ekranı: `.searchable` arama, kas grubu filtre chip'leri (tek seçim), kas grubuna göre gruplanmış liste (locale'e duyarlı sıralama), boş durumlar (`ContentUnavailableView`).
 
 ### Grup B (paralel çalışabilir)

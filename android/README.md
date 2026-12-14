@@ -1,11 +1,12 @@
-# Fitness Log
+# Fitness Log for Android
 
 An offline-first Android workout log: log sets during a workout, reuse routines, and track personal records and
-estimated 1RM. Built with Kotlin, Jetpack Compose and Clean Architecture.
+estimated 1RM. Built with Kotlin, Jetpack Compose and Clean Architecture. The same product is also built natively for iOS in
+[`../ios`](../ios/README.md).
 
 [![Android CI](https://github.com/efenlbnt/fitness-log/actions/workflows/android.yml/badge.svg)](https://github.com/efenlbnt/fitness-log/actions/workflows/android.yml)
 [![Latest release](https://img.shields.io/github/v/release/efenlbnt/fitness-log)](https://github.com/efenlbnt/fitness-log/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../LICENSE)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)
 ![Min SDK](https://img.shields.io/badge/minSdk-26-3DDC84?logo=android&logoColor=white)
 
@@ -148,7 +149,7 @@ Versions come from the Gradle version catalog ([`gradle/libs.versions.toml`](gra
 
 A device smoke test runs with `./gradlew connectedDebugAndroidTest`.
 
-CI ([`.github/workflows/android.yml`](.github/workflows/android.yml)) runs on every push and pull request to `main`:
+CI ([`.github/workflows/android.yml`](../.github/workflows/android.yml)) runs on every push and pull request to `main`:
 ktlint + detekt, unit tests, and debug + release builds.
 
 ## Build and run
@@ -161,7 +162,7 @@ Requirements:
 
 ```bash
 git clone https://github.com/efenlbnt/fitness-log.git
-cd fitness-log
+cd fitness-log/android
 
 ./gradlew assembleDebug                  # build
 ./gradlew testDebugUnitTest              # unit tests
@@ -184,7 +185,8 @@ cp keystore.properties.example keystore.properties   # then fill in the password
 
 `keystore.properties` and `*.keystore` are gitignored.
 
-Pushing a `v*` tag runs [`.github/workflows/release.yml`](.github/workflows/release.yml): lint and unit tests, a
+Pushing an `android-v*` tag (e.g. `android-v1.1.0`) runs
+[`.github/workflows/android-release.yml`](../.github/workflows/android-release.yml): lint and unit tests, a
 signed release APK, and a GitHub Release with the matching section of [`CHANGELOG.md`](CHANGELOG.md) as notes. The tag
 must match `versionName` in `app/build.gradle.kts`. The workflow needs these repository secrets:
 
@@ -231,4 +233,4 @@ The app was built in ten planned steps ([`docs/plan/`](docs/plan/)), with progre
 
 ## License
 
-[MIT](LICENSE) © 2026 efenlbnt
+[MIT](../LICENSE) © 2026 efenlbnt

@@ -1,10 +1,10 @@
-name: Release
+name: iOS Release
 
-# `v*` tag'i push'lanınca: tag ↔ sürüm ve CHANGELOG kontrolü → iOS CI'ın tamamı (lint, paket ve UI testleri, release
+# `ios-v*` tag'i (ör. `ios-v1.1.0`) push'lanınca: tag ↔ sürüm ve CHANGELOG kontrolü → iOS CI'ın tamamı (lint, paket ve UI testleri, release
 # derlemesi) → GitHub Release (notlar CHANGELOG'dan, ek: ad-hoc imzalı simülatör .app zip'i). Gizli anahtar gerekmez.
 on:
   push:
-    tags: ["v*"]
+    tags: ["ios-v*"]
 
 permissions:
   contents: read
@@ -12,6 +12,7 @@ permissions:
 # Bilerek `concurrency` yok: çağrılan ios.yml'nin grubu (`github.workflow`-`github.ref`) bu iş akışının adıyla aynı
 # değere çözülür; burada da tanımlamak iki seviyeyi aynı gruba sokup birbirini bekletir.
 
+# Etiketin sürüm kısmı: `ios-v1.1.0` → `v1.1.0` (betikler `v` ön ekli sürüm bekler).
 jobs:
   # Uzun CI'dan önce ucuz kontroller: uyuşmazlık 30 dk sonra değil hemen düşsün.
   verify:
@@ -21,10 +22,10 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Tag matches MARKETING_VERSION
-        run: scripts/check-release-version.sh "$GITHUB_REF_NAME"
+        run: ios/scripts/check-release-version.sh "${GITHUB_REF_NAME#ios-}" ios/project.yml
 
       - name: CHANGELOG has a section for this version
-        run: scripts/extract-release-notes.sh "${GITHUB_REF_NAME#v}"
+        run: ios/scripts/extract-release-notes.sh "${GITHUB_REF_NAME#ios-v}" ios/CHANGELOG.md
 
   ci:
     needs: verify
@@ -51,12 +52,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          scripts/extract-release-notes.sh "$VERSION" > "$RUNNER_TEMP/notes.md"
+          VERSION="${GITHUB_REF_NAME#ios-v}"
+          ios/scripts/extract-release-notes.sh "$VERSION" ios/CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           ASSET="FitnessLog-$VERSION-simulator.zip"
           mv FitnessLog-simulator.zip "$ASSET"
           gh release create "$GITHUB_REF_NAME" "$ASSET" \
             --verify-tag \
-            --title "Fitness Log $VERSION" \
+            --title "Fitness Log for iOS $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             $([[ "$VERSION" == *-* ]] && echo --prerelease)

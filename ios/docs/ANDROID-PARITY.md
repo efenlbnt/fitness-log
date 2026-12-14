@@ -1,8 +1,8 @@
 # Android → iOS eşleme
 
-Android v1.0.0'daki her teknoloji, karar ve backlog maddesinin iOS'taki karşılığı. Amaç: **hiçbir kararın kaybolmaması**. Ürün davranışı `PRODUCT-SPEC.md`'de; burada *nasıl* karşılandığı ve neden uygulanmadığı yazılıdır. Kaynakların değiştirilmemiş hali: `docs/reference/android/`.
+Android v1.0.0'daki her teknoloji, karar ve backlog maddesinin iOS'taki karşılığı. Amaç: **hiçbir kararın kaybolmaması**. Ürün davranışı `../docs/PRODUCT-SPEC.md`'de; burada *nasıl* karşılandığı ve neden uygulanmadığı yazılıdır. Android kaynakları aynı repoda: `../android/` (dokümanlar `../android/docs/`).
 
-Durum: **=** aynı · **→** iOS karşılığıyla · **✕** iOS'ta geçersiz (neden yazılı) · **B** iOS BACKLOG'unda · **?** Açık karar (PROGRESS)
+Durum: **=** aynı · **→** iOS karşılığıyla · **✕** iOS'ta geçersiz (neden yazılı) · **B** ortak BACKLOG'da (`../docs/BACKLOG.md`) · **?** Açık karar (PROGRESS)
 
 ## 1. Teknoloji yığını
 | Android | iOS | Durum |

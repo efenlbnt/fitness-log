@@ -1,7 +1,7 @@
 # Adım 05 — Rutinler (antrenman şablonları)
 
 **Proje:** Fitness Log iOS · **Bağımlılık:** Adım 04 · **Tahmini süre:** 1 gün
-**Android karşılığı:** `docs/reference/android/plan/05-rutinler.md` · **Spec:** §6 (+ §5 ipucu kuralındaki hedef tekrar)
+**Android karşılığı:** `../android/docs/plan/05-rutinler.md` · **Spec:** §6 (+ §5 ipucu kuralındaki hedef tekrar)
 
 ## Hedef
 Kullanıcı 'Push Day' gibi şablonlar oluşturup tek dokunuşla antrenman başlatabilir.

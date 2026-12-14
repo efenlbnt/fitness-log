@@ -7,10 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The project moved into the `ios/` folder of [efenlbnt/fitness-log](https://github.com/efenlbnt/fitness-log), next
+  to the Android app (`android/`). Release tags are prefixed from now on: `ios-vX.Y.Z`.
+- Settings → About → GitHub opens the combined repository.
+
 ## [1.0.0] - 2026-12-11
 
 First public release: the native iOS counterpart of
-[Fitness Log for Android](https://github.com/efenlbnt/fitness-log) v1.0.0, with the same product rules.
+[Fitness Log for Android](https://github.com/efenlbnt/fitness-log/tree/main/android) v1.0.0, with the same product rules.
 
 ### Added
 
@@ -43,5 +49,5 @@ First public release: the native iOS counterpart of
 - List animations, Dynamic Type fixes and a clear message when saving fails.
 - Simulator build attached to each GitHub Release.
 
-[Unreleased]: https://github.com/efenlbnt/fitness-log-ios/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/efenlbnt/fitness-log/compare/ios-v1.0.0...HEAD
 [1.0.0]: https://github.com/efenlbnt/fitness-log-ios/releases/tag/v1.0.0

@@ -3,8 +3,10 @@ name: iOS CI
 on:
   push:
     branches: [main]
+    paths: ['ios/**', '.github/workflows/ios.yml']
   pull_request:
-  # Sürüm iş akışı (release.yml) aynı kontrolleri buradan çağırır.
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  # Sürüm iş akışı (ios-release.yml) aynı kontrolleri buradan çağırır.
   workflow_call:
     inputs:
       upload-app:
@@ -18,6 +20,12 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# iOS projesi repo içinde `ios/` altındadır: bütün `run` adımları oradan çalışır. `uses:` adımlarındaki yollar
+# (cache, artifact) repo köküne göredir.
+defaults:
+  run:
+    working-directory: ios
 
 env:
   XCODE_APP: /Applications/Xcode_27.2.app
@@ -64,10 +72,10 @@ jobs:
           # Yalnız bağımlılık kaynakları: derleme çıktıları (`.build/debug` vb.) önbelleğe alınmaz, çünkü anahtar yalnız
           # Package.resolved'la değişir ve eski çıktılar yeni kaynak dosyalarını (ör. String Catalog) atlayabiliyor.
           path: |
-            FitnessLogKit/.build/checkouts
-            FitnessLogKit/.build/repositories
+            ios/FitnessLogKit/.build/checkouts
+            ios/FitnessLogKit/.build/repositories
             ~/Library/Caches/org.swift.swiftpm
-          key: spm-sources-${{ runner.os }}-xcode27.2-${{ hashFiles('FitnessLogKit/Package.resolved') }}
+          key: spm-sources-${{ runner.os }}-xcode27.2-${{ hashFiles('ios/FitnessLogKit/Package.resolved') }}
           restore-keys: spm-sources-${{ runner.os }}-xcode27.2-
 
       - name: Generate Xcode project
@@ -119,10 +127,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            FitnessLogKit/.build/checkouts
-            FitnessLogKit/.build/repositories
+            ios/FitnessLogKit/.build/checkouts
+            ios/FitnessLogKit/.build/repositories
             ~/Library/Caches/org.swift.swiftpm
-          key: spm-sources-${{ runner.os }}-xcode27.2-${{ hashFiles('FitnessLogKit/Package.resolved') }}
+          key: spm-sources-${{ runner.os }}-xcode27.2-${{ hashFiles('ios/FitnessLogKit/Package.resolved') }}
           restore-keys: spm-sources-${{ runner.os }}-xcode27.2-
 
       - name: Generate Xcode project
@@ -250,7 +258,7 @@ jobs:
           echo "Version $(plutil -extract CFBundleShortVersionString raw "$APP/Info.plist")" \
             "($(plutil -extract CFBundleVersion raw "$APP/Info.plist"))"
 
-      # Yalnız release.yml çağırınca: GitHub Release'e eklenecek simülatör derlemesi. `ditto` paket yapısını korur.
+      # Yalnız ios-release.yml çağırınca: GitHub Release'e eklenecek simülatör derlemesi. `ditto` paket yapısını korur.
       - name: Zip app for release
         if: inputs.upload-app
         run: |

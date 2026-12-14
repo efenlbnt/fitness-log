@@ -1,7 +1,7 @@
 # Adım 02 — Domain modeli ve veritabanı
 
 **Proje:** Fitness Log iOS · **Bağımlılık:** Adım 01 · **Tahmini süre:** 1 gün
-**Android karşılığı:** `docs/reference/android/plan/02-domain-ve-veritabani.md` · **Spec:** §2, §3
+**Android karşılığı:** `../android/docs/plan/02-domain-ve-veritabani.md` · **Spec:** §2, §3
 
 ## Hedef
 Egzersiz, antrenman, set ve rutin verisinin saklandığı, test edilmiş veri katmanı.

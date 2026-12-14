@@ -1,7 +1,7 @@
 # Adım 08 — HealthKit entegrasyonu
 
 **Proje:** Fitness Log iOS · **Bağımlılık:** Adım 07 · **Tahmini süre:** 1 gün
-**Android karşılığı:** `docs/reference/android/plan/08-health-connect.md` · **Spec:** §9
+**Android karşılığı:** `../android/docs/plan/08-health-connect.md` · **Spec:** §9
 
 ## Hedef
 Tamamlanan antrenmanlar kullanıcı izniyle Apple Sağlık'a `HKWorkout` olarak yazılır; düzenleme, silme ve geri alma yansır; başarısız yazmalar kalıcı kuyrukta kalıp yeniden denenir.

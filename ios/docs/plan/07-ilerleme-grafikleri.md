@@ -1,7 +1,7 @@
 # Adım 07 — İlerleme grafikleri ve kişisel rekorlar
 
 **Proje:** Fitness Log iOS · **Bağımlılık:** Adım 06 · **Tahmini süre:** 1.5 gün
-**Android karşılığı:** `docs/reference/android/plan/07-ilerleme-grafikleri.md` · **Spec:** §8
+**Android karşılığı:** `../android/docs/plan/07-ilerleme-grafikleri.md` · **Spec:** §8
 
 ## Hedef
 Portfolyonun en göz alıcı ekranı: egzersiz bazlı ilerleme grafikleri ve kişisel rekorlar.

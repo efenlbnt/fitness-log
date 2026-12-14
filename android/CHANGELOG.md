@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The project moved into the `android/` folder of the repository, which now also holds the iOS app (`ios/`).
+  Release tags are prefixed from now on: `android-vX.Y.Z`.
+
 ## [1.0.0] - 2026-12-05
 
 First public release.
@@ -38,5 +43,5 @@ First public release.
 - A clear error message instead of a crash when saving fails.
 - Signed release APK published to GitHub Releases on version tags.
 
-[Unreleased]: https://github.com/efenlbnt/fitness-log/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/efenlbnt/fitness-log/compare/android-v1.0.0...HEAD
 [1.0.0]: https://github.com/efenlbnt/fitness-log/releases/tag/v1.0.0

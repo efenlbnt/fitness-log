@@ -1,8 +1,8 @@
-name: Release
+name: Android Release
 
 on:
   push:
-    tags: ['v*']
+    tags: ['android-v*']
 
 permissions:
   contents: write
@@ -10,6 +10,10 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: android
 
 jobs:
   release:
@@ -41,10 +45,10 @@ jobs:
 
       - name: Check tag matches versionName
         run: |
-          tag_version="${GITHUB_REF_NAME#v}"
+          tag_version="${GITHUB_REF_NAME#android-v}"
           app_version=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
           if [ "$tag_version" != "$app_version" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match versionName \"$app_version\" in app/build.gradle.kts."
+            echo "::error::Tag $GITHUB_REF_NAME does not match versionName \"$app_version\" in android/app/build.gradle.kts."
             exit 1
           fi
 
@@ -80,7 +84,7 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           ./gradlew assembleRelease
-          apk="$RUNNER_TEMP/fitness-log-$GITHUB_REF_NAME.apk"
+          apk="$RUNNER_TEMP/fitness-log-${GITHUB_REF_NAME#android-}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$apk"
           "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify "$apk"
           echo "APK_PATH=$apk" >> "$GITHUB_ENV"
@@ -89,19 +93,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Release notes: the "## [x.y.z] - date" section of CHANGELOG.md (Keep a Changelog), else GitHub's notes.
+          # Release notes: the "## [x.y.z] - date" section of android/CHANGELOG.md (Keep a Changelog), else GitHub's notes.
           notes="$RUNNER_TEMP/notes.md"
           if [ -f CHANGELOG.md ]; then
-            awk -v header="## [${GITHUB_REF_NAME#v}]" '
+            awk -v header="## [${GITHUB_REF_NAME#android-v}]" '
               index($0, header) == 1 { found = 1; next }
               found && (/^## \[/ || /^\[[^]]+\]: /) { exit }
               found { print }
             ' CHANGELOG.md > "$notes"
           fi
           if [ -s "$notes" ] && grep -q '[^[:space:]]' "$notes"; then
-            gh release create "$GITHUB_REF_NAME" "$APK_PATH" --title "$GITHUB_REF_NAME" --notes-file "$notes"
+            gh release create "$GITHUB_REF_NAME" "$APK_PATH" --title "Fitness Log for Android ${GITHUB_REF_NAME#android-v}" --notes-file "$notes"
           else
-            gh release create "$GITHUB_REF_NAME" "$APK_PATH" --title "$GITHUB_REF_NAME" --generate-notes
+            gh release create "$GITHUB_REF_NAME" "$APK_PATH" --title "Fitness Log for Android ${GITHUB_REF_NAME#android-v}" --generate-notes
           fi
 
       - name: Remove keystore

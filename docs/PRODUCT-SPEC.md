@@ -1,10 +1,10 @@
 # Fitness Log — Ürün Spec'i (platformdan bağımsız)
 
-Bu belge, Android **Fitness Log v1.0.0** (`../fitness-log`, commit `b0d81a0`) geliştirilirken kullanıcıyla ve şefle alınmış **bütün ürün kararlarının** platformdan bağımsız halidir. Kaynak: `docs/reference/android/PROGRESS.md` > Alınan kararlar, `docs/reference/android/plan/*.md`, `docs/reference/android/README.md`.
+Bu belge, Android **Fitness Log v1.0.0** (`android/`, commit `b0d81a0`) geliştirilirken kullanıcıyla ve şefle alınmış **bütün ürün kararlarının** platformdan bağımsız halidir. Kaynak: `android/docs/PROGRESS.md` > Alınan kararlar, `android/docs/plan/*.md`, `android/README.md`. Bu dosyadaki yollar repo köküne göredir.
 
-- iOS sürümü bu davranışı **aynen** uygular. Sapma ancak kullanıcı kararıyla olur ve `docs/PROGRESS.md` > Alınan kararlar'a yazılır.
-- `[iOS]` ile işaretli satırlar, kuralın iOS'taki karşılığıdır (Android'e özgü mekanizmanın yerine geçen). Ayrıntılı eşleme: `docs/ANDROID-PARITY.md`.
-- Ayrıntı yetersizse Android kodu ve testleri referanstır (ör. `domain/model/*.kt`, `domain/usecase/*.kt`, `app/src/test/...`).
+- İki platform bu davranışı **aynen** uygular. Ürün davranışı değişecekse önce bu belge güncellenir. Sapma ancak kullanıcı kararıyla olur ve ilgili platformun `docs/PROGRESS.md` > Alınan kararlar'ına (`android/docs/PROGRESS.md`, `ios/docs/PROGRESS.md`) yazılır.
+- `[iOS]` ile işaretli satırlar, kuralın iOS'taki karşılığıdır (Android'e özgü mekanizmanın yerine geçen). Ayrıntılı eşleme: `ios/docs/ANDROID-PARITY.md`.
+- Ayrıntı yetersizse Android kodu ve testleri referanstır (`android/app/src/...` altında; ör. `domain/model/*.kt`, `domain/usecase/*.kt`, `android/app/src/test/...`).
 
 ---
 
@@ -37,7 +37,7 @@ Bu belge, Android **Fitness Log v1.0.0** (`../fitness-log`, commit `b0d81a0`) ge
 - Çoklu yazma gerektiren işlemler tek transaction'da (bkz. §5 rutinden başlatma, §6 geri al, §8 kuyruk).
 
 ## §4 Egzersiz kütüphanesi
-- **Seed**: 64 hazır egzersiz (`docs/reference/android/exercises.json`: `name`, `nameTr`, `muscleGroup`, `equipment`, `type`). İlk kurulumda veritabanı oluşturulurken **tek transaction'da** yüklenir; ikinci açılışta tekrar eklenmez (ekstra bayrak yok, oluşturma anına bağlı).
+- **Seed**: 64 hazır egzersiz (`android/app/src/main/assets/exercises.json`; iOS kopyası `ios/FitnessLogKit/Sources/DataLayer/Resources/exercises.json`: `name`, `nameTr`, `muscleGroup`, `equipment`, `type`). İlk kurulumda veritabanı oluşturulurken **tek transaction'da** yüklenir; ikinci açılışta tekrar eklenmez (ekstra bayrak yok, oluşturma anına bağlı).
 - Arama `name` + `nameTr` içinde; büyük/küçük harf ve Türkçe **I/ı/İ/i** duyarsız.
 - Kas grubu filtresi **tek seçim** (chip); arama ve filtre birlikte çalışır.
 - Liste kas grubuna göre gruplu; grup içi sıralama locale'e duyarlı (`Collator` ↔ `[iOS]` `localizedStandardCompare`/`Locale` ile karşılaştırma).

@@ -1,7 +1,7 @@
 # Adım 09 — Ayarlar, birimler ve hatırlatıcılar
 
 **Proje:** Fitness Log iOS · **Bağımlılık:** Adım 08 · **Tahmini süre:** 1 gün
-**Android karşılığı:** `docs/reference/android/plan/09-ayarlar-ve-hatirlatici.md` · **Spec:** §10 (+ §5 varsayılan dinlenme, §8 seri hedefi)
+**Android karşılığı:** `../android/docs/plan/09-ayarlar-ve-hatirlatici.md` · **Spec:** §10 (+ §5 varsayılan dinlenme, §8 seri hedefi)
 
 ## Hedef
 kg/lb, tema, uygulama dili, varsayılan dinlenme süresi, haftalık seri hedefi, antrenman hatırlatıcısı, CSV dışa aktarma, Hakkında + lisanslar.

@@ -1,7 +1,7 @@
 # Adım 10 — Cila, testler, README ve sürüm
 
 **Proje:** Fitness Log iOS · **Bağımlılık:** Adım 09 · **Tahmini süre:** 1–2 gün
-**Android karşılığı:** `docs/reference/android/plan/10-polish-ve-yayin.md` · **Spec:** §11
+**Android karşılığı:** `../android/docs/plan/10-polish-ve-yayin.md` · **Spec:** §11
 
 ## Hedef
 Portfolyoya hazır: tutarlı UI, yeşil CI, güçlü README, `v1.0.0` sürümü.

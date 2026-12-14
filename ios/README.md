@@ -2,11 +2,10 @@
 
 An offline-first iOS workout log: log sets during a workout, reuse routines, and track personal records and estimated
 1RM. Built with Swift 6, SwiftUI and Clean Architecture as the native counterpart of
-[Fitness Log for Android](https://github.com/efenlbnt/fitness-log).
+[Fitness Log for Android](../android/README.md), which lives in the same repository.
 
-[![iOS CI](https://github.com/efenlbnt/fitness-log-ios/actions/workflows/ios.yml/badge.svg)](https://github.com/efenlbnt/fitness-log-ios/actions/workflows/ios.yml)
-[![Latest release](https://img.shields.io/github/v/release/efenlbnt/fitness-log-ios)](https://github.com/efenlbnt/fitness-log-ios/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![iOS CI](https://github.com/efenlbnt/fitness-log/actions/workflows/ios.yml/badge.svg)](https://github.com/efenlbnt/fitness-log/actions/workflows/ios.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../LICENSE)
 ![Swift](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
 ![iOS](https://img.shields.io/badge/iOS-26%2B-000000?logo=apple&logoColor=white)
 
@@ -141,16 +140,17 @@ macOS without a simulator.
   *start workout → log a set → finish → see it in history → beat it → see the record in Progress*. The screenshots
   above are attachments of these tests; the GIF is a screen recording of the same kind of flow.
 
-CI ([`.github/workflows/ios.yml`](.github/workflows/ios.yml)) runs SwiftLint, swift-format, the package tests and the
+CI ([`.github/workflows/ios.yml`](../.github/workflows/ios.yml)) runs SwiftLint, swift-format, the package tests and the
 simulator build + UI tests on every push to `main` and every pull request. It also builds the Release configuration
-and checks that the binary has no debug symbols. Pushing a `v*` tag runs
-[`.github/workflows/release.yml`](.github/workflows/release.yml): it checks the tag against the project version, runs
+and checks that the binary has no debug symbols. Pushing an `ios-v*` tag (e.g. `ios-v1.1.0`) runs
+[`.github/workflows/ios-release.yml`](../.github/workflows/ios-release.yml): it checks the tag against the project version, runs
 the full CI and publishes a GitHub Release with the notes from [`CHANGELOG.md`](CHANGELOG.md) and the simulator build.
 
 ## Download
 
-Each [GitHub Release](https://github.com/efenlbnt/fitness-log-ios/releases/latest) has a zipped simulator build of
-the app; there is no App Store or TestFlight build. To run it you need a Mac with Xcode and an iOS 26+ simulator:
+Each iOS [GitHub Release](https://github.com/efenlbnt/fitness-log/releases) (tags starting with `ios-v`) has a zipped
+simulator build of the app. v1.0.0 was published from the original repository and is
+[still available there](https://github.com/efenlbnt/fitness-log-ios/releases/tag/v1.0.0); there is no App Store or TestFlight build. To run it you need a Mac with Xcode and an iOS 26+ simulator:
 
 ```bash
 unzip FitnessLog-1.0.0-simulator.zip                # the zip attached to the release
@@ -167,8 +167,8 @@ swift-format ships with Xcode. No Apple developer account is needed to run in th
 ```bash
 brew install xcodegen swiftlint
 
-git clone https://github.com/efenlbnt/fitness-log-ios.git
-cd fitness-log-ios
+git clone https://github.com/efenlbnt/fitness-log.git
+cd fitness-log/ios
 
 xcodegen generate                                   # generate FitnessLog.xcodeproj from project.yml
 xcodebuild -scheme FitnessLog -destination 'platform=iOS Simulator,name=iPhone 17' build
@@ -202,8 +202,8 @@ as the list separator (e.g. Turkish), open it with **Data → From Text/CSV** in
 
 ## Android version
 
-The same product built with Kotlin and Jetpack Compose: [efenlbnt/fitness-log](https://github.com/efenlbnt/fitness-log).
-Both apps follow one platform-independent [product spec](docs/PRODUCT-SPEC.md), and
+The same product built with Kotlin and Jetpack Compose: [`../android`](../android/README.md).
+Both apps follow one platform-independent [product spec](../docs/PRODUCT-SPEC.md), and
 [`docs/ANDROID-PARITY.md`](docs/ANDROID-PARITY.md) maps each Android technology and decision to its iOS counterpart
 (Room → GRDB, Hilt → composition root, Health Connect → HealthKit, WorkManager → local notifications) or explains why
 it was not ported.
@@ -215,4 +215,4 @@ The app was built in ten planned steps ([`docs/plan/`](docs/plan/)), with progre
 
 ## License
 
-[MIT](LICENSE) © 2026 efenlbnt
+[MIT](../LICENSE) © 2026 efenlbnt
