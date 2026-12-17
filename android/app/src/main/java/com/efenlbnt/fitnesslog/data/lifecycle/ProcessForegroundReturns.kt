@@ -15,7 +15,8 @@ import kotlinx.coroutines.flow.flowOn
  * Based on [ProcessLifecycleOwner]: every process `ON_START` counts as the app coming to the foreground, also the
  * first one (the process may have been started in the background, e.g. by a worker or an alarm). A collector that
  * subscribes while the app is already started gets that `ON_START` replayed at once; on a normal cold start this
- * makes the Health Connect sync run twice, which is accepted on purpose (if the first run succeeded, the second finds nothing to write).
+ * makes the Health Connect sync run twice, which is accepted on purpose (if the first run succeeded, the second
+ * finds nothing to write).
  */
 class ProcessForegroundReturns @Inject constructor() : ForegroundReturns {
 
