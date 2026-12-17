@@ -136,7 +136,7 @@ fun SettingsScreen(
     footer: @Composable () -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    uiState.userMessage?.let { message -> UserMessageEffect(message, snackbarHostState, onEvent) }
+    uiState.userMessage?.let { userMessage -> UserMessageEffect(userMessage, snackbarHostState, onEvent) }
 
     Scaffold(
         modifier = modifier,
@@ -159,7 +159,11 @@ fun SettingsScreen(
                     onEvent = onEvent,
                 )
                 WorkoutSection(settings = settings, onEvent = onEvent)
-                ReminderSection(reminder = settings.reminder, onEvent = onEvent)
+                ReminderSection(
+                    reminder = settings.reminder,
+                    notificationsOff = uiState.reminderNotificationsOff,
+                    onEvent = onEvent,
+                )
             }
             uiState.healthConnect?.let { HealthConnectSection(state = it, onEvent = onEvent) }
             DataSection(onEvent = onEvent)
@@ -169,13 +173,14 @@ fun SettingsScreen(
     }
 }
 
-/** Shows [message] in [snackbarHostState], then sends [MessageShown] (and the action's event, if acted on). */
+/** Shows [userMessage] in [snackbarHostState], then sends [MessageShown] (and the action's event, if acted on). */
 @Composable
 private fun UserMessageEffect(
-    message: SettingsMessage,
+    userMessage: SettingsUserMessage,
     snackbarHostState: SnackbarHostState,
     onEvent: (SettingsUiEvent) -> Unit,
 ) {
+    val message = userMessage.message
     val text = when (message) {
         SettingsMessage.HealthConnectPermissionDenied ->
             stringResource(R.string.settings_health_connect_permission_denied)
@@ -195,13 +200,13 @@ private fun UserMessageEffect(
     } else {
         null
     }
-    LaunchedEffect(message) {
+    LaunchedEffect(userMessage) {
         val result = snackbarHostState.showSnackbar(
             message = text,
             actionLabel = actionLabel,
             duration = if (actionLabel != null) SnackbarDuration.Long else SnackbarDuration.Short,
         )
-        onEvent(MessageShown)
+        onEvent(MessageShown(userMessage.id))
         if (result == SnackbarResult.ActionPerformed) onEvent(NotificationSettingsClicked)
     }
 }

@@ -66,4 +66,7 @@ sealed interface WorkoutDialog {
     data object NoCompletedSets : WorkoutDialog
 
     data object ConfirmDiscard : WorkoutDialog
+
+    /** Asks before removing the exercise [exerciseName]: it has completed sets, and removing cannot be undone. */
+    data class ConfirmRemoveExercise(val workoutExerciseId: Long, val exerciseName: String) : WorkoutDialog
 }

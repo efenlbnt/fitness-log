@@ -13,13 +13,16 @@ import com.efenlbnt.fitnesslog.domain.model.UserSettings
  * @property pendingAction Activity work the screen must do (permission request, Play Store, file picker…); send
  * [SettingsUiEvent.ActionHandled] once it has been started.
  * @property userMessage One-off message to show in a snackbar; send [SettingsUiEvent.MessageShown] once shown.
+ * @property reminderNotificationsOff The reminder is on but notifications are not allowed (turned off in the system
+ * settings, or the Android 13+ permission was denied), so no reminder can show; the reminder section warns about it.
  */
 data class SettingsUiState(
     val settings: UserSettings? = null,
     val language: AppLanguage = AppLanguage.SYSTEM,
     val healthConnect: HealthConnectUiState? = null,
     val pendingAction: SettingsAction? = null,
-    val userMessage: SettingsMessage? = null,
+    val userMessage: SettingsUserMessage? = null,
+    val reminderNotificationsOff: Boolean = false,
 )
 
 /**
@@ -92,3 +95,9 @@ sealed interface SettingsMessage {
     /** Saving a setting or exporting failed. */
     data object GenericError : SettingsMessage
 }
+
+/**
+ * A [message] waiting to be shown. Every message gets a new [id], so the same message twice in a row (e.g. two
+ * failed writes) is shown twice.
+ */
+data class SettingsUserMessage(val message: SettingsMessage, val id: Long)

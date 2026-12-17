@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,20 +21,29 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.efenlbnt.fitnesslog.R
 import com.efenlbnt.fitnesslog.domain.model.ReminderSettings
 import com.efenlbnt.fitnesslog.ui.components.currentLocale
+import com.efenlbnt.fitnesslog.ui.settings.SettingsUiEvent.NotificationSettingsClicked
 import com.efenlbnt.fitnesslog.ui.settings.SettingsUiEvent.ReminderDayToggled
 import com.efenlbnt.fitnesslog.ui.settings.SettingsUiEvent.ReminderTimeSelected
 import com.efenlbnt.fitnesslog.ui.settings.SettingsUiEvent.ReminderToggled
+import com.efenlbnt.fitnesslog.ui.theme.FitnessLogTheme
 import java.time.DayOfWeek
+import java.time.LocalTime
 import java.time.format.TextStyle
 
-/** The reminder switch; while it is on, also its days and time. */
+/**
+ * The reminder switch; while it is on, also its days and time.
+ *
+ * @param notificationsOff Warns that no reminder can show and offers the system notification settings.
+ */
 @Composable
 internal fun ReminderSection(
     reminder: ReminderSettings,
+    notificationsOff: Boolean,
     onEvent: (SettingsUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -46,6 +57,7 @@ internal fun ReminderSection(
             onCheckedChange = { onEvent(ReminderToggled(it)) },
         )
         if (reminder.enabled) {
+            if (notificationsOff) NotificationsOffWarning(onSettingsClick = { onEvent(NotificationSettingsClicked) })
             ReminderDays(days = reminder.days, onDayClick = { onEvent(ReminderDayToggled(it)) })
             val locale = currentLocale()
             val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
@@ -65,6 +77,26 @@ internal fun ReminderSection(
             },
             onDismiss = { isTimeDialogVisible = false },
         )
+    }
+}
+
+/** The reminder stays on, but nothing can be shown until notifications are allowed again. */
+@Composable
+private fun NotificationsOffWarning(onSettingsClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_reminder_notifications_off),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+        )
+        TextButton(onClick = onSettingsClick) {
+            Text(text = stringResource(R.string.settings_reminder_notifications_off_action))
+        }
     }
 }
 
@@ -100,6 +132,24 @@ private fun ReminderDays(days: Set<DayOfWeek>, onDayClick: (DayOfWeek) -> Unit) 
                 text = stringResource(R.string.settings_reminder_no_days),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun ReminderSectionNotificationsOffPreview() {
+    FitnessLogTheme(dynamicColor = false) {
+        Surface {
+            ReminderSection(
+                reminder = ReminderSettings(
+                    enabled = true,
+                    days = setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY),
+                    time = LocalTime.of(18, 30),
+                ),
+                notificationsOff = true,
+                onEvent = {},
             )
         }
     }

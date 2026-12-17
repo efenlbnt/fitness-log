@@ -14,6 +14,7 @@ import com.efenlbnt.fitnesslog.ui.records.RecordCelebrationDialog
 import com.efenlbnt.fitnesslog.ui.theme.FitnessLogTheme
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.DiscardConfirmed
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.FinishConfirmed
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.RemoveExerciseConfirmed
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutStartUiEvent.RecordCelebrationDismissed
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutStartUiEvent.RoutineNameChanged
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutStartUiEvent.SaveRoutineConfirmed
@@ -74,6 +75,15 @@ private fun WorkoutDialogHost(dialog: WorkoutDialog?, onEvent: (ActiveWorkoutUiE
             confirmText = stringResource(R.string.workout_discard_dialog_confirm),
             dismissText = stringResource(R.string.workout_dialog_keep),
             onConfirm = { onEvent(DiscardConfirmed) },
+            onDismiss = { onEvent(ActiveWorkoutUiEvent.DialogDismissed) },
+        )
+
+        is WorkoutDialog.ConfirmRemoveExercise -> ConfirmDialog(
+            title = stringResource(R.string.workout_remove_exercise_dialog_title, dialog.exerciseName),
+            text = stringResource(R.string.workout_remove_exercise_dialog_text),
+            confirmText = stringResource(R.string.workout_remove_exercise_dialog_confirm),
+            dismissText = stringResource(R.string.workout_dialog_keep),
+            onConfirm = { onEvent(RemoveExerciseConfirmed) },
             onDismiss = { onEvent(ActiveWorkoutUiEvent.DialogDismissed) },
         )
 
@@ -146,5 +156,16 @@ private fun SaveAsRoutineDialogPreview() {
 private fun SaveAsRoutineDialogErrorPreview() {
     FitnessLogTheme(dynamicColor = false) {
         SaveAsRoutineDialog(name = " ", error = RoutineNameError.BLANK, onEvent = {})
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun ConfirmRemoveExerciseDialogPreview() {
+    FitnessLogTheme(dynamicColor = false) {
+        WorkoutDialogHost(
+            dialog = WorkoutDialog.ConfirmRemoveExercise(workoutExerciseId = 1, exerciseName = "Bench Press"),
+            onEvent = {},
+        )
     }
 }

@@ -34,7 +34,11 @@ sealed interface ActiveWorkoutUiEvent {
 
     data class DeleteSetClicked(val setId: Long) : ActiveWorkoutUiEvent
 
+    /** Removes the exercise, or opens [WorkoutDialog.ConfirmRemoveExercise] if it has a completed set. */
     data class RemoveExerciseClicked(val workoutExerciseId: Long) : ActiveWorkoutUiEvent
+
+    /** Removes the exercise of [WorkoutDialog.ConfirmRemoveExercise]. */
+    data object RemoveExerciseConfirmed : ActiveWorkoutUiEvent
 
     /** Opens [WorkoutDialog.ConfirmFinish], or [WorkoutDialog.NoCompletedSets] if no set is completed. */
     data object FinishClicked : ActiveWorkoutUiEvent

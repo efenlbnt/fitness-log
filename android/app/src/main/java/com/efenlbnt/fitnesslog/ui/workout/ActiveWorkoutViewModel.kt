@@ -38,6 +38,7 @@ import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.ExercisesPicked
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.FinishClicked
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.FinishConfirmed
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.RemoveExerciseClicked
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.RemoveExerciseConfirmed
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.SetCheckToggled
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.SetValueChanged
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutStartUiEvent.WorkoutFinished
@@ -66,7 +67,8 @@ import kotlinx.coroutines.sync.withLock
  *
  * Every edit is parsed and written to the database right away, so nothing is lost if the process dies (finishing
  * reads the stored workout). Writes run one at a time in the order they were made; a failed write shows
- * [ActiveWorkoutUiState.Active.writeFailed].
+ * [ActiveWorkoutUiState.Active.writeFailed] and puts the set back to its last stored values, so the screen never
+ * shows an unsaved value as saved.
  *
  * Set field texts ([setInputs]) are Compose state updated synchronously in [onEvent], not part of [uiState] (see
  * "TextField pattern" in `docs/PROGRESS.md`). A set's texts are initialized from the database the first time the
@@ -90,7 +92,7 @@ class ActiveWorkoutViewModel internal constructor(
     private val discardWorkout: DiscardWorkoutUseCase,
     private val repository: WorkoutRepository,
     settingsRepository: SettingsRepository,
-    locale: StateFlow<Locale>,
+    private val locale: StateFlow<Locale>,
 ) : ViewModel() {
 
     @Inject
@@ -119,6 +121,9 @@ class ActiveWorkoutViewModel internal constructor(
      * these are newer than (or equal to) what the database last emitted; writes are built from them.
      */
     private val sets = mutableMapOf<Long, WorkoutSet>()
+
+    /** The values of each set as last stored in the database (initial or written successfully); see [revert]. */
+    private val persisted = mutableMapOf<Long, WorkoutSet>()
 
     private val inputs = mutableStateMapOf<Long, SetInput>()
 
@@ -176,7 +181,8 @@ class ActiveWorkoutViewModel internal constructor(
             is SetCheckToggled -> toggleCompleted(event.setId)
             is AddSetClicked -> write { repository.addSet(event.workoutExerciseId, WorkoutSet(order = 0)) }
             is DeleteSetClicked -> write { repository.deleteSet(event.setId) }
-            is RemoveExerciseClicked -> write { repository.removeExercise(event.workoutExerciseId) }
+            is RemoveExerciseClicked -> askToRemoveExercise(event.workoutExerciseId)
+            RemoveExerciseConfirmed -> removeExercise()
             FinishClicked -> askToFinish()
             FinishConfirmed -> finish()
             DiscardClicked -> dialog.value = WorkoutDialog.ConfirmDiscard
@@ -191,15 +197,17 @@ class ActiveWorkoutViewModel internal constructor(
      * discarded), an error message of its writes is not shown anymore.
      */
     private fun syncSets(active: ActiveWorkout?) {
-        val stored = active?.workout?.exercises.orEmpty().flatMap { it.sets }
         val format = weightFormat.value
+        val stored = active?.workout?.exercises.orEmpty().flatMap { it.sets }
         stored.filter { it.id !in sets }.forEach { set ->
             sets[set.id] = set
+            persisted[set.id] = set
             inputs[set.id] = set.toInput(format)
         }
         val storedIds = stored.mapTo(HashSet()) { it.id }
         (sets.keys - storedIds).forEach { id ->
             sets.remove(id)
+            persisted.remove(id)
             inputs.remove(id)
         }
         missingFields.update { missing -> missing.filterKeys { it in storedIds } }
@@ -262,7 +270,7 @@ class ActiveWorkoutViewModel internal constructor(
                 sets[set.id] = result.set
                 inputs[set.id] = result.set.toInput(weightFormat.value)
                 missingFields.update { it - set.id }
-                write { completeSet.save(result.set, workoutExercise.restSec) }
+                writeSet(result.set) { completeSet.save(result.set, workoutExercise.restSec) }
             }
 
             is CompleteSetResult.MissingValues -> missingFields.update { it + (set.id to result.fields) }
@@ -303,14 +311,59 @@ class ActiveWorkoutViewModel internal constructor(
     private fun save(set: WorkoutSet) {
         if (sets[set.id] == set) return
         sets[set.id] = set
-        write { repository.updateSet(set) }
+        writeSet(set) { repository.updateSet(set) }
     }
 
-    /** Runs [block] after all writes started before it; if it fails, [ActiveWorkoutUiState.Active.writeFailed]. */
-    private fun write(block: suspend () -> Unit) {
-        viewModelScope.launch {
-            writeMutex.withLock { runWrite(block).onFailure { writeFailed.value = true } }
+    /** Like [write] for [block] storing [set]: its values are remembered, or if it fails, taken back. */
+    private fun writeSet(set: WorkoutSet, block: suspend () -> Unit) {
+        write(onFailure = { revert(set) }) {
+            block()
+            persisted[set.id] = set
         }
+    }
+
+    /**
+     * Puts the set back to its stored values after the write of [failed] failed. A newer edit of the set that is
+     * waiting in the queue stays: it was built on [failed] and is written next.
+     */
+    private fun revert(failed: WorkoutSet) {
+        val stored = persisted[failed.id] ?: return
+        if (sets[failed.id] != failed) return
+        sets[failed.id] = stored
+        inputs[failed.id] = stored.toInput(weightFormat.value)
+    }
+
+    /**
+     * Runs [block] after all writes started before it; if it fails, [ActiveWorkoutUiState.Active.writeFailed] and
+     * [onFailure].
+     */
+    private fun write(onFailure: () -> Unit = {}, block: suspend () -> Unit) {
+        viewModelScope.launch {
+            writeMutex.withLock {
+                runWrite(block).onFailure {
+                    writeFailed.value = true
+                    onFailure()
+                }
+            }
+        }
+    }
+
+    private fun askToRemoveExercise(workoutExerciseId: Long) {
+        val exercise = current?.workout?.exercises?.firstOrNull { it.id == workoutExerciseId } ?: return
+        if (exercise.sets.any { (sets[it.id] ?: it).completed }) {
+            dialog.value = WorkoutDialog.ConfirmRemoveExercise(
+                workoutExerciseId = workoutExerciseId,
+                exerciseName = exercise.exercise.displayName(locale.value),
+            )
+        } else {
+            write { repository.removeExercise(workoutExerciseId) }
+        }
+    }
+
+    private fun removeExercise() {
+        val confirm = dialog.value as? WorkoutDialog.ConfirmRemoveExercise ?: return
+        dialog.value = null
+        write { repository.removeExercise(confirm.workoutExerciseId) }
     }
 
     private class Loaded(val workout: ActiveWorkout?)
