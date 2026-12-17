@@ -132,6 +132,7 @@ Durum: **=** aynı · **→** iOS karşılığıyla · **✕** iOS'ta geçersiz 
 | 1RM grafiğinde gerçek zaman ekseni + animasyon | → Adım 07 T2 (zaman ekseni baştan); animasyon B |
 | İlerleme özetinin gece yarısı/hafta dönümünde yenilenmesi | → Adım 11 (gece yarısına kadar uyku + öne dönüş; iki platformda) |
 | HC: ön plana dönünce senkron tetiği | → Adım 11 (`UIApplication.willEnterForegroundNotification`; iki platformda) |
+| Dinlenme sayacı tamamlama yazması başarılı olunca başlar | → Adım 11 sonrası (iOS'ta yazma kuyruğunun başarı yolunda; yazma başarısızsa başlamaz. iOS'a özgü ek koşul: yazma bitene kadar tik kaldırıldıysa ya da set antrenmandan çıktıysa başlamaz; Android koşulsuz başlatır) |
 | HC: availability testi | → Adım 08 T4 (gateway uygunluk dalları fake ile) |
 | HC: "verileri yönet" bağlantısı | B (Sağlık uygulamasını açma) |
 | HC: segmentler, kalori/hacim kayıtları | B |
