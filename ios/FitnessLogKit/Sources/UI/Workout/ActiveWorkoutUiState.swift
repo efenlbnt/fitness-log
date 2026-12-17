@@ -69,6 +69,8 @@ enum WorkoutDialog: Equatable {
     /// Tamamlanmış set yok: bitirilemez, iptal önerilir.
     case noCompletedSets
     case confirmDiscard
+    /// Egzersizin tamamlanmış setleri de silinecek; antrenman sürerken geri alma yoktur.
+    case confirmRemoveExercise(workoutExerciseId: Int64, completedSetCount: Int)
 }
 
 /// Tek seferlik kullanıcı mesajı. Her mesaj yeni bir `id` alır; böylece art arda aynı mesaj da yeniden gösterilir.
@@ -91,7 +93,9 @@ enum ActiveWorkoutUiEvent {
     case completeTapped(setId: Int64)
     case addSetTapped(workoutExerciseId: Int64)
     case deleteSetTapped(setId: Int64)
+    /// Egzersizin tamamlanmış seti varsa önce onay sorulur (`.removeExerciseConfirmed`); yoksa hemen çıkarılır.
     case removeExerciseTapped(workoutExerciseId: Int64)
+    case removeExerciseConfirmed
     case addExercisesTapped
     case pickerDismissed
     /// Seçicinin sonucu, seçim sırasıyla.

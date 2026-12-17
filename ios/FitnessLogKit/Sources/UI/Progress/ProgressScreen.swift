@@ -4,6 +4,7 @@ import SwiftUI
 /// İlerleme sekmesi (route): ViewModel'i kurar, bitmiş antrenmanları ve seri hedefi ayarını izler.
 struct ProgressScreen: View {
     @State private var viewModel: ProgressViewModel
+    @Environment(\.scenePhase) private var scenePhase
 
     init(dependencies: AppDependencies) {
         _viewModel = State(
@@ -19,6 +20,10 @@ struct ProgressScreen: View {
         ProgressContent(state: viewModel.uiState, onEvent: viewModel.onEvent)
             .task { await viewModel.observeWorkouts() }
             .task { await viewModel.observeSettings() }
+            .task { await viewModel.observeDayChanges() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { viewModel.refreshDay() }
+            }
     }
 }
 

@@ -12,6 +12,9 @@ import Observation
 /// Hatırlatıcı açılırken önce bildirim izni istenir; izin verilirse hatırlatıcı açık kaydedilir (gün seçili değilse
 /// bugün seçilir), verilmezse kapalı kalır ve mesaj sistem Ayarları'na yönlendirir (Android ile aynı).
 ///
+/// Hatırlatıcı açıkken bildirim izni reddedilmişse (sonradan sistemden kaldırıldıysa) anahtar açık kalır ve bölümde
+/// uyarı gösterilir (spec §10); izin durumu her `.screenActive`'de yeniden okunur. İzin henüz sorulmadıysa uyarı yok.
+///
 /// CSV önce hazırlanır (arka planda), sonra ekran kaydetme penceresini açar; 0 antrenmanda da yalnızca başlıklı dosya
 /// kaydedilir ve mesaj bunu söyler (Android ile aynı).
 ///
@@ -36,6 +39,8 @@ final class SettingsViewModel {
     private var settings: UserSettings
     /// Hatırlatıcı açılıyor (izin diyaloğu açık olabilir): anahtar açık görünür, yeni açma yok sayılır.
     private var isEnablingReminder = false
+    /// Bildirim izni sistemde reddedilmiş mi (son okunan durum).
+    private var isNotificationPermissionDenied = false
     private var isExporting = false
     private var pendingExport: CsvExportFile?
 
@@ -43,6 +48,8 @@ final class SettingsViewModel {
     @ObservationIgnored private(set) var lastUpdate: Task<Void, Never>?
     /// Son başlatılan hatırlatıcı veya dışa aktarma işi; testler bekleyebilsin diye okunabilir.
     @ObservationIgnored private(set) var lastTask: Task<Void, Never>?
+    /// Son başlatılan bildirim izni okuması; testler bekleyebilsin diye okunabilir.
+    @ObservationIgnored private(set) var lastNotificationRefresh: Task<Void, Never>?
 
     private let isHealthAvailable: Bool
     private let gateway: any HealthGateway
@@ -87,6 +94,7 @@ final class SettingsViewModel {
         if isEnablingReminder { shown.reminder.isEnabled = true }
         return SettingsUiState(
             settings: shown,
+            reminderNeedsPermission: shown.reminder.isEnabled && isNotificationPermissionDenied,
             health: healthSection,
             isExporting: isExporting,
             pendingExport: pendingExport,
@@ -175,6 +183,9 @@ final class SettingsViewModel {
     /// İzin sistem Ayarları'nda verilmişse ve senkron açıksa yeniden senkronlar: çalıştırıcı yalnız anahtar açılınca
     /// veya kuyruğa giriş gelince tetiklenir, izin verilince değil.
     private func refreshAuthorization() {
+        lastNotificationRefresh = Task {
+            isNotificationPermissionDenied = await reminderScheduler.authorizationStatus() == .denied
+        }
         let previous = authorization
         authorization = gateway.authorizationStatus()
         if previous != .authorized, authorization == .authorized, storedSyncEnabled == true {
