@@ -114,7 +114,9 @@ final class ActiveWorkoutTests: XCTestCase {
         let remove = app.buttons["Remove exercise"]
         XCTAssertTrue(remove.waitForExistence(timeout: 5))
         remove.tap()
-        let confirm = app.buttons["removeExerciseConfirmButton"]
+        // Sistem onay diyaloğu düğmeyi erişilebilirlik ağacında birden çok kez sunabiliyor (CI: "Multiple matching
+        // elements"); hepsi aynı eylem.
+        let confirm = app.buttons["removeExerciseConfirmButton"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         confirm.tap()
 
