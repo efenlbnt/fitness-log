@@ -54,7 +54,10 @@ struct HealthSyncRunnerTests {
         let runner = HealthSyncRunner(healthSync: healthSync, syncHealth: syncHealth, readRetryDelay: .milliseconds(10))
         let task = startRunner(runner)
         defer { task.cancel() }
-        try await eventually { runs == 1 }
+        // İlk çalıştırmanın yazma denemesi yapılana kadar bekle: hata daha erken kaldırılırsa giriş ilk çalıştırmada
+        // yazılır ve ön plan tetiği sınanmamış olur.
+        try await eventually { upserts.count == 1 }
+        #expect(runs == 1)
         #expect(healthSync.queued == [PendingHealthSync(workoutId: id, version: version)])
 
         gateway.writeFailures = [:]
@@ -62,6 +65,7 @@ struct HealthSyncRunnerTests {
 
         try await eventually { healthSync.queued.isEmpty }
         #expect(runs == 2)
+        #expect(upserts.count == 2)
     }
 
     @Test func foregroundWithSyncOffDoesNotRun() async throws {
