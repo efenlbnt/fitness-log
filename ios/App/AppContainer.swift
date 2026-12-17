@@ -24,8 +24,8 @@ final class AppContainer {
     private let healthSyncTask: Task<Void, Never>
     /// Uygulama ömrü boyunca tek hatırlatıcı çalıştırıcısı (spec §10); sağlık senkronu gibi burada bir kez başlar.
     private let reminderTask: Task<Void, Never>
-    /// Uygulama öne gelince (spec §9, §10) çalıştırıcıları tetikler.
-    private let foregroundActions: [@Sendable () -> Void]
+    /// Uygulama arka plandan öne dönünce (spec §9, §10) çalıştırıcıları tetikler.
+    private let foregroundTask: Task<Void, Never>
     /// `UNUserNotificationCenter.delegate` zayıf tutulduğu için burada saklanır.
     private let notificationDelegate: ForegroundNotificationSuppressor?
     #if DEBUG
@@ -90,12 +90,21 @@ final class AppContainer {
             clock: clock
         )
         reminderTask = Task { await reminderRunner.run() }
-        foregroundActions = [healthSyncRunner.foreground, reminderRunner.foreground]
+        foregroundTask = Self.forwardForegroundReturns(to: [healthSyncRunner.foreground, reminderRunner.foreground])
     }
 
-    /// Uygulama ön plana döndü: sağlık senkronu ve hatırlatıcı çalıştırıcılarını tetikler.
-    func appDidBecomeActive() {
-        for action in foregroundActions { action() }
+    /// `willEnterForeground` yalnızca arka plandan dönüşte gelir: soğuk açılışta ve kontrol merkezi/uyarı gibi
+    /// inactive → active geçişlerinde gelmez (açılış tetikleri çalıştırıcıların kendisindedir). `scenePhase` `App`
+    /// düzeyinde okunmaz: her evre değişiminde kök görünümü yeniden kurardı.
+    private static func forwardForegroundReturns(to actions: [@Sendable () -> Void]) -> Task<Void, Never> {
+        Task {
+            let returns = NotificationCenter.default
+                .notifications(named: UIApplication.willEnterForegroundNotification)
+                .map { _ in () }
+            for await _ in returns {
+                for action in actions { action() }
+            }
+        }
     }
 
     private static func makeHealthSyncRunner(

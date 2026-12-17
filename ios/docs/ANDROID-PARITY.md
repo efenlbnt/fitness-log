@@ -131,7 +131,7 @@ Durum: **=** aynı · **→** iOS karşılığıyla · **✕** iOS'ta geçersiz 
 | BODYWEIGHT/DURATION rekorları ve grafiği | B |
 | 1RM grafiğinde gerçek zaman ekseni + animasyon | → Adım 07 T2 (zaman ekseni baştan); animasyon B |
 | İlerleme özetinin gece yarısı/hafta dönümünde yenilenmesi | → Adım 11 (gece yarısına kadar uyku + öne dönüş; iki platformda) |
-| HC: ön plana dönünce senkron tetiği | → Adım 11 (`scenePhase`: `.background` sonrası ilk `.active`; iki platformda) |
+| HC: ön plana dönünce senkron tetiği | → Adım 11 (`UIApplication.willEnterForegroundNotification`; iki platformda) |
 | HC: availability testi | → Adım 08 T4 (gateway uygunluk dalları fake ile) |
 | HC: "verileri yönet" bağlantısı | B (Sağlık uygulamasını açma) |
 | HC: segmentler, kalori/hacim kayıtları | B |
