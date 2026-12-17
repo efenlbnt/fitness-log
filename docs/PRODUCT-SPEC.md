@@ -34,7 +34,7 @@ Bu belge, Android **Fitness Log v1.0.0** (`android/`, commit `b0d81a0`) gelişti
 - Listeler ada göre büyük/küçük harf duyarsız (NOCASE) sıralı; Türkçe görünen ada göre sıralama UI'ın işi (locale'e duyarlı karşılaştırma).
 - **Tek aktif antrenman**: DB'de `finishedAt = nil`; uygulama öldürülse de sürer.
 - Şema geçmişi (Android): v1 6 tablo → v2 `workout.name`, `workout_exercise.target_reps`, `workout_exercise.rest_sec` → v3 `health_sync_queue`. `[iOS]` Yeni projede şema adım adım aynı sırayla migration olarak büyür (her adım kendi migration'ı + migration testi); Android sürüm numaralarına uymak zorunlu değil.
-- Çoklu yazma gerektiren işlemler tek transaction'da (bkz. §5 rutinden başlatma, §6 geri al, §8 kuyruk).
+- Çoklu yazma gerektiren işlemler tek transaction'da: antrenmana egzersiz ekleme (egzersiz + ilk boş set), bitirme (tamamlanmamış setleri ve setsiz egzersizleri silme + bitirme + kuyruk), rutinden başlatma (§6), geri al (§7), kuyruk (§9).
 
 ## §4 Egzersiz kütüphanesi
 - **Seed**: 64 hazır egzersiz (`android/app/src/main/assets/exercises.json`; iOS kopyası `ios/FitnessLogKit/Sources/DataLayer/Resources/exercises.json`: `name`, `nameTr`, `muscleGroup`, `equipment`, `type`). İlk kurulumda veritabanı oluşturulurken **tek transaction'da** yüklenir; ikinci açılışta tekrar eklenmez (ekstra bayrak yok, oluşturma anına bağlı).
@@ -54,6 +54,7 @@ Bu belge, Android **Fitness Log v1.0.0** (`android/`, commit `b0d81a0`) gelişti
   - "Önceki" sütunu süreyi `m:ss` gösterir.
 - Tike basınca boş alanlar **alan bazında** ipucundan dolar ("ekranda ne görünüyorsa o kaydedilir").
 - Girdi: ağırlıkta `,` ve `.` kabul, en fazla 2 ondalık; süre alanı saniye ("1:30" da ayrıştırılır). **Her değişiklik hemen DB'ye yazılır.**
+- **Egzersiz çıkarma**: egzersizin en az bir **tamamlanmış** seti varsa onay sorulur (aktif antrenmanda geri alma yok); yoksa hemen çıkarılır.
 - **Bitir** her zaman onay sorar. Tamamlanmamış setler uyarıyla silinir, setsiz egzersiz çıkar; hiç tamamlanmış set yoksa bitirilmez, iptal önerilir. İptal de onay sorar.
 - Bitir/iptal yarışında antrenman bulunamazsa (`NOT_FOUND`) mesaj ve "rutin olarak kaydet" seçeneği gösterilmez; çökme yok.
 - **Dinlenme sayacı**: set tamamlanınca otomatik başlar; süre `workoutExercise.restSec ?? ayarlardaki varsayılan (90 sn)`; 0 = dinlenme yok. ±15 sn ayarlanır, atlanabilir. Uygulama düzeyinde üst banner (her ekranda görünür). Ön planda sıfıra gelince titreşim. Finish/Discard sayacı durdurur.
@@ -61,7 +62,8 @@ Bu belge, Android **Fitness Log v1.0.0** (`android/`, commit `b0d81a0`) gelişti
   - `[iOS]` Bitiş zamanına `UNTimeIntervalNotificationTrigger` ile yerel bildirim planlanır (exact alarm kavramı yok); sayaç bitiş `Date`'inden hesaplanır, böylece askıya alınma sayacı bozmaz. Ön planda bildirimi bastırmak için `UNUserNotificationCenterDelegate.willPresent` boş seçenek döner. Sayaç başladığında/atlandığında/±15'te bekleyen bildirim yeniden planlanır veya kaldırılır. Titreşim: `UIImpactFeedbackGenerator`/`sensoryFeedback`.
   - Android'de sayaç bellek içindeydi (süreç ölünce kaybolur). `[iOS]` Aynı kabul geçerli; bitiş zamanını kalıcılaştırmak BACKLOG'da.
 - Antrenman adı rutinden gelir (§6); not Geçmiş'te düzenlenir.
-- Aktif antrenmanda yazma hatası olursa genel hata mesajı gösterilir.
+- Aktif antrenmanda yazma hatası olursa genel hata mesajı gösterilir ve ekrandaki iyimser set durumu (alan metinleri, tik) **veritabanındaki haline döner**: ekran, kaydedilmemiş bir değeri kaydedilmiş gibi göstermez.
+- Sayaç yeniden başlayınca veya atlanınca, daha önce gösterilmiş "Dinlenme bitti" bildirimi kaldırılır. Android: exact alarm izni sayaç çalışırken verilirse (veya kaldırılırsa) bekleyen alarm yeniden kurulur.
 
 ## §6 Rutinler
 - Rutinler Antrenman sekmesinin başlat ekranında **kart** olarak; "Antrenman başlat" (boş) butonu da orada.
@@ -70,7 +72,7 @@ Bu belge, Android **Fitness Log v1.0.0** (`android/`, commit `b0d81a0`) gelişti
 - Ad: kırpılmış, boş değil, ≤ 50 karakter; aynı ad serbest. Kaydedilmemiş değişiklik varken geri çıkışta onay.
 - Sıralama kalıcı.
 - **Rutinden başlat**: rutinin **adı**, egzersizleri, set sayısı kadar boş set, hedef tekrar ve dinlenme antrenmana **kopyalanır** (antrenman rutine bağlı tutulmaz — `routineId` yok). Tek transaction. Rutin bulunamazsa sessizce hiçbir şey yapılmaz.
-- **Rutin olarak kaydet**: antrenman bitince "Antrenman kaydedildi" mesajındaki eylemle → ad diyaloğu; `targetSets` = set sayısı, `targetReps` = ilk setin tekrarı. Geçmiş detay menüsünde de var. (Android'de iki diyalog neredeyse aynıydı → iOS'ta baştan tek bileşen.)
+- **Rutin olarak kaydet**: antrenman bitince "Antrenman kaydedildi" mesajındaki eylemle → ad diyaloğu; `targetSets` = set sayısı, `targetReps` = ilk setin tekrarı; değerler yukarıdaki aralıklara çekilir (ör. 12 set → 10). Aralıklar domain'de tek yerde tanımlıdır; editör ve bu işlem aynı tanımı kullanır. Geçmiş detay menüsünde de var. (Android'de iki diyalog neredeyse aynıydı → iOS'ta baştan tek bileşen.)
 
 ## §7 Geçmiş ve detay
 - Aylık **takvim** (antrenman olan günler işaretli) + liste. Haftanın ilk günü locale'den. Ay sınırları yerel saat diliminde yarı açık aralık `[ayın 1'i 00:00, sonraki ayın 1'i 00:00)`. Takvim özel yazılır.
@@ -91,6 +93,7 @@ Bu belge, Android **Fitness Log v1.0.0** (`android/`, commit `b0d81a0`) gelişti
 - **Grafikler**: son **12 hafta** haftalık hacim (bar); egzersiz seçip **1RM serisi** (çizgi; antrenman başına en iyi set), aralık **1A / 3A / 1Y / Tümü** (`startDate(today)`: 1 ay, 3 ay, 1 yıl önce; Tümü = sınırsız).
 - Hesaplar **domain'de, saf kodla, bellekte** (bitmiş antrenmanların gözlenen listesi üzerinden; kişisel ölçek yeterli).
 - Boş veriyle çökme yok, anlamlı boş durum.
+- "Bugün"e bağlı her şey (bu hafta kartları, seri, 12 haftalık pencere, grafik aralığı) yalnızca veri değişince değil, **gün değişince** de yeniden hesaplanır: ekran açıkken gece yarısı geçilirse ve uygulama öne döndüğünde.
 - **Sayı biçimi tek kaynaktan**: ağırlık ≤ 2 ondalık, tahmini 1RM ≤ 1 ondalık, hacim tam sayı; yuvarlama HALF_UP. Rekor etiketleri tek eşleme fonksiyonundan.
 - **Debug örnek veri** (yalnızca debug build, Ayarlar'da): "Örnek veri üret" mevcut antrenman ve rutinleri silip **sabit seed'li 12 haftalık** veri yazar (**40 antrenman, Push/Pull/Legs** rutinleri); "Tüm verileri sil". README ekran görüntüleri bununla alınır. `[iOS]` `#if DEBUG` ile; release derlemesinde kod yok.
 
@@ -103,7 +106,7 @@ Bu belge, Android **Fitness Log v1.0.0** (`android/`, commit `b0d81a0`) gelişti
 - Saat dilimi saklanmaz, senkron anındaki sistem saat diliminden alınır. `finishedAt <= startedAt` ise oturum bitişi `startedAt + 1 sn`.
 - **Kalıcı kuyruk (outbox)**: `health_sync_queue(workout_id PK, version)`, workout'a FK **yok** (silinenin satırı kalır). Repository bitir / düzenle / sil (bitmişse) / geri yükle yollarında **aynı transaction'da** kuyruğa ekler — **senkron kapalıyken de** (sonradan açılınca silmeler de yansısın). Aktif antrenmanın set işlemleri ve iptali kuyruğa girmez.
 - **İşleyici**: kuyruğu okur; antrenman yoksa sağlıktan siler, bitmişse upsert eder; başarıda `deleteIfVersion` (işlem sırasında yeniden eklenmiş satır kalır). Version = `max(şimdi ms, eski + 1)`. Sistem saati geri alınırsa senkronlanmış antrenmanın sonraki düzenlemesi yok sayılabilir — **bilerek kabul edildi**. Senkronu açmak tüm bitmişleri yeniden kuyruğa alır (uygulama içi "İzin ver" de bunu çağırır → tam yeniden senkron, idempotent).
-- **Tetik**: uygulama düzeyinde tek çalıştırıcı; açılışta (senkron açıksa), kapalı→açık geçişinde ve kuyruğa yeni giriş gelince çalışır. "Senkronlandı" işaretlemesi tetik değildir (döngü yok). Başarısız giriş bir sonraki tetikte denenir. Sağlık hataları kullanıcıya gösterilmez, loglanır (`[iOS]` `os.Logger`).
+- **Tetik**: uygulama düzeyinde tek çalıştırıcı; açılışta (senkron açıksa), kapalı→açık geçişinde, kuyruğa yeni giriş gelince ve **uygulama ön plana döndüğünde** (senkron açıksa) çalışır. Ön plana dönüş tetiği, izin sağlık uygulamasından verilip dönülünce bekleyen kuyruğun hemen yazılmasını da sağlar. "Senkronlandı" işaretlemesi tetik değildir (döngü yok). Başarısız giriş bir sonraki tetikte denenir. Sağlık hataları kullanıcıya gösterilmez, loglanır (`[iOS]` `os.Logger`).
 - **Ayarlar UI**: sağlık verisi cihazda desteklenmiyorsa bölüm **gizli**; açık ama izin yoksa "İzin gerekli" kartı; izin durumu uygulama her öne geldiğinde yenilenir. Açıklama metni ve izin gerekçesi.
   - Android'deki "Health Connect yüklü değil → Play Store'dan yükle" durumu `[iOS]`'ta yok (Sağlık sistemle gelir; desteklenmiyorsa bölüm gizli). Android'in izin gerekçesi aktivitesi `[iOS]`'ta `Info.plist` `NSHealthUpdateUsageDescription` metni.
   - `[iOS]` iOS yazma iznini sorgulatır (`authorizationStatus(for:)`: notDetermined / sharingDenied / sharingAuthorized); reddedilince kart Ayarlar > Sağlık'a yönlendirir.
@@ -118,7 +121,8 @@ Bu belge, Android **Fitness Log v1.0.0** (`android/`, commit `b0d81a0`) gelişti
 - **Varsayılan dinlenme**: Kapalı / 30 / 45 / 60 / 90 / 120 / 150 / 180 / 240 / 300 sn (varsayılan 90). Rutindeki egzersiz dinlenmesi önceliklidir.
 - **Haftalık seri hedefi**: 1–7 gün (varsayılan 4).
 - **Hatırlatıcı**: seçilen günlerde, varsayılan **18:00**; gün seçilmeden açılırsa bugün seçilir. O gün antrenman **başlatıldıysa** bildirim atlanır. Saat dilimi/saat değişince yeniden planlanır; DST'ye dayanıklı saf `nextReminderAt(now, zone, settings)` hesabı. Ayrı bildirim kategorisi. Açarken bildirim izni istenir; izin yoksa sessizce atlanır.
-  - `[iOS]` Kod bildirim anında çalışamaz; bu yüzden önümüzdeki günler için tekil (tekrarsız) bildirimler planlanır ve uygulama açılışında / ayar değişiminde / saat dilimi değişiminde (`NSSystemTimeZoneDidChange`) yeniden kurulur; antrenman başlatılınca **o günün** bekleyen hatırlatıcısı kaldırılır. Planlama penceresi Adım 09'da kararlaştırılır (iOS bekleyen bildirim sınırı 64).
+  - Hatırlatıcı açıkken bildirim izni yoksa (sonradan sistemden kaldırıldıysa) Ayarlar'da hatırlatıcı bölümünde **uyarı** ve sistem bildirim ayarlarını açan eylem gösterilir; anahtar açık kalır, izin geri verilince hatırlatıcı kendiliğinden çalışır. İzin durumu uygulama her öne geldiğinde yenilenir.
+  - `[iOS]` Kod bildirim anında çalışamaz; bu yüzden önümüzdeki günler için tekil (tekrarsız) bildirimler planlanır ve uygulama açılışında / ayar değişiminde / saat dilimi değişiminde (`NSSystemTimeZoneDidChange`) yeniden kurulur; **uygulama öne geldiğinde de** yeniden kurulur (pencere tazelenir; izin sonradan verildiyse hemen planlanır). Antrenman başlatılınca **o günün** bekleyen hatırlatıcısı kaldırılır; bugünün antrenmanı silinip bugün için antrenman kalmazsa bugünün hatırlatıcısı hemen geri gelir. Planlama penceresi Adım 09'da kararlaştırılır (iOS bekleyen bildirim sınırı 64).
 - **CSV dışa aktarma**: standart — UTF-8 BOM, `,` ayraç, `.` ondalık, CRLF, RFC 4180 tırnaklama, **set başına satır**, ağırlık kg, İngilizce sabit başlık. Yalnızca bitmiş antrenman + tamamlanmış set; sıra başlangıç zamanı sonra id. Egzersiz adı uygulama dilinde (§2 görünen ad kuralı). Sayılar locale'siz, gruplamasız, ≤ 3 ondalık. **Formül enjeksiyonu koruması**: `= + - @ tab CR` ile başlayan metin hücresine `'` öneki. 0 antrenmanda yalnızca başlık yazılır ve kullanıcıya bilgi verilir. Türkçe bölge ayarlı Excel'de çift tıklayınca tek sütun açılabilir → README'de "Veri > Metinden/CSV'den" notu.
   - `[iOS]` Dosya `fileExporter` (veya `ShareLink`) ile kullanıcıya kaydettirilir; yazma arka planda.
 - **Hakkında**: sürüm, GitHub linki, açık kaynak lisansları. Android: AboutLibraries. `[iOS]` Kullanılan SPM paketlerinin lisansları uygulama içi ekranda (Adım 09'da yöntem kararı).
