@@ -14,6 +14,7 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 | 08 | HealthKit entegrasyonu | ✅ Tamamlandı | 2026-12-11 | Commit `0e8b852`; CI yeşil (36 dk 53 sn); simülatörde Sağlık ile uçtan uca doğrulandı |
 | 09 | Ayarlar, birimler ve hatırlatıcılar | ✅ Tamamlandı | 2026-12-11 | Commit `7ae4a69`; CI yeşil (40 dk 17 sn); 528 paket testi + 18 UI testi |
 | 10 | Cila, testler, README ve sürüm | ✅ Tamamlandı | 2026-12-12 | Commit `71a0164`; CI yeşil (~30 dk, 2 paralel UI işi); `v1.0.0` Release yayınlandı |
+| 11 | Doğruluk düzeltmeleri (v1.0.1) | ✅ Tamamlandı | 2026-12-17 | Backlog 1. grubu: ön plan senkron tetiği, hatırlatıcıyı öne gelince ve bugünün antrenmanı silinince yeniden kurma, egzersiz çıkarma onayı, yazma hatasında geri dönüş, bildirim izni uyarısı, gün değişimi; yerelde lint + paket testleri + generic simülatör derlemesi yeşil; yerelde simülatör çalışmadığı için XCUITest yalnızca CI'da |
 
 ## Açık kararlar
 Yok (2026-12-06'da kullanıcı önerilen seçenekleri onayladı; aşağıda).
@@ -72,3 +73,7 @@ Yok (2026-12-06'da kullanıcı önerilen seçenekleri onayladı; aşağıda).
 2026-12-12 — Kullanıcı onayıyla `v1.0.0` tag'i push edildi; Release iş akışı ilk denemede yeşil (verify → CI → publish). https://github.com/efenlbnt/fitness-log-ios/releases/tag/v1.0.0 — ek `FitnessLog-1.0.0-simulator.zip` (5,9 MB); indirilip simülatöre kuruldu ve açıldı (sürüm 1.0.0).
 2026-12-14 — **Tek repoya geçildi:** bu proje geçmişiyle birlikte `efenlbnt/fitness-log` reposuna `ios/` olarak alındı (Android `android/` altında). `docs/PRODUCT-SPEC.md` ve backlog köke taşındı (`../docs/`), backlog Android'inkiyle birleştirildi; `docs/reference/android/` arşivi kaldırıldı (asılları `../android/` altında). Ajanlar kökteki `.claude/agents/`'ta (`data-layer` → `ios-data-layer`). Sürüm etiketleri artık `ios-vX.Y.Z` (`ios-release.yml`); eski `v1.0.0` bu repoda `ios-v1.0.0`. Bu dosyadaki eski kayıtlarda geçen yollar ve `fitness-log-ios` bağlantıları o günkü düzene göredir.
 **Yol haritası tamamlandı (Adım 01–10).** Sonraki işler `../docs/BACKLOG.md`'de (iki platformun ortak backlog'u).
+- 2026-12-17 — Adım 11 (kullanıcı kararları): hatırlatıcı açıkken bildirim izni reddedilmişse anahtar açık kalır, Ayarlar'da uyarı + bildirim ayarları eylemi gösterilir (`notDetermined` iken uyarı yok); spec'in söylemediği ürün kararı gerektiren görev atlanır; sürüm 1.0.1'e hazırlanır (etiketi kullanıcı atar).
+- 2026-12-17 — Adım 11: ön plana dönüş = `.background` görüldükten sonraki ilk `.active` (`background → inactive → active` dahil; soğuk açılış ve `active → inactive → active` tetiklemez); `HealthSyncRunner.foreground()` ve `ReminderRunner.foreground()` buna bağlı. `ReminderRunner` bitmiş antrenman kümesi değişince de yeniden kurar (bugünün antrenmanı silinince hatırlatıcı geri gelir). `ActiveWorkoutViewModel` her setin son yazılmış değerini (`persisted`) tutar; başarısız yazmada set oraya döner.
+- 2026-12-17 — Adım 11, açık (BACKLOG 1. grup, kullanıcı kararı bekliyor): başarısız set tamamlamada dinlenme sayacı başlamış kalıyor (Android'de başlamıyor).
+

@@ -51,9 +51,9 @@ struct ReminderSection: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if let appSettingsURL {
+            if let notificationSettingsURL {
                 Button {
-                    openURL(appSettingsURL)
+                    openURL(notificationSettingsURL)
                 } label: {
                     Text("settings.reminder.permission.openSettings", bundle: .module)
                         .font(.subheadline.weight(.semibold))

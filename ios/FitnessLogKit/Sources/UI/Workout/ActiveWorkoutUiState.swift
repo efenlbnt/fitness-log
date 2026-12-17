@@ -95,7 +95,8 @@ enum ActiveWorkoutUiEvent {
     case deleteSetTapped(setId: Int64)
     /// Egzersizin tamamlanmış seti varsa önce onay sorulur (`.removeExerciseConfirmed`); yoksa hemen çıkarılır.
     case removeExerciseTapped(workoutExerciseId: Int64)
-    case removeExerciseConfirmed
+    /// Kimlik olayla taşınır: SwiftUI diyaloğu eylemden önce kapatsa da (`dialogDismissed`) egzersiz çıkarılır.
+    case removeExerciseConfirmed(workoutExerciseId: Int64)
     case addExercisesTapped
     case pickerDismissed
     /// Seçicinin sonucu, seçim sırasıyla.

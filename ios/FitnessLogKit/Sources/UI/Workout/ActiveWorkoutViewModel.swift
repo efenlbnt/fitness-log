@@ -97,8 +97,7 @@ final class ActiveWorkoutViewModel {
         case .deleteSetTapped(let setId):
             write { [repository] in try await repository.deleteSet(id: setId) }
         case .removeExerciseTapped(let workoutExerciseId): askToRemove(workoutExerciseId)
-        case .removeExerciseConfirmed:
-            guard case .confirmRemoveExercise(let workoutExerciseId, _)? = dialog else { return }
+        case .removeExerciseConfirmed(let workoutExerciseId):
             dialog = nil
             removeExercise(workoutExerciseId)
         default: break

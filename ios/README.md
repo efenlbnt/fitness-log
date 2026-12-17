@@ -9,7 +9,7 @@ An offline-first iOS workout log: log sets during a workout, reuse routines, and
 ![Swift](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
 ![iOS](https://img.shields.io/badge/iOS-26%2B-000000?logo=apple&logoColor=white)
 
-> **Status: v1.0.0.** All ten planned steps are done; see the [changelog](CHANGELOG.md).
+> **Status: v1.0.1.** All ten planned steps are done, plus a round of correctness fixes; see the [changelog](CHANGELOG.md).
 > **[Download the simulator build](#download)** from the latest GitHub Release.
 
 ## Screens

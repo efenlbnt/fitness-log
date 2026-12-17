@@ -24,7 +24,25 @@ extension ActiveWorkoutViewModelStateTests {
         #expect(viewModel.uiState.dialog == .confirmRemoveExercise(workoutExerciseId: exerciseId, completedSetCount: 1))
         #expect(active(viewModel)?.exercises.count == 1)
 
-        viewModel.onEvent(.removeExerciseConfirmed)
+        viewModel.onEvent(.removeExerciseConfirmed(workoutExerciseId: exerciseId))
+        await viewModel.lastWrite?.value
+
+        #expect(viewModel.uiState.dialog == nil)
+        try await eventually { active(viewModel)?.exercises.isEmpty == true }
+    }
+
+    @Test func confirmationArrivingAfterTheDialogWasDismissedStillRemovesTheExercise() async throws {
+        let benchId = try await addBenchPress()
+        let viewModel = makeViewModel()
+        let observation = try await activeSession(viewModel, picking: [benchId])
+        defer { observation.cancel() }
+        try completeFirstSet(viewModel)
+        await viewModel.lastWrite?.value
+        let exerciseId = try #require(active(viewModel)?.exercises.first?.id)
+
+        viewModel.onEvent(.removeExerciseTapped(workoutExerciseId: exerciseId))
+        viewModel.onEvent(.dialogDismissed)
+        viewModel.onEvent(.removeExerciseConfirmed(workoutExerciseId: exerciseId))
         await viewModel.lastWrite?.value
 
         #expect(viewModel.uiState.dialog == nil)
@@ -42,7 +60,6 @@ extension ActiveWorkoutViewModelStateTests {
 
         viewModel.onEvent(.removeExerciseTapped(workoutExerciseId: exerciseId))
         viewModel.onEvent(.dialogDismissed)
-        viewModel.onEvent(.removeExerciseConfirmed)
         await viewModel.lastWrite?.value
 
         #expect(viewModel.uiState.dialog == nil)

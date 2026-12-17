@@ -49,7 +49,7 @@ struct ActiveWorkoutContent: View {
             isPresented: Binding(get: { removeDialog != nil }, set: { if !$0 { onEvent(.dialogDismissed) } }),
             titleVisibility: .visible,
             presenting: removeDialog,
-            actions: { _ in removeActions },
+            actions: removeActions,
             message: { $0.message }
         )
         // Kapsayıcı öğe: çocuklar kendi tanımlayıcılarını korur.
@@ -199,9 +199,11 @@ struct ActiveWorkoutContent: View {
     }
 
     @ViewBuilder
-    private var removeActions: some View {
+    private func removeActions(_ dialog: WorkoutDialog) -> some View {
         Button(role: .destructive) {
-            onEvent(.removeExerciseConfirmed)
+            if case .confirmRemoveExercise(let workoutExerciseId, _) = dialog {
+                onEvent(.removeExerciseConfirmed(workoutExerciseId: workoutExerciseId))
+            }
         } label: {
             Text("workout.removeExercise", bundle: .module)
         }
