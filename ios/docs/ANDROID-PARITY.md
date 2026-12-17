@@ -118,7 +118,7 @@ Durum: **=** aynı · **→** iOS karşılığıyla · **✕** iOS'ta geçersiz 
 | Room 3 geçişi | ✕ |
 | RESISTANCE_BAND ekipmanlı hazır egzersizler | B |
 | Süre girişi dk/sn ayrı alanlar | B |
-| Tamamlanmış seti olan egzersizi çıkarırken onay | B |
+| Tamamlanmış seti olan egzersizi çıkarırken onay | → Adım 11 (`confirmationDialog`; iki platformda) |
 | Cihaz testi için HiltTestRunner + in-memory DB | → Adım 04: XCUITest baştan in-memory DB ile |
 | Antrenman çoklu yazımlarını transaction'lı repository metotlarına taşıma | → Baştan (Spec §3: çoklu yazma tek transaction) |
 | Eski "Dinlenme bitti" bildirimini kaldırma; exact alarm izni | Kaldırma → Adım 04 T5 (baştan); exact ✕ |
@@ -130,8 +130,8 @@ Durum: **=** aynı · **→** iOS karşılığıyla · **✕** iOS'ta geçersiz 
 | Geçmişte egzersiz ekleme, tarih/saat değiştirme | B |
 | BODYWEIGHT/DURATION rekorları ve grafiği | B |
 | 1RM grafiğinde gerçek zaman ekseni + animasyon | → Adım 07 T2 (zaman ekseni baştan); animasyon B |
-| İlerleme özetinin gece yarısı/hafta dönümünde yenilenmesi | B |
-| HC: ön plana dönünce senkron tetiği | B (HealthKit için) |
+| İlerleme özetinin gece yarısı/hafta dönümünde yenilenmesi | → Adım 11 (gece yarısına kadar uyku + öne dönüş; iki platformda) |
+| HC: ön plana dönünce senkron tetiği | → Adım 11 (`UIApplication.willEnterForegroundNotification`; iki platformda) |
 | HC: availability testi | → Adım 08 T4 (gateway uygunluk dalları fake ile) |
 | HC: "verileri yönet" bağlantısı | B (Sağlık uygulamasını açma) |
 | HC: segmentler, kalori/hacim kayıtları | B |
@@ -146,7 +146,7 @@ Durum: **=** aynı · **→** iOS karşılığıyla · **✕** iOS'ta geçersiz 
 | Tablette NavigationRail, detayda alt bar gizleme | B (iPad'de `sidebarAdaptable` TabView) |
 | Egzersiz seçici yatay telefonda dar | → Adım 10 T1 yatay düzen turunda kontrol |
 | `SaveAsRoutineDialog` tek bileşen | → Baştan (Spec §6) |
-| Yazma hatasında iyimser set durumunun geri döndürülmesi | B |
+| Yazma hatasında iyimser set durumunun geri döndürülmesi | → Adım 11 (iki platformda) |
 | `PlaceholderContent` kaydırılabilir | ✕ (`ContentUnavailableView`) |
 | CI'a `actionlint` | B |
 | Testlerde `ExperimentalCoroutinesApi` uyarıları | ✕ |

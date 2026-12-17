@@ -38,15 +38,32 @@ struct ActiveWorkoutContent: View {
             }
         }
         .alert(
-            dialog?.title ?? Text(verbatim: ""),
-            isPresented: Binding(get: { dialog != nil }, set: { if !$0 { onEvent(.dialogDismissed) } }),
-            presenting: dialog,
+            alertDialog?.title ?? Text(verbatim: ""),
+            isPresented: Binding(get: { alertDialog != nil }, set: { if !$0 { onEvent(.dialogDismissed) } }),
+            presenting: alertDialog,
             actions: dialogActions,
+            message: { $0.message }
+        )
+        .confirmationDialog(
+            removeDialog?.title ?? Text(verbatim: ""),
+            isPresented: Binding(get: { removeDialog != nil }, set: { if !$0 { onEvent(.dialogDismissed) } }),
+            titleVisibility: .visible,
+            presenting: removeDialog,
+            actions: removeActions,
             message: { $0.message }
         )
         // Kapsayıcı öğe: çocuklar kendi tanımlayıcılarını korur.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("activeWorkoutScreen")
+    }
+
+    /// Bitir / iptal onayları `alert`, egzersiz çıkarma onayı `confirmationDialog` ile sunulur.
+    private var alertDialog: WorkoutDialog? {
+        if case .confirmRemoveExercise? = dialog { nil } else { dialog }
+    }
+
+    private var removeDialog: WorkoutDialog? {
+        if case .confirmRemoveExercise? = dialog { dialog } else { nil }
     }
 
     private var title: Text {
@@ -182,6 +199,23 @@ struct ActiveWorkoutContent: View {
     }
 
     @ViewBuilder
+    private func removeActions(_ dialog: WorkoutDialog) -> some View {
+        Button(role: .destructive) {
+            if case .confirmRemoveExercise(let workoutExerciseId, _) = dialog {
+                onEvent(.removeExerciseConfirmed(workoutExerciseId: workoutExerciseId))
+            }
+        } label: {
+            Text("workout.removeExercise", bundle: .module)
+        }
+        .accessibilityIdentifier("removeExerciseConfirmButton")
+        Button(role: .cancel) {
+            onEvent(.dialogDismissed)
+        } label: {
+            Text("workout.dialog.cancel", bundle: .module)
+        }
+    }
+
+    @ViewBuilder
     private func dialogActions(_ dialog: WorkoutDialog) -> some View {
         switch dialog {
         case .confirmFinish:
@@ -195,6 +229,8 @@ struct ActiveWorkoutContent: View {
             } label: {
                 Text("workout.dialog.cancel", bundle: .module)
             }
+        case .confirmRemoveExercise:
+            EmptyView()  // `confirmationDialog` ile sunulur (`removeActions`).
         case .noCompletedSets, .confirmDiscard:
             Button(role: .destructive) {
                 onEvent(.discardConfirmed)
@@ -217,6 +253,7 @@ extension WorkoutDialog {
         case .confirmFinish: Text("workout.finish.title", bundle: .module)
         case .noCompletedSets: Text("workout.noCompleted.title", bundle: .module)
         case .confirmDiscard: Text("workout.discard.title", bundle: .module)
+        case .confirmRemoveExercise: Text("workout.removeExercise.title", bundle: .module)
         }
     }
 
@@ -229,6 +266,8 @@ extension WorkoutDialog {
             return Text(verbatim: "\(saved) \(deleted)")
         case .noCompletedSets: return Text("workout.noCompleted.message", bundle: .module)
         case .confirmDiscard: return Text("workout.discard.message", bundle: .module)
+        case .confirmRemoveExercise(_, let completedSetCount):
+            return Text("workout.removeExercise.message \(completedSetCount)", bundle: .module)
         }
     }
 }

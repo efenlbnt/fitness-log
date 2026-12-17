@@ -8,6 +8,10 @@ import Observation
 /// Kullanıcı seçene kadar 1RM grafiğinin egzersizi en son yapılan egzersizdir; seçilen egzersizin verisi kalmazsa
 /// (ör. antrenmanları silindi) seçim yine bu varsayılana döner. Haftalık serinin hedefi ayardandır; değişince seri
 /// yeniden hesaplanır.
+///
+/// "Bugün"e bağlı her şey gün değişince de yeniden hesaplanır (spec §8): `day` gözlenen bir değerdir; `refreshDay()`
+/// onu günceller ve ekran yeniden çizilir. Gece yarısını `observeDayChanges()` bekler; öne dönüşte route
+/// `refreshDay()` çağırır.
 @MainActor
 @Observable
 final class ProgressViewModel {
@@ -18,6 +22,8 @@ final class ProgressViewModel {
     private var selectedExerciseId: Int64?
     private var range: ProgressRange = .threeMonths
     private var streakTargetDays: Int
+    /// Şimdiki günün başlangıcı; `uiState`'in "bugün"e bağlı hesabını gün değişince geçersiz kılar.
+    private var day: Date
 
     private let repository: any WorkoutRepository
     private let clock: AppClock
@@ -42,6 +48,7 @@ final class ProgressViewModel {
         self.calendar = calendar
         self.locale = locale
         streakTargetDays = settingsRepository?.current.weeklyStreakTargetDays ?? WeeklyProgress.defaultStreakTargetDays
+        day = calendar.startOfDay(for: clock.now())
     }
 
     var uiState: ProgressUiState {
@@ -79,8 +86,29 @@ final class ProgressViewModel {
         }
     }
 
+    /// Gün değiştiyse "bugün"e bağlı değerler yeniden hesaplansın diye günü günceller.
+    func refreshDay() {
+        let today = calendar.startOfDay(for: clock.now())
+        if today != day { day = today }
+    }
+
+    /// Her gece yarısında `refreshDay()` çağırır; çağıran görev iptal edilince döner (görünümün `.task`'ında çağrılır).
+    func observeDayChanges() async {
+        while !Task.isCancelled {
+            refreshDay()
+            let now = clock.now()
+            guard let nextDay = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) else {
+                return
+            }
+            // Saniye payı: uyanma gece yarısından önceye düşmesin.
+            try? await Task.sleep(for: .seconds(max(nextDay.timeIntervalSince(now), 1) + 1))
+        }
+    }
+
     private func overview(of workouts: [Workout]) -> ProgressOverviewUi {
         let now = clock.now()
+        // `day`'e bağımlılık: gün değişince `uiState` gözlemcileri yeniden değerlendirir.
+        _ = day
         // En son yapılan önce: varsayılan seçim ilk egzersizdir.
         let recent = PersonalRecords.exercises(in: workouts)
         let exerciseId =

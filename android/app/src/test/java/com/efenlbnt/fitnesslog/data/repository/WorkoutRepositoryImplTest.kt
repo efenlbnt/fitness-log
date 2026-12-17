@@ -9,6 +9,8 @@ import com.efenlbnt.fitnesslog.data.local.setEntity
 import com.efenlbnt.fitnesslog.data.local.workoutEntity
 import com.efenlbnt.fitnesslog.data.mapper.toDomain
 import com.efenlbnt.fitnesslog.domain.model.Exercise
+import com.efenlbnt.fitnesslog.domain.model.Routine
+import com.efenlbnt.fitnesslog.domain.model.RoutineExercise
 import com.efenlbnt.fitnesslog.domain.model.Workout
 import com.efenlbnt.fitnesslog.domain.model.WorkoutExercise
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
@@ -283,6 +285,118 @@ class WorkoutRepositoryImplTest {
         assertEquals(emptyList<Pair<Long, Long>>(), healthSyncQueue())
     }
 
+    @Test
+    fun addExercisesWithEmptySet_addsEachWithOneEmptySet_inGivenOrder() = runTest {
+        val benchId = insertExercise("Bench Press").id
+        val squatId = insertExercise("Squat").id
+        val id = repository.createWorkout(Instant.ofEpochMilli(1_000))
+
+        repository.addExercisesWithEmptySet(id, listOf(squatId, benchId, squatId))
+
+        val exercises = repository.observeWorkout(id).first()!!.exercises
+        assertEquals(listOf("Squat", "Bench Press", "Squat"), exercises.map { it.exercise.name })
+        assertEquals(listOf(1, 1, 1), exercises.map { it.sets.size })
+        assertEquals(listOf(WorkoutSet(id = exercises[0].sets[0].id, order = 0)), exercises[0].sets)
+    }
+
+    @Test
+    fun addExercisesWithEmptySet_failingInTheMiddle_writesNothing() = runTest {
+        val benchId = insertExercise("Bench Press").id
+        val id = repository.createWorkout(Instant.ofEpochMilli(1_000))
+
+        runCatching { repository.addExercisesWithEmptySet(id, listOf(benchId, UNKNOWN_EXERCISE_ID)) }
+            .also { assertTrue(it.isFailure) }
+
+        assertEquals(0, db.count("workout_exercise"))
+        assertEquals(0, db.count("workout_set"))
+    }
+
+    @Test
+    fun finishWorkoutKeepingCompletedSets_dropsNotCompletedSetsAndSetlessExercises_finishesAndQueues() = runTest {
+        val id = activeWorkoutWithMixedSets()
+
+        repository.finishWorkoutKeepingCompletedSets(id, Instant.ofEpochMilli(5_000))
+
+        val workout = repository.observeWorkout(id).first()!!
+        assertEquals(Instant.ofEpochMilli(5_000), workout.finishedAt)
+        assertEquals(listOf("Bench Press"), workout.exercises.map { it.exercise.name })
+        assertEquals(listOf(true), workout.exercises.single().sets.map { it.completed })
+        assertEquals(listOf(id to NOW_MILLIS), healthSyncQueue())
+    }
+
+    @Test
+    fun finishWorkoutKeepingCompletedSets_failingAtTheEnd_writesNothing() = runTest {
+        val id = activeWorkoutWithMixedSets()
+        val before = repository.observeWorkout(id).first()
+        failOn("BEFORE UPDATE ON workout")
+
+        runCatching { repository.finishWorkoutKeepingCompletedSets(id, Instant.ofEpochMilli(5_000)) }
+            .also { assertTrue(it.isFailure) }
+
+        assertEquals(before, repository.observeWorkout(id).first())
+        assertEquals(emptyList<Pair<Long, Long>>(), healthSyncQueue())
+    }
+
+    @Test
+    fun createWorkoutFromRoutine_createsNamedWorkoutWithExercisesAndEmptySets() = runTest {
+        val bench = insertExercise("Bench Press")
+        val squat = insertExercise("Squat")
+        val routine = Routine(
+            name = "Push Day",
+            exercises = listOf(
+                RoutineExercise(exercise = bench, order = 0, targetSets = 2, targetReps = 8, restSec = 120),
+                RoutineExercise(exercise = squat, order = 1, targetSets = 1),
+            ),
+        )
+
+        val id = repository.createWorkoutFromRoutine(Instant.ofEpochMilli(1_000), routine)
+
+        val workout = repository.observeWorkout(id).first()!!
+        assertEquals("Push Day", workout.name)
+        assertEquals(listOf("Bench Press", "Squat"), workout.exercises.map { it.exercise.name })
+        assertEquals(listOf(8 to 120, null to null), workout.exercises.map { it.targetReps to it.restSec })
+        assertEquals(listOf(2, 1), workout.exercises.map { it.sets.size })
+    }
+
+    @Test
+    fun createWorkoutFromRoutine_failingInTheMiddle_writesNothing() = runTest {
+        val bench = insertExercise("Bench Press")
+        val routine = Routine(
+            name = "Push Day",
+            exercises = listOf(
+                RoutineExercise(exercise = bench, order = 0, targetSets = 2),
+                RoutineExercise(exercise = bench.copy(id = UNKNOWN_EXERCISE_ID), order = 1, targetSets = 1),
+            ),
+        )
+
+        runCatching { repository.createWorkoutFromRoutine(Instant.ofEpochMilli(1_000), routine) }
+            .also { assertTrue(it.isFailure) }
+
+        assertEquals(0, db.count("workout"))
+        assertEquals(0, db.count("workout_exercise"))
+        assertEquals(0, db.count("workout_set"))
+    }
+
+    /** Bench Press (completed + not completed set) and Squat (only a not completed set), in progress. */
+    private suspend fun activeWorkoutWithMixedSets(): Long {
+        val benchId = insertExercise("Bench Press").id
+        val squatId = insertExercise("Squat").id
+        val id = repository.createWorkout(Instant.ofEpochMilli(1_000))
+        val benchEntry = repository.addExercise(id, benchId)
+        repository.addSet(benchEntry, WorkoutSet(order = 0, weightKg = 60.0, reps = 10, completed = true))
+        repository.addSet(benchEntry, WorkoutSet(order = 0, weightKg = 60.0, reps = 10))
+        val squatEntry = repository.addExercise(id, squatId)
+        repository.addSet(squatEntry, WorkoutSet(order = 0, weightKg = 100.0, reps = 5))
+        return id
+    }
+
+    /** Makes the matching write fail inside the transaction, e.g. `BEFORE UPDATE ON workout`. */
+    private fun failOn(event: String) {
+        db.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER fail_test $event BEGIN SELECT RAISE(ABORT, 'forced failure'); END",
+        )
+    }
+
     /** `workoutId to version` of the Health Connect queue rows. */
     private suspend fun healthSyncQueue() =
         db.healthSyncQueueDao().observe().first().map { it.workoutId to it.version }
@@ -308,5 +422,6 @@ class WorkoutRepositoryImplTest {
 
     private companion object {
         const val NOW_MILLIS = 9_000_000L
+        const val UNKNOWN_EXERCISE_ID = 9_999L
     }
 }

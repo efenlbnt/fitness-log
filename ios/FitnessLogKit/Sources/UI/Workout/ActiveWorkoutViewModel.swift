@@ -6,7 +6,8 @@ import Observation
 /// `WorkoutStartViewModel`'dedir.
 ///
 /// Her düzenleme hemen ayrıştırılıp kaydedilir (spec §5); bitirme kayıtlı durumu okur. Yazmalar yapıldıkları sırayla
-/// tek tek çalışır; başarısız yazma genel hata mesajı gösterir.
+/// tek tek çalışır; başarısız yazma genel hata mesajı gösterir ve o setin ekrandaki durumunu (alan metinleri, tik)
+/// veritabanındaki son değere döndürür (spec §5).
 ///
 /// Alan metinleri (`inputs`) `onEvent` içinde senkron güncellenir ve `uiState`'in parçası değildir. Bir setin metni
 /// set ilk görüldüğünde kayıtlı değerden kurulur; sonra yazılan metin geçerlidir (tamamlamada ipucuyla dolan
@@ -24,6 +25,8 @@ final class ActiveWorkoutViewModel {
     /// `nil`: ilk değer henüz gelmedi; `.some(nil)`: devam eden antrenman yok.
     private var active: ActiveWorkout??
     private var sets: [Int64: WorkoutSet] = [:]
+    /// Setlerin veritabanındaki bilinen son değeri: ilk görüldüğündeki ve başarılı yazılan son değer.
+    private var persisted: [Int64: WorkoutSet] = [:]
     private var missingFields: [Int64: Set<SetField>] = [:]
     private var dialog: WorkoutDialog?
     private var isPickerPresented = false
@@ -68,7 +71,8 @@ final class ActiveWorkoutViewModel {
     // swiftlint:disable:next cyclomatic_complexity
     func onEvent(_ event: ActiveWorkoutUiEvent) {
         switch event {
-        case .setTextChanged, .completeTapped, .addSetTapped, .deleteSetTapped, .removeExerciseTapped:
+        case .setTextChanged, .completeTapped, .addSetTapped, .deleteSetTapped, .removeExerciseTapped,
+            .removeExerciseConfirmed:
             onSetTableEvent(event)
         case .addExercisesTapped: isPickerPresented = true
         case .pickerDismissed: isPickerPresented = false
@@ -92,8 +96,10 @@ final class ActiveWorkoutViewModel {
             write { [repository] in _ = try await repository.addSet(workoutExerciseId: workoutExerciseId, set: .empty) }
         case .deleteSetTapped(let setId):
             write { [repository] in try await repository.deleteSet(id: setId) }
-        case .removeExerciseTapped(let workoutExerciseId):
-            write { [repository] in try await repository.removeExercise(workoutExerciseId: workoutExerciseId) }
+        case .removeExerciseTapped(let workoutExerciseId): askToRemove(workoutExerciseId)
+        case .removeExerciseConfirmed(let workoutExerciseId):
+            dialog = nil
+            removeExercise(workoutExerciseId)
         default: break
         }
     }
@@ -124,11 +130,13 @@ final class ActiveWorkoutViewModel {
         let stored = active?.workout.exercises.flatMap(\.sets) ?? []
         for set in stored where sets[set.id] == nil {
             sets[set.id] = set
+            persisted[set.id] = set
             inputs[set.id] = SetInputText(set, unit: weightUnit, locale: locale)
         }
         let storedIds = Set(stored.map(\.id))
         for id in sets.keys where !storedIds.contains(id) {
             sets[id] = nil
+            persisted[id] = nil
             inputs[id] = nil
             missingFields[id] = nil
         }
@@ -176,7 +184,11 @@ final class ActiveWorkoutViewModel {
             sets[setId] = completed
             inputs[setId] = SetInputText(completed, unit: weightUnit, locale: locale)
             missingFields[setId] = nil
-            write { [repository] in _ = try await CompleteSet(repository: repository)(set, type: type, hint: hint) }
+            write(
+                { [repository] in
+                    _ = try await CompleteSet(repository: repository)(set, type: type, hint: hint)
+                    self.persisted[setId] = completed
+                }, onFailure: { self.revertSet(setId, ifStill: completed) })
             let defaultRestSec = settingsRepository?.current.defaultRestSec ?? RestTimerState.defaultRestSec
             restTimer.start(durationSec: RestTimerState.restSec(for: workoutExercise, defaultRestSec: defaultRestSec))
         case .completed:
@@ -265,17 +277,25 @@ final class ActiveWorkoutViewModel {
     private func save(_ set: WorkoutSet) {
         guard sets[set.id] != set else { return }
         sets[set.id] = set
-        write { [repository] in try await repository.updateSet(set) }
+        write(
+            { [repository] in
+                try await repository.updateSet(set)
+                self.persisted[set.id] = set
+            }, onFailure: { self.revertSet(set.id, ifStill: set) })
     }
 
-    /// `block`'u önceden başlatılmış tüm yazmalardan sonra çalıştırır; hata verirse genel hata mesajı gösterir.
-    private func write(_ block: @escaping @MainActor () async throws -> Void) {
+    /// `block`'u önceden başlatılmış tüm yazmalardan sonra çalıştırır; hata verirse `onFailure`'ı çalıştırır ve genel
+    /// hata mesajı gösterir.
+    private func write(
+        _ block: @escaping @MainActor () async throws -> Void, onFailure: (@MainActor () -> Void)? = nil
+    ) {
         let previous = lastWrite
         lastWrite = Task {
             await previous?.value
             do {
                 try await block()
             } catch {
+                onFailure?()
                 showMessage(.genericError)
             }
         }
@@ -285,8 +305,10 @@ final class ActiveWorkoutViewModel {
         message = WorkoutMessage(kind: kind, id: nextMessageId)
         nextMessageId += 1
     }
+}
 
-    private var content: ActiveWorkoutUiState.Content {
+extension ActiveWorkoutViewModel {
+    fileprivate var content: ActiveWorkoutUiState.Content {
         guard let loaded = active else { return .loading }
         guard loaded != nil, let active = current else { return .noActiveWorkout }
         return .active(
@@ -313,6 +335,30 @@ final class ActiveWorkoutViewModel {
                 }
             )
         )
+    }
+
+    /// Tamamlanmış seti olan egzersizi çıkarmadan önce onay sorar; yoksa hemen çıkarır.
+    fileprivate func askToRemove(_ workoutExerciseId: Int64) {
+        guard let exercise = current?.workout.exercises.first(where: { $0.id == workoutExerciseId }) else { return }
+        let completedSetCount = exercise.sets.count(where: \.completed)
+        if completedSetCount > 0 {
+            dialog = .confirmRemoveExercise(workoutExerciseId: workoutExerciseId, completedSetCount: completedSetCount)
+        } else {
+            removeExercise(workoutExerciseId)
+        }
+    }
+
+    fileprivate func removeExercise(_ workoutExerciseId: Int64) {
+        write { [repository] in try await repository.removeExercise(workoutExerciseId: workoutExerciseId) }
+    }
+
+    /// Başarısız yazmadan sonra setin ekrandaki durumunu veritabanındaki son değere döndürür. Arada set yeniden
+    /// düzenlendiyse (`written` artık geçerli değer değil) dokunmaz: o düzenlemenin yazması sonucu belirler.
+    fileprivate func revertSet(_ id: Int64, ifStill written: WorkoutSet) {
+        guard sets[id] == written, let stored = persisted[id] else { return }
+        sets[id] = stored
+        inputs[id] = SetInputText(stored, unit: weightUnit, locale: locale)
+        missingFields[id] = nil
     }
 }
 

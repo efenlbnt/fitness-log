@@ -5,6 +5,8 @@ import Foundation
 struct SettingsUiState: Equatable {
     /// Saklanan ayarlar; `nil` = ayar deposu yok (preview), ayar bölümleri gösterilmez.
     var settings: UserSettings?
+    /// Hatırlatıcı açık ama bildirim izni reddedilmiş: hatırlatıcı bölümünde uyarı ve sistem Ayarları'nı açan eylem.
+    var reminderNeedsPermission = false
     /// Sağlık bölümü; `nil` = gizli (cihaz sağlık verisini desteklemiyor veya anahtar henüz okunmadı).
     var health: HealthSectionUi?
     /// CSV hazırlanıyor: dışa aktarma satırı devre dışı.

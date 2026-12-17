@@ -8,6 +8,7 @@ import com.efenlbnt.fitnesslog.domain.model.HealthConnectAvailability
 import com.efenlbnt.fitnesslog.domain.model.ReminderSettings
 import com.efenlbnt.fitnesslog.domain.repository.HealthConnectGateway
 import com.efenlbnt.fitnesslog.domain.repository.HealthSyncRepository
+import com.efenlbnt.fitnesslog.domain.repository.NotificationStatus
 import com.efenlbnt.fitnesslog.domain.repository.SettingsRepository
 import com.efenlbnt.fitnesslog.domain.repository.WorkoutExporter
 import com.efenlbnt.fitnesslog.ui.components.runWrite
@@ -63,12 +64,15 @@ import kotlinx.coroutines.launch
  * @param zone Time zone of the local date (export file name, the reminder's default day), read when needed; tests
  * pass a fixed one through this internal constructor.
  */
+// Injected collaborators plus the time zone tests replace.
+@Suppress("LongParameterList")
 @HiltViewModel
 class SettingsViewModel internal constructor(
     private val gateway: HealthConnectGateway,
     private val healthSync: HealthSyncRepository,
     private val settingsRepository: SettingsRepository,
     private val exporter: WorkoutExporter,
+    private val notifications: NotificationStatus,
     private val clock: Clock,
     private val zone: () -> ZoneId,
 ) : ViewModel() {
@@ -79,28 +83,32 @@ class SettingsViewModel internal constructor(
         healthSync: HealthSyncRepository,
         settingsRepository: SettingsRepository,
         exporter: WorkoutExporter,
+        notifications: NotificationStatus,
         clock: Clock,
-    ) : this(gateway, healthSync, settingsRepository, exporter, clock, { ZoneId.systemDefault() })
+    ) : this(gateway, healthSync, settingsRepository, exporter, notifications, clock, { ZoneId.systemDefault() })
 
     /** `null` until the first [refresh]. */
     private val access = MutableStateFlow<HealthConnectAccess?>(null)
     private val language = MutableStateFlow(AppLanguage.SYSTEM)
     private val pendingAction = MutableStateFlow<SettingsAction?>(null)
-    private val userMessage = MutableStateFlow<SettingsMessage?>(null)
+    private val userMessage = MutableStateFlow<SettingsUserMessage?>(null)
+    private var nextMessageId = 0L
+    private val notificationsEnabled = MutableStateFlow(true)
 
     val uiState: StateFlow<SettingsUiState> = combine(
         settingsRepository.settings,
         healthSync.isEnabled,
         access,
         language,
-        combine(pendingAction, userMessage, ::Pair),
-    ) { settings, isSyncEnabled, access, language, (action, message) ->
+        combine(pendingAction, userMessage, notificationsEnabled, ::Triple),
+    ) { settings, isSyncEnabled, access, language, (action, message, notificationsEnabled) ->
         SettingsUiState(
             settings = settings,
             language = language,
             healthConnect = access?.toUiState(isSyncEnabled),
             pendingAction = action,
             userMessage = message,
+            reminderNotificationsOff = settings.reminder.enabled && !notificationsEnabled,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SettingsUiState())
 
@@ -108,35 +116,63 @@ class SettingsViewModel internal constructor(
     fun onEvent(event: SettingsUiEvent) {
         when (event) {
             is AppLanguageRead -> onAppLanguageRead(event.language)
+
             is ThemeModeSelected -> write { settingsRepository.setThemeMode(event.mode) }
+
             is DynamicColorToggled -> write { settingsRepository.setDynamicColor(event.enabled) }
+
             is LanguageSelected -> selectLanguage(event.language)
+
             is WeightUnitSelected -> write { settingsRepository.setWeightUnit(event.unit) }
+
             is DefaultRestSelected -> write { settingsRepository.setDefaultRestSec(event.seconds) }
+
             is WeeklyStreakTargetSelected -> write { settingsRepository.setWeeklyStreakTargetDays(event.days) }
+
             is ReminderToggled -> toggleReminder(event.enabled)
+
             is NotificationPermissionResult -> onNotificationPermissionResult(event.granted)
+
             is ReminderDayToggled -> toggleReminderDay(event.day)
+
             is ReminderTimeSelected -> updateReminder { it.copy(time = event.time) }
+
             NotificationSettingsClicked -> pendingAction.value = SettingsAction.OpenNotificationSettings
+
             ExportClicked -> pendingAction.value = SettingsAction.ChooseExportFile(workoutCsvFileName(today()))
+
             is ExportFileChosen -> export(event.uri)
+
             GitHubClicked -> pendingAction.value = SettingsAction.OpenGitHub
-            ScreenResumed -> viewModelScope.launch { refresh() }
+
+            ScreenResumed -> {
+                notificationsEnabled.value = notifications.areEnabled()
+                viewModelScope.launch { refresh() }
+            }
+
             is SyncToggled -> viewModelScope.launch { toggleSync(event.enabled) }
+
             GrantPermissionClicked -> requestPermissions()
+
             PermissionRequestFinished -> viewModelScope.launch { onPermissionRequestFinished() }
+
             InstallClicked -> pendingAction.value = SettingsAction.OpenHealthConnectInstall
+
             ActionHandled -> pendingAction.value = null
-            MessageShown -> userMessage.value = null
+
+            is MessageShown -> userMessage.update { current -> current?.takeUnless { it.id == event.messageId } }
         }
     }
 
     /** Runs the settings write [block]; a failure shows [SettingsMessage.GenericError]. */
     private fun write(block: suspend () -> Unit) {
         viewModelScope.launch {
-            runWrite(block).onFailure { userMessage.value = SettingsMessage.GenericError }
+            runWrite(block).onFailure { showMessage(SettingsMessage.GenericError) }
         }
+    }
+
+    private fun showMessage(message: SettingsMessage) {
+        userMessage.value = SettingsUserMessage(message, nextMessageId++)
     }
 
     private fun updateReminder(transform: (ReminderSettings) -> ReminderSettings) = write {
@@ -176,10 +212,11 @@ class SettingsViewModel internal constructor(
 
     /** Without days nothing would be scheduled, so turning the reminder on picks today's day of the week. */
     private fun onNotificationPermissionResult(granted: Boolean) {
+        notificationsEnabled.value = notifications.areEnabled()
         if (granted) {
             updateReminder { it.copy(enabled = true, days = it.days.ifEmpty { setOf(today().dayOfWeek) }) }
         } else {
-            userMessage.value = SettingsMessage.NotificationPermissionDenied
+            showMessage(SettingsMessage.NotificationPermissionDenied)
         }
     }
 
@@ -187,10 +224,10 @@ class SettingsViewModel internal constructor(
     private fun export(uri: String) {
         viewModelScope.launch {
             runWrite { exporter.exportCsv(uri) }
-                .onSuccess { userMessage.value = SettingsMessage.Exported(it) }
+                .onSuccess { showMessage(SettingsMessage.Exported(it)) }
                 .onFailure { e ->
                     Log.w(TAG, "CSV export failed", e)
-                    userMessage.value = SettingsMessage.GenericError
+                    showMessage(SettingsMessage.GenericError)
                 }
         }
     }
@@ -222,7 +259,7 @@ class SettingsViewModel internal constructor(
         if (access.value?.hasPermissions == true) {
             setSyncEnabled(true)
         } else {
-            userMessage.value = SettingsMessage.HealthConnectPermissionDenied
+            showMessage(SettingsMessage.HealthConnectPermissionDenied)
         }
     }
 
@@ -234,7 +271,7 @@ class SettingsViewModel internal constructor(
 
     /** Stores the sync setting; a failure shows [SettingsMessage.GenericError]. */
     private suspend fun setSyncEnabled(enabled: Boolean) {
-        runWrite { healthSync.setEnabled(enabled) }.onFailure { userMessage.value = SettingsMessage.GenericError }
+        runWrite { healthSync.setEnabled(enabled) }.onFailure { showMessage(SettingsMessage.GenericError) }
     }
 
     private data class HealthConnectAccess(

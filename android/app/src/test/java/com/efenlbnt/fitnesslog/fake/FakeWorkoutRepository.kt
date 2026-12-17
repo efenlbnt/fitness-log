@@ -1,6 +1,7 @@
 package com.efenlbnt.fitnesslog.fake
 
 import com.efenlbnt.fitnesslog.domain.model.Exercise
+import com.efenlbnt.fitnesslog.domain.model.Routine
 import com.efenlbnt.fitnesslog.domain.model.Workout
 import com.efenlbnt.fitnesslog.domain.model.WorkoutExercise
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
@@ -33,7 +34,10 @@ class FakeWorkoutRepository(
         state.map { all -> all.filter { it.finishedAt == null }.maxByOrNull { it.startedAt } }
 
     override fun observeFinishedWorkouts(): Flow<List<Workout>> =
-        state.map { all -> all.filter { it.finishedAt != null }.sortedByDescending { it.startedAt } }
+        state.map { all ->
+            all.filter { it.finishedAt != null }
+                .sortedWith(compareByDescending<Workout> { it.startedAt }.thenByDescending { it.id })
+        }
 
     override fun observeFinishedWorkouts(from: Instant, until: Instant): Flow<List<Workout>> =
         observeFinishedWorkouts().map { finished -> finished.filter { it.startedAt >= from && it.startedAt < until } }
@@ -57,6 +61,34 @@ class FakeWorkoutRepository(
         val id = nextWorkoutId++
         state.update { it + Workout(id = id, startedAt = startedAt, name = name) }
         return id
+    }
+
+    /** Like Room, writes nothing if an exercise is unknown. */
+    override suspend fun createWorkoutFromRoutine(startedAt: Instant, routine: Routine): Long {
+        routine.exercises.forEach { requireKnownExercise(it.exercise.id) }
+        val workoutId = createWorkout(startedAt, routine.name)
+        routine.exercises.forEach { routineExercise ->
+            val workoutExerciseId = addExercise(
+                workoutId,
+                routineExercise.exercise.id,
+                routineExercise.targetReps,
+                routineExercise.restSec,
+            )
+            repeat(routineExercise.targetSets) { addSet(workoutExerciseId, WorkoutSet(order = it)) }
+        }
+        return workoutId
+    }
+
+    override suspend fun finishWorkoutKeepingCompletedSets(workoutId: Long, finishedAt: Instant) {
+        state.update { all ->
+            all.map { workout ->
+                if (workout.id != workoutId) return@map workout
+                val kept = workout.exercises
+                    .map { exercise -> exercise.copy(sets = exercise.sets.filter { it.completed }) }
+                    .filter { it.sets.isNotEmpty() }
+                workout.copy(exercises = kept, finishedAt = finishedAt)
+            }
+        }
     }
 
     override suspend fun finishWorkout(workoutId: Long, finishedAt: Instant) {
@@ -91,8 +123,14 @@ class FakeWorkoutRepository(
         state.update { it + workout }
     }
 
+    /** Like Room, writes nothing if an exercise is unknown. */
+    override suspend fun addExercisesWithEmptySet(workoutId: Long, exerciseIds: List<Long>) {
+        exerciseIds.forEach { requireKnownExercise(it) }
+        exerciseIds.forEach { addSet(addExercise(workoutId, it), WorkoutSet(order = 0)) }
+    }
+
     override suspend fun addExercise(workoutId: Long, exerciseId: Long, targetReps: Int?, restSec: Int?): Long {
-        val exercise = requireNotNull(exercises.find { it.id == exerciseId }) { "Unknown exercise $exerciseId" }
+        val exercise = requireKnownExercise(exerciseId)
         require(state.value.any { it.id == workoutId }) { "Unknown workout $workoutId" }
         val id = nextWorkoutExerciseId++
         state.update { all ->
@@ -139,6 +177,9 @@ class FakeWorkoutRepository(
             workoutExercise.copy(sets = workoutExercise.sets.filterNot { it.id == setId })
         }
     }
+
+    private fun requireKnownExercise(exerciseId: Long): Exercise =
+        requireNotNull(exercises.find { it.id == exerciseId }) { "Unknown exercise $exerciseId" }
 
     private fun updateWorkoutExercises(transform: (WorkoutExercise) -> WorkoutExercise) {
         state.update { all -> all.map { workout -> workout.copy(exercises = workout.exercises.map(transform)) } }

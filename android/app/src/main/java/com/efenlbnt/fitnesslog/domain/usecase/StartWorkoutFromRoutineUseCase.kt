@@ -1,8 +1,6 @@
 package com.efenlbnt.fitnesslog.domain.usecase
 
-import com.efenlbnt.fitnesslog.domain.model.Routine
 import com.efenlbnt.fitnesslog.domain.model.RoutineExercise
-import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
 import com.efenlbnt.fitnesslog.domain.repository.RoutineRepository
 import com.efenlbnt.fitnesslog.domain.repository.WorkoutRepository
 import java.time.Clock
@@ -25,19 +23,6 @@ class StartWorkoutFromRoutineUseCase @Inject constructor(
      */
     suspend operator fun invoke(routineId: Long): Long? =
         workoutRepository.observeActiveWorkout().first()?.id
-            ?: routineRepository.observeRoutine(routineId).first()?.let { start(it) }
-
-    private suspend fun start(routine: Routine): Long {
-        val workoutId = workoutRepository.createWorkout(clock.instant(), routine.name)
-        routine.exercises.forEach { routineExercise ->
-            val workoutExerciseId = workoutRepository.addExercise(
-                workoutId = workoutId,
-                exerciseId = routineExercise.exercise.id,
-                targetReps = routineExercise.targetReps,
-                restSec = routineExercise.restSec,
-            )
-            repeat(routineExercise.targetSets) { workoutRepository.addSet(workoutExerciseId, WorkoutSet(order = it)) }
-        }
-        return workoutId
-    }
+            ?: routineRepository.observeRoutine(routineId).first()
+                ?.let { workoutRepository.createWorkoutFromRoutine(clock.instant(), it) }
 }

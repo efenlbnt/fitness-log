@@ -21,12 +21,14 @@ import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.ExercisesPicked
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.FinishClicked
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.FinishConfirmed
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.RemoveExerciseClicked
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.RemoveExerciseConfirmed
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.RepsChanged
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.SetCheckToggled
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.WeightChanged
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutStartUiEvent.StartClicked
 import java.time.Instant
 import java.util.Locale
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -92,6 +94,46 @@ class ActiveWorkoutViewModelTest : WorkoutTabTestBase() {
 
         assertEquals(listOf("Pull-up"), active.exercises.map { it.name })
         assertFalse(removedSetId in activeViewModel.setInputs)
+    }
+
+    @Test
+    fun removeExercise_withACompletedSet_asksFirst_andRemovesOnlyWhenConfirmed() = runTest {
+        createActiveWorkout(bench.id, pullUp.id)
+        val workoutExerciseId = active.exercises[0].workoutExerciseId
+        completeBenchSet(setId(exerciseIndex = 0))
+
+        activeViewModel.onEvent(RemoveExerciseClicked(workoutExerciseId))
+
+        assertEquals(WorkoutDialog.ConfirmRemoveExercise(workoutExerciseId, "Bench Press"), active.dialog)
+        assertEquals(listOf("Bench Press", "Pull-up"), active.exercises.map { it.name })
+
+        activeViewModel.onEvent(RemoveExerciseConfirmed)
+
+        assertNull(active.dialog)
+        assertEquals(listOf("Pull-up"), active.exercises.map { it.name })
+    }
+
+    @Test
+    fun removeExercise_withACompletedSet_staysWhenTheDialogIsDismissed() = runTest {
+        createActiveWorkout(bench.id)
+        completeBenchSet(setId())
+
+        activeViewModel.onEvent(RemoveExerciseClicked(active.exercises[0].workoutExerciseId))
+        activeViewModel.onEvent(DialogDismissed)
+
+        assertNull(active.dialog)
+        assertEquals(listOf("Bench Press"), active.exercises.map { it.name })
+    }
+
+    @Test
+    fun removeExercise_withOnlyOpenSets_removesItAtOnce() = runTest {
+        createActiveWorkout(bench.id)
+        activeViewModel.onEvent(WeightChanged(setId(), "80"))
+
+        activeViewModel.onEvent(RemoveExerciseClicked(active.exercises[0].workoutExerciseId))
+
+        assertNull(active.dialog)
+        assertEquals(emptyList<String>(), active.exercises.map { it.name })
     }
 
     @Test
@@ -437,7 +479,101 @@ class ActiveWorkoutViewModelTest : WorkoutTabTestBase() {
         failUpdates = false
         activeViewModel.onEvent(RepsChanged(id, "8"))
         assertFalse(active.writeFailed)
-        assertEquals(WorkoutSet(id = id, order = 0, weightKg = 60.0, reps = 8), stored(id))
+        // The failed weight was taken back, so only the reps are stored.
+        assertEquals(WorkoutSet(id = id, order = 0, reps = 8), stored(id))
+    }
+
+    @Test
+    fun failedUpdate_putsTheSetBackToItsStoredValues_andTheSameValueIsWrittenAgain() = runTest {
+        val fake = FakeWorkoutRepository(exercises = listOf(bench, pullUp, plank))
+        var failUpdates = false
+        createViewModels(
+            object : WorkoutRepository by fake {
+                override suspend fun updateSet(set: WorkoutSet) {
+                    if (failUpdates) error("Disk full")
+                    fake.updateSet(set)
+                }
+            },
+        )
+        startViewModel.onEvent(StartClicked)
+        activeViewModel.onEvent(ExercisesPicked(listOf(bench.id)))
+        val id = setId()
+        activeViewModel.onEvent(WeightChanged(id, "50"))
+        failUpdates = true
+
+        activeViewModel.onEvent(WeightChanged(id, "60"))
+
+        assertTrue(active.writeFailed)
+        assertEquals(SetInput(weight = "50"), activeViewModel.setInputs[id])
+        assertEquals(50.0, stored(id).weightKg)
+        activeViewModel.onEvent(ErrorShown)
+
+        failUpdates = false
+        activeViewModel.onEvent(WeightChanged(id, "60"))
+
+        assertFalse(active.writeFailed)
+        assertEquals(SetInput(weight = "60"), activeViewModel.setInputs[id])
+        assertEquals(60.0, stored(id).weightKg)
+    }
+
+    @Test
+    fun failedUpdate_keepsANewerQueuedEditOfTheSet_andWritesIt() = runTest {
+        val fake = FakeWorkoutRepository(exercises = listOf(bench, pullUp, plank))
+        val firstWrite = CompletableDeferred<Unit>()
+        var updates = 0
+        createViewModels(
+            object : WorkoutRepository by fake {
+                override suspend fun updateSet(set: WorkoutSet) {
+                    if (updates++ == 0) firstWrite.await()
+                    fake.updateSet(set)
+                }
+            },
+        )
+        startViewModel.onEvent(StartClicked)
+        activeViewModel.onEvent(ExercisesPicked(listOf(bench.id)))
+        val id = setId()
+        activeViewModel.onEvent(WeightChanged(id, "60"))
+        activeViewModel.onEvent(WeightChanged(id, "70"))
+
+        firstWrite.completeExceptionally(IllegalStateException("Disk full"))
+
+        assertTrue(active.writeFailed)
+        assertEquals(SetInput(weight = "70"), activeViewModel.setInputs[id])
+        assertEquals(70.0, stored(id).weightKg)
+    }
+
+    @Test
+    fun failedCompletion_unchecksTheSet_andCompletingAgainRetries() = runTest {
+        val fake = FakeWorkoutRepository(exercises = listOf(bench, pullUp, plank))
+        var failUpdates = false
+        createViewModels(
+            object : WorkoutRepository by fake {
+                override suspend fun updateSet(set: WorkoutSet) {
+                    if (failUpdates && set.completed) error("Disk full")
+                    fake.updateSet(set)
+                }
+            },
+        )
+        startViewModel.onEvent(StartClicked)
+        activeViewModel.onEvent(ExercisesPicked(listOf(bench.id)))
+        val id = setId()
+        activeViewModel.onEvent(WeightChanged(id, "80"))
+        activeViewModel.onEvent(RepsChanged(id, "5"))
+        failUpdates = true
+
+        activeViewModel.onEvent(SetCheckToggled(id))
+
+        assertTrue(active.writeFailed)
+        assertFalse(sets().single().completed)
+        assertFalse(stored(id).completed)
+        assertEquals(SetInput(weight = "80", reps = "5"), activeViewModel.setInputs[id])
+        assertNull(restTimer.state.value)
+
+        failUpdates = false
+        activeViewModel.onEvent(SetCheckToggled(id))
+
+        assertTrue(sets().single().completed)
+        assertTrue(stored(id).completed)
     }
 
     @Test
@@ -445,7 +581,7 @@ class ActiveWorkoutViewModelTest : WorkoutTabTestBase() {
         val fake = FakeWorkoutRepository(exercises = listOf(bench, pullUp, plank))
         createViewModels(
             object : WorkoutRepository by fake {
-                override suspend fun finishWorkout(workoutId: Long, finishedAt: Instant) {
+                override suspend fun finishWorkoutKeepingCompletedSets(workoutId: Long, finishedAt: Instant) {
                     error("Disk full")
                 }
             },
@@ -461,4 +597,10 @@ class ActiveWorkoutViewModelTest : WorkoutTabTestBase() {
     }
 
     // endregion
+
+    private fun completeBenchSet(id: Long) {
+        activeViewModel.onEvent(WeightChanged(id, "80"))
+        activeViewModel.onEvent(RepsChanged(id, "5"))
+        activeViewModel.onEvent(SetCheckToggled(id))
+    }
 }

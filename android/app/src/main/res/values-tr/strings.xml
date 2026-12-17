@@ -117,6 +117,9 @@
     <string name="workout_discard_dialog_title">Antrenman iptal edilsin mi?</string>
     <string name="workout_discard_dialog_text">Bu antrenmandaki tüm egzersizler ve setler silinecek.</string>
     <string name="workout_discard_dialog_confirm">İptal et</string>
+    <string name="workout_remove_exercise_dialog_title">%1$s çıkarılsın mı?</string>
+    <string name="workout_remove_exercise_dialog_text">Tamamlanmış setleri silinecek. Bu geri alınamaz.</string>
+    <string name="workout_remove_exercise_dialog_confirm">Çıkar</string>
     <string name="workout_dialog_cancel">Vazgeç</string>
     <string name="workout_dialog_keep">Devam et</string>
 
@@ -257,6 +260,8 @@
     <string name="settings_reminder_time_dialog_title">Hatırlatma saati</string>
     <string name="settings_reminder_permission_denied">Antrenman hatırlatmaları için bildirimlere izin ver</string>
     <string name="settings_reminder_permission_settings">Ayarlar</string>
+    <string name="settings_reminder_notifications_off">Bildirimler kapalı, bu yüzden hatırlatma almazsın</string>
+    <string name="settings_reminder_notifications_off_action">Bildirim ayarlarını aç</string>
     <string name="settings_data_header">Veri</string>
     <string name="settings_export_title">Antrenmanları CSV olarak dışa aktar</string>
     <string name="settings_export_description">Excel veya Google E-Tablolar\'da açılır. Ağırlıklar kg cinsindendir.</string>

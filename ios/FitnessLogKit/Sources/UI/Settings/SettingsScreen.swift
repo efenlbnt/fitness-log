@@ -101,7 +101,8 @@ struct SettingsContent<Developer: View>: View {
                     weeklyStreakTargetDays: settings.weeklyStreakTargetDays,
                     onEvent: onEvent
                 )
-                ReminderSection(reminder: settings.reminder, onEvent: onEvent)
+                ReminderSection(
+                    reminder: settings.reminder, needsPermission: state.reminderNeedsPermission, onEvent: onEvent)
             }
             if let health = state.health {
                 HealthSection(state: health, onEvent: onEvent)
@@ -305,6 +306,23 @@ extension SettingsMessage.Kind {
 
     #Preview("All sections · Landscape · Dark", traits: .fixedLayout(width: 874, height: 402)) {
         allSectionsPreview
+            .preferredColorScheme(.dark)
+    }
+
+    /// Hatırlatıcı açık ama bildirim izni reddedilmiş: bölümde uyarı.
+    @MainActor private var reminderPermissionWarningPreview: some View {
+        let settings = UserSettings(reminder: ReminderSettings(isEnabled: true, days: [.monday, .wednesday]))
+        return NavigationStack {
+            SettingsContent(state: SettingsUiState(settings: settings, reminderNeedsPermission: true)) { _ in }
+        }
+    }
+
+    #Preview("Reminder permission warning · Light") {
+        reminderPermissionWarningPreview
+    }
+
+    #Preview("Reminder permission warning · Dark") {
+        reminderPermissionWarningPreview
             .preferredColorScheme(.dark)
     }
 

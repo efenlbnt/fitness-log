@@ -12,6 +12,7 @@ import com.efenlbnt.fitnesslog.domain.repository.SettingsRepository
 import com.efenlbnt.fitnesslog.domain.repository.WorkoutExporter
 import com.efenlbnt.fitnesslog.fake.FakeHealthConnectGateway
 import com.efenlbnt.fitnesslog.fake.FakeHealthSyncRepository
+import com.efenlbnt.fitnesslog.fake.FakeNotificationStatus
 import com.efenlbnt.fitnesslog.fake.FakeSettingsRepository
 import com.efenlbnt.fitnesslog.testutil.MainDispatcherRule
 import com.efenlbnt.fitnesslog.ui.settings.SettingsUiEvent.ActionHandled
@@ -73,6 +74,7 @@ class SettingsViewModelTest {
     private lateinit var healthSync: FakeHealthSyncRepository
     private val settingsRepository = FakeSettingsRepository()
     private val exporter = FakeWorkoutExporter()
+    private val notifications = FakeNotificationStatus()
     private lateinit var viewModel: SettingsViewModel
 
     private val state get() = viewModel.uiState.value
@@ -90,7 +92,15 @@ class SettingsViewModelTest {
         wrapHealthSync: (HealthSyncRepository) -> HealthSyncRepository = { it },
     ) {
         healthSync = FakeHealthSyncRepository(enabled = syncEnabled)
-        viewModel = SettingsViewModel(gateway, wrapHealthSync(healthSync), settings, exporter, CLOCK, zone = { ZONE })
+        viewModel = SettingsViewModel(
+            gateway,
+            wrapHealthSync(healthSync),
+            settings,
+            exporter,
+            notifications,
+            CLOCK,
+            zone = { ZONE },
+        )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         if (resumed) viewModel.onEvent(ScreenResumed)
     }
@@ -174,7 +184,7 @@ class SettingsViewModelTest {
 
         viewModel.onEvent(SyncToggled(true))
 
-        assertEquals(SettingsMessage.GenericError, state.userMessage)
+        assertEquals(SettingsMessage.GenericError, state.userMessage?.message)
         assertEquals(available(isSyncEnabled = false, hasPermissions = true), state.healthConnect)
     }
 
@@ -211,9 +221,9 @@ class SettingsViewModelTest {
             viewModel.onEvent(ActionHandled)
             viewModel.onEvent(PermissionRequestFinished)
 
-            assertEquals(SettingsMessage.HealthConnectPermissionDenied, state.userMessage)
+            assertEquals(SettingsMessage.HealthConnectPermissionDenied, state.userMessage?.message)
             assertEquals(available(isSyncEnabled = false, hasPermissions = false), state.healthConnect)
-            viewModel.onEvent(MessageShown)
+            viewModel.onEvent(MessageShown(state.userMessage!!.id))
             assertNull(state.userMessage)
         }
         assertEquals(emptyList<Boolean>(), healthSync.setEnabledCalls)
@@ -249,7 +259,7 @@ class SettingsViewModelTest {
         viewModel.onEvent(ActionHandled)
         viewModel.onEvent(PermissionRequestFinished)
 
-        assertEquals(SettingsMessage.HealthConnectPermissionDenied, state.userMessage)
+        assertEquals(SettingsMessage.HealthConnectPermissionDenied, state.userMessage?.message)
         assertTrue((state.healthConnect as HealthConnectUiState.Available).isPaused)
         assertEquals(emptyList<Boolean>(), healthSync.setEnabledCalls)
     }
@@ -323,7 +333,7 @@ class SettingsViewModelTest {
 
         viewModel.onEvent(WeightUnitSelected(WeightUnit.LB))
 
-        assertEquals(SettingsMessage.GenericError, state.userMessage)
+        assertEquals(SettingsMessage.GenericError, state.userMessage?.message)
         assertEquals(WeightUnit.KG, state.settings?.weightUnit)
     }
 
@@ -450,9 +460,9 @@ class SettingsViewModelTest {
         viewModel.onEvent(NotificationPermissionResult(granted = false))
 
         assertEquals(ReminderSettings(), settingsRepository.settings.value.reminder)
-        assertEquals(SettingsMessage.NotificationPermissionDenied, state.userMessage)
+        assertEquals(SettingsMessage.NotificationPermissionDenied, state.userMessage?.message)
 
-        viewModel.onEvent(MessageShown)
+        viewModel.onEvent(MessageShown(state.userMessage!!.id))
         viewModel.onEvent(NotificationSettingsClicked)
         assertNull(state.userMessage)
         assertEquals(SettingsAction.OpenNotificationSettings, state.pendingAction)
@@ -515,7 +525,7 @@ class SettingsViewModelTest {
         viewModel.onEvent(ExportFileChosen(EXPORT_URI))
 
         assertEquals(listOf(EXPORT_URI), exporter.uris)
-        assertEquals(SettingsMessage.Exported(12), state.userMessage)
+        assertEquals(SettingsMessage.Exported(12), state.userMessage?.message)
     }
 
     @Test
@@ -525,7 +535,7 @@ class SettingsViewModelTest {
 
         viewModel.onEvent(ExportFileChosen(EXPORT_URI))
 
-        assertEquals(SettingsMessage.Exported(0), state.userMessage)
+        assertEquals(SettingsMessage.Exported(0), state.userMessage?.message)
     }
 
     @Test
@@ -535,7 +545,7 @@ class SettingsViewModelTest {
 
         viewModel.onEvent(ExportFileChosen(EXPORT_URI))
 
-        assertEquals(SettingsMessage.GenericError, state.userMessage)
+        assertEquals(SettingsMessage.GenericError, state.userMessage?.message)
     }
 
     @Test
@@ -557,6 +567,82 @@ class SettingsViewModelTest {
         viewModel.onEvent(GitHubClicked)
 
         assertEquals(SettingsAction.OpenGitHub, state.pendingAction)
+    }
+
+    @Test
+    fun sameErrorTwiceInARow_isShownTwice() = runTest {
+        exporter.result = { throw IOException("no space left") }
+        createViewModel()
+
+        viewModel.onEvent(ExportFileChosen(EXPORT_URI))
+        val first = state.userMessage!!
+        viewModel.onEvent(MessageShown(first.id))
+        assertNull(state.userMessage)
+        viewModel.onEvent(ExportFileChosen(EXPORT_URI))
+        val second = state.userMessage!!
+
+        assertEquals(SettingsMessage.GenericError, second.message)
+        assertTrue(second.id != first.id)
+    }
+
+    @Test
+    fun messageShown_ofAnOlderMessage_keepsTheNewerOne() = runTest {
+        exporter.result = { throw IOException("no space left") }
+        createViewModel()
+        viewModel.onEvent(ExportFileChosen(EXPORT_URI))
+        val first = state.userMessage!!
+        viewModel.onEvent(ExportFileChosen(EXPORT_URI))
+        val second = state.userMessage!!
+
+        viewModel.onEvent(MessageShown(first.id))
+
+        assertEquals(second, state.userMessage)
+    }
+
+    // --- Notifications off while the reminder is on ---
+
+    @Test
+    fun reminderOn_notificationsOff_warnsAndKeepsTheReminderOn() = runTest {
+        settingsRepository.setReminder(ReminderSettings(enabled = true, days = setOf(DayOfWeek.MONDAY)))
+        notifications.enabled = false
+
+        createViewModel()
+
+        assertTrue(state.reminderNotificationsOff)
+        assertTrue(state.settings!!.reminder.enabled)
+    }
+
+    @Test
+    fun reminderOff_notificationsOff_doesNotWarn() = runTest {
+        notifications.enabled = false
+
+        createViewModel()
+
+        assertFalse(state.reminderNotificationsOff)
+    }
+
+    @Test
+    fun reminderOn_notificationsAllowed_doesNotWarn() = runTest {
+        settingsRepository.setReminder(ReminderSettings(enabled = true, days = setOf(DayOfWeek.MONDAY)))
+
+        createViewModel()
+
+        assertFalse(state.reminderNotificationsOff)
+    }
+
+    @Test
+    fun resume_readsNotificationsAgain_soTheWarningFollowsTheSystemSettings() = runTest {
+        settingsRepository.setReminder(ReminderSettings(enabled = true, days = setOf(DayOfWeek.MONDAY)))
+        createViewModel()
+        assertFalse(state.reminderNotificationsOff)
+
+        notifications.enabled = false
+        viewModel.onEvent(ScreenResumed)
+        assertTrue(state.reminderNotificationsOff)
+
+        notifications.enabled = true
+        viewModel.onEvent(ScreenResumed)
+        assertFalse(state.reminderNotificationsOff)
     }
 
     /** The settings and the Health Connect section are independent: changing one keeps the other. */

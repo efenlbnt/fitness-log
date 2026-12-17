@@ -109,4 +109,32 @@ class SaveWorkoutAsRoutineUseCaseTest {
         assertTrue(result.exceptionOrNull() is IllegalArgumentException)
         assertEquals(emptyList<Routine>(), routineRepository.observeRoutines().first())
     }
+
+    @Test
+    fun valuesOutsideTheRoutineLimits_areCoerced_andDurationRepsAreNull() = runTest {
+        val workout = finishedWorkout(
+            WorkoutExercise(
+                id = 1,
+                exercise = bench,
+                order = 0,
+                sets = (1L..12L).map {
+                    WorkoutSet(id = it, order = it.toInt(), weightKg = 20.0, reps = 150, completed = true)
+                },
+                restSec = 900,
+            ),
+            WorkoutExercise(
+                id = 2,
+                exercise = plank,
+                order = 1,
+                sets = listOf(WorkoutSet(id = 20, order = 0, durationSec = 60, reps = 150, completed = true)),
+            ),
+        )
+
+        val routineId = useCaseFor(workout)(workout.id, "Big")
+
+        val saved = routineRepository.observeRoutine(routineId).first()!!.exercises
+        assertEquals(listOf(10, 1), saved.map { it.targetSets })
+        assertEquals(listOf(100, null), saved.map { it.targetReps })
+        assertEquals(listOf(600, null), saved.map { it.restSec })
+    }
 }

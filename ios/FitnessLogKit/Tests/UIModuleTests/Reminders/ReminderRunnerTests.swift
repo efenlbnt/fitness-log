@@ -34,8 +34,16 @@ struct ReminderRunnerTests {
     }
 
     private func startRunner() -> Task<Void, Never> {
+        startRunner(makeRunner())
+    }
+
+    private func startRunner(_ runner: ReminderRunner) -> Task<Void, Never> {
+        Task { await runner.run() }
+    }
+
+    private func makeRunner() -> ReminderRunner {
         let clock = AppClock { [clockNow] in clockNow.value.withLock { $0 } }
-        let runner = ReminderRunner(
+        return ReminderRunner(
             settingsRepository: settings,
             workoutRepository: workouts,
             rescheduleReminders: RescheduleReminders(
@@ -45,7 +53,38 @@ struct ReminderRunnerTests {
             timeChangeNotifications: [Self.timeChange],
             readRetryDelay: .milliseconds(10)
         )
-        return Task { await runner.run() }
+    }
+
+    @Test func foregroundReschedulesWithTheCurrentTime() async throws {
+        let runner = makeRunner()
+        let task = startRunner(runner)
+        defer { task.cancel() }
+        try await eventually { scheduler.replaceCount == 1 }
+
+        clockNow.value.withLock { $0 = at(day: 7, hour: 19) }
+        runner.foreground()
+
+        try await eventually { scheduler.pending == [at(day: 14, hour: 18)] }
+    }
+
+    @Test func deletingTodaysWorkoutRestoresTodaysReminderAndUndoRemovesItAgain() async throws {
+        let id = try await workouts.createWorkout(startedAt: now, name: nil)
+        try await workouts.finishWorkout(id: id, finishedAt: now.addingTimeInterval(60))
+        let runner = startRunner()
+        defer { runner.cancel() }
+        try await eventually { scheduler.pending == [at(day: 14, hour: 18)] }
+        let workout = try #require(try await firstFinished())
+
+        try await workouts.deleteWorkout(id: id)
+        try await eventually { scheduler.pending == [at(day: 7, hour: 18), at(day: 14, hour: 18)] }
+
+        try await workouts.restoreWorkout(workout)
+        try await eventually { scheduler.pending == [at(day: 14, hour: 18)] }
+    }
+
+    private func firstFinished() async throws -> Workout? {
+        for try await finished in workouts.observeFinishedWorkouts() { return finished.first }
+        return nil
     }
 
     @Test func schedulesOnStartAndAgainWhenTheReminderChanges() async throws {

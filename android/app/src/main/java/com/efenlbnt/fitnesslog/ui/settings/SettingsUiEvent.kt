@@ -7,7 +7,10 @@ import java.time.LocalTime
 
 /** User actions and screen callbacks on the settings screen. */
 sealed interface SettingsUiEvent {
-    /** The screen is resumed (`ON_RESUME`): Health Connect availability and permissions are read again. */
+    /**
+     * The screen is resumed (`ON_RESUME`): Health Connect availability and permissions and whether notifications
+     * are allowed are read again.
+     */
     data object ScreenResumed : SettingsUiEvent
 
     /**
@@ -81,6 +84,9 @@ sealed interface SettingsUiEvent {
     /** The current [SettingsUiState.pendingAction] has been started. */
     data object ActionHandled : SettingsUiEvent
 
-    /** The current [SettingsUiState.userMessage] has been shown. */
-    data object MessageShown : SettingsUiEvent
+    /**
+     * The message with [messageId] has been shown; clears [SettingsUiState.userMessage] unless a newer message has
+     * replaced it meanwhile.
+     */
+    data class MessageShown(val messageId: Long) : SettingsUiEvent
 }

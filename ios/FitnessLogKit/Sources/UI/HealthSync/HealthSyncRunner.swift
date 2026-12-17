@@ -10,12 +10,21 @@ public final class HealthSyncRunner: Sendable {
     private let healthSync: any HealthSyncRepository
     private let syncHealth: SyncHealth
     private let readRetryDelay: Duration
+    private let foregroundStream: AsyncStream<Void>
+    private let foregroundContinuation: AsyncStream<Void>.Continuation
 
     /// `readRetryDelay`: anahtar veya kuyruk gözlenemezse yeniden abone olmadan önceki bekleme.
     public init(healthSync: any HealthSyncRepository, syncHealth: SyncHealth, readRetryDelay: Duration = .seconds(60)) {
         self.healthSync = healthSync
         self.syncHealth = syncHealth
         self.readRetryDelay = readRetryDelay
+        (foregroundStream, foregroundContinuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+    }
+
+    /// Uygulama ön plana döndü (spec §9): senkron açıksa bir çalıştırma tetikler; başarısız girişler böylece her
+    /// dönüşte yeniden denenir. Açılıştaki ilk aktif olma çağrılmamalıdır (açılış tetiği `run()`'dadır).
+    public func foreground() {
+        foregroundContinuation.yield()
     }
 
     /// İptal edilene kadar senkronlar: senkron açıkken başlayınca (açılış), senkron açılınca ve senkron açıkken
@@ -64,6 +73,9 @@ public final class HealthSyncRunner: Sendable {
             group.addTask {
                 await self.forward(self.healthSync.observePending, as: Change.pending, into: changeContinuation)
             }
+            group.addTask {
+                for await _ in self.foregroundStream { changeContinuation.yield(.foreground) }
+            }
             var rule = TriggerRule()
             for await change in changes where rule.apply(change) {
                 triggers.yield()
@@ -99,10 +111,12 @@ public final class HealthSyncRunner: Sendable {
     enum Change: Sendable {
         case enabled(Bool)
         case pending([PendingHealthSync])
+        case foreground
     }
 
     /// Tetik kuralı: iki kaynak da en az bir kez yayınca, senkron açıksa ve ya az önce kapalıysa (açılış dahil) ya da
-    /// kuyrukta önceki durumda olmayan bir giriş (yeni antrenman veya yeni version) varsa tetikler.
+    /// kuyrukta önceki durumda olmayan bir giriş (yeni antrenman veya yeni version) varsa tetikler. Ön plana dönüş,
+    /// senkron açıksa her zaman tetikler.
     struct TriggerRule {
         private var enabled: Bool?
         private var pending: Set<PendingHealthSync>?
@@ -111,9 +125,11 @@ public final class HealthSyncRunner: Sendable {
 
         /// `change`'i uygular; tetiklemesi gerekiyorsa `true` döner.
         mutating func apply(_ change: Change) -> Bool {
+            if case .foreground = change { return enabled == true }
             switch change {
             case .enabled(let value): enabled = value
             case .pending(let entries): pending = Set(entries)
+            case .foreground: break
             }
             guard let enabled, let pending else { return false }
             let triggers = enabled && (!previousEnabled || !pending.isSubset(of: previousPending))

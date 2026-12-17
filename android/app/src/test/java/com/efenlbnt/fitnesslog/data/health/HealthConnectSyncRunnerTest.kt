@@ -1,5 +1,6 @@
 package com.efenlbnt.fitnesslog.data.health
 
+import com.efenlbnt.fitnesslog.data.lifecycle.FakeForegroundReturns
 import com.efenlbnt.fitnesslog.domain.model.PendingHealthSync
 import com.efenlbnt.fitnesslog.domain.model.Workout
 import com.efenlbnt.fitnesslog.domain.repository.HealthSyncRepository
@@ -15,6 +16,9 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -39,6 +43,7 @@ class HealthConnectSyncRunnerTest {
         Workout(id = it, startedAt = Instant.ofEpochSecond(100), finishedAt = Instant.ofEpochSecond(200))
     }
     private val gateway = FakeHealthConnectGateway()
+    private val foreground = FakeForegroundReturns()
 
     private val upserts get() = gateway.calls.filter { it.startsWith("upsert") }
     private val runs get() = gateway.calls.count { it == "availability" }
@@ -46,7 +51,7 @@ class HealthConnectSyncRunnerTest {
     private fun TestScope.startRunner(healthSync: HealthSyncRepository): Job {
         val syncHealthConnect =
             SyncHealthConnectUseCase(healthSync, gateway, FakeWorkoutRepository(workouts = workouts))
-        val job = backgroundScope.launch { HealthConnectSyncRunner(healthSync, syncHealthConnect).run() }
+        val job = backgroundScope.launch { HealthConnectSyncRunner(healthSync, syncHealthConnect, foreground).run() }
         runCurrent()
         return job
     }
@@ -154,6 +159,34 @@ class HealthConnectSyncRunnerTest {
     }
 
     @Test
+    fun resubscribingAfterAReadFailure_doesNotStartAnExtraRun() = runTest {
+        val healthSync = FakeHealthSyncRepository(enabled = true)
+        healthSync.enqueue(1)
+        val poke = MutableSharedFlow<Unit>()
+        var failOnPoke = false
+        val failingOnPoke = object : HealthSyncRepository by healthSync {
+            override val pending: Flow<List<PendingHealthSync>> = merge(
+                healthSync.pending,
+                poke.map {
+                    if (failOnPoke) throw IOException("Could not read the queue")
+                    emptyList()
+                },
+            )
+        }
+        startRunner(failingOnPoke)
+        foreground.returnToForeground()
+        runCurrent()
+        assertEquals(2, runs)
+        failOnPoke = true
+
+        poke.emit(Unit)
+        advanceTimeBy(1.minutes)
+        runCurrent()
+
+        assertEquals(2, runs)
+    }
+
+    @Test
     fun foreignCancellationException_doesNotStopTheRunner() = runTest {
         val healthSync = FakeHealthSyncRepository(enabled = true)
         val first = healthSync.enqueue(1)
@@ -181,5 +214,48 @@ class HealthConnectSyncRunnerTest {
 
         assertTrue(job.isCancelled && job.isCompleted)
         assertEquals(listOf(entry), healthSync.queued)
+    }
+
+    @Test
+    fun returningToForeground_withSyncOn_runsOnce_andRetriesFailedEntries() = runTest {
+        val healthSync = FakeHealthSyncRepository(enabled = true)
+        val failing = healthSync.enqueue(1)
+        gateway.writeFailures[1] = IOException("Health Connect write failed")
+        startRunner(healthSync)
+        assertEquals(1, runs)
+        gateway.writeFailures.clear()
+
+        foreground.returnToForeground()
+        runCurrent()
+
+        assertEquals(2, runs)
+        assertEquals(listOf("upsert(1, ${failing.version})", "upsert(1, ${failing.version})"), upserts)
+        assertEquals(emptyList<PendingHealthSync>(), healthSync.queued)
+    }
+
+    @Test
+    fun returningToForeground_withSyncOff_doesNotRun() = runTest {
+        val healthSync = FakeHealthSyncRepository(enabled = false)
+        healthSync.enqueue(1)
+        startRunner(healthSync)
+
+        foreground.returnToForeground()
+        runCurrent()
+
+        assertEquals(0, runs)
+    }
+
+    @Test
+    fun returnsDuringARun_doNotStartAnotherRunBeforeItEnds() = runTest {
+        val healthSync = FakeHealthSyncRepository(enabled = true)
+        healthSync.enqueue(1)
+        gateway.suspendingWrites += 1
+        startRunner(healthSync)
+        assertEquals(1, runs)
+
+        foreground.returnToForeground()
+        foreground.returnToForeground()
+        runCurrent()
+        assertEquals(1, runs)
     }
 }

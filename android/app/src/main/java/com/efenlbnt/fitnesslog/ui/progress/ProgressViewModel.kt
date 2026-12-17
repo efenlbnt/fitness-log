@@ -6,6 +6,7 @@ import com.efenlbnt.fitnesslog.domain.model.PersonalRecords
 import com.efenlbnt.fitnesslog.domain.model.ProgressRange
 import com.efenlbnt.fitnesslog.domain.model.RecordValue
 import com.efenlbnt.fitnesslog.domain.model.displayName
+import com.efenlbnt.fitnesslog.domain.repository.ForegroundReturns
 import com.efenlbnt.fitnesslog.domain.usecase.ExerciseProgress
 import com.efenlbnt.fitnesslog.domain.usecase.ObserveExerciseProgressUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.ObserveProgressOverviewUseCase
@@ -15,20 +16,27 @@ import com.efenlbnt.fitnesslog.ui.progress.ProgressUiEvent.ExerciseSelected
 import com.efenlbnt.fitnesslog.ui.progress.ProgressUiEvent.RangeSelected
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.text.Collator
+import java.time.Clock
+import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.WeekFields
 import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
@@ -39,14 +47,21 @@ import kotlinx.coroutines.flow.update
  * disappears (e.g. its workouts were deleted), the selection falls back to that default again.
  *
  * @param zone Time zone for day and week boundaries, read whenever the flows are (re)started or the state is rebuilt.
- * [locale] is the app language: the displayed exercise names, their order and, through [weekFields], the first day of
- * the week; everything is recomputed when it changes. Tests pass their own values through this internal constructor.
+ * [clock] gives "today": everything that depends on it is recomputed when the day changes (at midnight while the
+ * screen is open, and when the app returns to the foreground, see [foregroundReturns]), not only when the data
+ * changes. [locale] is the app language: the displayed exercise names, their order and, through [weekFields], the
+ * first day of the week; everything is recomputed when it changes. Tests pass their own values through this internal
+ * constructor.
  */
+// Injected collaborators plus the time and locale sources tests replace.
+@Suppress("LongParameterList")
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ProgressViewModel internal constructor(
     observeOverview: ObserveProgressOverviewUseCase,
     private val observeExerciseProgress: ObserveExerciseProgressUseCase,
+    private val clock: Clock,
+    foregroundReturns: ForegroundReturns,
     private val zone: () -> ZoneId,
     weekFields: (Locale) -> WeekFields,
     locale: Flow<Locale>,
@@ -56,10 +71,14 @@ class ProgressViewModel internal constructor(
     constructor(
         observeOverview: ObserveProgressOverviewUseCase,
         observeExerciseProgress: ObserveExerciseProgressUseCase,
+        clock: Clock,
+        foregroundReturns: ForegroundReturns,
         appLocale: AppLocale,
     ) : this(
         observeOverview,
         observeExerciseProgress,
+        clock,
+        foregroundReturns,
         { ZoneId.systemDefault() },
         WeekFields::of,
         appLocale.locale,
@@ -67,6 +86,22 @@ class ProgressViewModel internal constructor(
 
     /** `exerciseId == null` means the default exercise. */
     private val selection = MutableStateFlow(ChartSelection(exerciseId = null, range = ProgressRange.THREE_MONTHS))
+
+    /** Today's date: emits when it has changed, checked at midnight and whenever the app returns to the foreground. */
+    private val today: Flow<LocalDate> = merge(
+        flow {
+            while (true) {
+                emit(Unit)
+                delay(untilNextDay().toMillis())
+            }
+        },
+        foregroundReturns.returns,
+    ).map { clock.instant().atZone(zone()).toLocalDate() }.distinctUntilChanged()
+
+    private fun untilNextDay(): Duration {
+        val now = clock.instant().atZone(zone())
+        return Duration.between(now, now.toLocalDate().plusDays(1).atStartOfDay(now.zone))
+    }
 
     /** The overview together with the locale it was computed for. */
     private val overview: Flow<Pair<ProgressOverview, Locale>> = locale.flatMapLatest { locale ->
@@ -78,7 +113,8 @@ class ProgressViewModel internal constructor(
      * state only once its progress has loaded: the chart and records never show another exercise's data and the
      * screen does not briefly shrink while loading.
      */
-    val uiState: StateFlow<ProgressUiState> = combine(overview, selection, ::Pair)
+    val uiState: StateFlow<ProgressUiState> = today
+        .flatMapLatest { combine(overview, selection, ::Pair) }
         .flatMapLatest { (localized, selection) ->
             val (overview, locale) = localized
             val exerciseId = selection.exerciseId?.takeIf { id -> overview.exercises.any { it.id == id } }

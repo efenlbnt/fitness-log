@@ -24,6 +24,8 @@ final class AppContainer {
     private let healthSyncTask: Task<Void, Never>
     /// Uygulama ömrü boyunca tek hatırlatıcı çalıştırıcısı (spec §10); sağlık senkronu gibi burada bir kez başlar.
     private let reminderTask: Task<Void, Never>
+    /// Uygulama arka plandan öne dönünce (spec §9, §10) çalıştırıcıları tetikler.
+    private let foregroundTask: Task<Void, Never>
     /// `UNUserNotificationCenter.delegate` zayıf tutulduğu için burada saklanır.
     private let notificationDelegate: ForegroundNotificationSuppressor?
     #if DEBUG
@@ -78,27 +80,51 @@ final class AppContainer {
         }
         restTimer = RestTimer(clock: clock, scheduler: restNotificationScheduler)
         healthGateway = writesToRealHealth ? HealthKitGateway() : UITestingHealthGateway()
-        let healthSyncRunner = HealthSyncRunner(
-            healthSync: healthSync,
-            syncHealth: SyncHealth(healthSync: healthSync, gateway: healthGateway, workoutRepository: workoutRepository)
-        )
+        let healthSyncRunner = Self.makeHealthSyncRunner(healthSync, healthGateway, workoutRepository)
         // `run()` ana aktörde çalışmaz (`@concurrent`) ve iptal edilene kadar sürer.
         healthSyncTask = Task { await healthSyncRunner.run() }
-        reminderTask = Self.startReminderRunner(
+        let reminderRunner = Self.makeReminderRunner(
             settingsRepository: settingsRepository,
             workoutRepository: workoutRepository,
             scheduler: reminderScheduler,
             clock: clock
         )
+        reminderTask = Task { await reminderRunner.run() }
+        foregroundTask = Self.forwardForegroundReturns(to: [healthSyncRunner.foreground, reminderRunner.foreground])
     }
 
-    private static func startReminderRunner(
+    /// `willEnterForeground` yalnızca arka plandan dönüşte gelir: soğuk açılışta ve kontrol merkezi/uyarı gibi
+    /// inactive → active geçişlerinde gelmez (açılış tetikleri çalıştırıcıların kendisindedir). `scenePhase` `App`
+    /// düzeyinde okunmaz: her evre değişiminde kök görünümü yeniden kurardı.
+    private static func forwardForegroundReturns(to actions: [@Sendable () -> Void]) -> Task<Void, Never> {
+        Task {
+            let returns = NotificationCenter.default
+                .notifications(named: UIApplication.willEnterForegroundNotification)
+                .map { _ in () }
+            for await _ in returns {
+                for action in actions { action() }
+            }
+        }
+    }
+
+    private static func makeHealthSyncRunner(
+        _ healthSync: any HealthSyncRepository,
+        _ gateway: any HealthGateway,
+        _ workoutRepository: any WorkoutRepository
+    ) -> HealthSyncRunner {
+        HealthSyncRunner(
+            healthSync: healthSync,
+            syncHealth: SyncHealth(healthSync: healthSync, gateway: gateway, workoutRepository: workoutRepository)
+        )
+    }
+
+    private static func makeReminderRunner(
         settingsRepository: any SettingsRepository,
         workoutRepository: any WorkoutRepository,
         scheduler: any ReminderScheduler,
         clock: AppClock
-    ) -> Task<Void, Never> {
-        let runner = ReminderRunner(
+    ) -> ReminderRunner {
+        ReminderRunner(
             settingsRepository: settingsRepository,
             workoutRepository: workoutRepository,
             rescheduleReminders: RescheduleReminders(
@@ -110,8 +136,6 @@ final class AppContainer {
             // Gün dönümü, saat ve yaz saati değişimi; uygulama askıdayken olduysa ön plana dönünce gelir.
             timeChangeNotifications: [.NSSystemTimeZoneDidChange, UIApplication.significantTimeChangeNotification]
         )
-        // `run()` ana aktörde çalışmaz (`@concurrent`) ve iptal edilene kadar sürer.
-        return Task { await runner.run() }
     }
 
     private static func uiTestingDefaults() -> UserDefaults {

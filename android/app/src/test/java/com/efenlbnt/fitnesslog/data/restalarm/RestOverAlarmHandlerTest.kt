@@ -15,6 +15,8 @@ class RestOverAlarmHandlerTest {
             override fun show() {
                 shownCount++
             }
+
+            override fun cancel() = Unit
         },
     )
 

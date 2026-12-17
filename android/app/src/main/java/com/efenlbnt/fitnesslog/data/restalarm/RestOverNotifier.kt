@@ -17,9 +17,12 @@ import com.efenlbnt.fitnesslog.data.locale.AppLanguageContext
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
-/** Shows the "rest is over" notification. */
+/** Shows and removes the "rest is over" notification. */
 interface RestOverNotifier {
     fun show()
+
+    /** Removes the notification if it is shown. */
+    fun cancel()
 }
 
 class NotificationRestOverNotifier @Inject constructor(
@@ -44,6 +47,10 @@ class NotificationRestOverNotifier @Inject constructor(
             .setAutoCancel(true)
             .build()
         NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
+    }
+
+    override fun cancel() {
+        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
     }
 
     /** Creating an existing channel again only updates its name and description (read from [strings]). */

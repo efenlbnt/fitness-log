@@ -4,30 +4,18 @@
 
 **Etiketler:** `[A+iOS]` iki platformda da yapılacak · `[A]` yalnız Android · `[iOS]` yalnız iOS. Bir madde bir platformda bitince etiketi kalan platforma daraltılır; iki platformda da bitince silinir. `[iOS]` etiketli ürün maddelerinin Android'de de geçerli olup olmadığı işe başlarken kontrol edilir. Android maddelerinin iOS'ta neden geçersiz olduğu ya da nasıl karşılandığı `../ios/docs/ANDROID-PARITY.md` §4'tedir.
 
-**Yeni madde eklerken:** önceliğine göre doğru gruba ve grubun içinde doğru sıraya yaz; emin değilsen grubun sonuna ekle ve kullanıcıya sor. Öncelik sırası 2026-12-14'te belirlendi (ölçüt: önce veri kaybı ve yanlış davranış, sonra ucuz kullanıcı kazanımları, sonra büyük özellikler, en sonda görünmeyen teknik borç).
+**Yeni madde eklerken:** önceliğine göre doğru gruba ve grubun içinde doğru sıraya yaz; emin değilsen grubun sonuna ekle ve kullanıcıya sor. Öncelik sırası 2026-12-14'te belirlendi; 1. grup 2026-12-17'de kod incelemesiyle yeniden sıralandı ve büyük kısmı Adım 11'de (v1.0.1) bitirildi (ölçüt: önce veri kaybı ve yanlış davranış, sonra ucuz kullanıcı kazanımları, sonra büyük özellikler, en sonda görünmeyen teknik borç).
 
 ## 1. Doğruluk ve veri bütünlüğü
-Yanlış davranış, veri kaybı riski ve kullanıcının güvendiği şeylerin (sayaç, hatırlatıcı, senkron) sessizce bozulması. Çoğu Android'de: iOS bunları baştan çözdü.
+Yanlış davranış, veri kaybı riski ve kullanıcının güvendiği şeylerin (sayaç, hatırlatıcı, senkron) sessizce bozulması.
 
-- `[A]` Antrenman çoklu yazımlarını (egzersiz + ilk set, bitirirken silme + finish, rutinden başlatma) repository'de `@Transaction`'lı metotlara taşıma (Spec §3: çoklu yazma tek transaction)
-- `[A]` Rutin aralıklarını (set 1..10, tekrar 1..100, dinlenme 0..600) domain'e taşıma; `SaveWorkoutAsRoutineUseCase` şu an aralık dışı değer yazabiliyor (ör. 12 set) — editör gösteriyor ama artırmaya izin vermiyor
-- `[A+iOS]` Aktif antrenmanda yazma hatası olursa iyimser set durumunun DB'ye geri döndürülmesi (şu an yalnızca hata mesajı)
-- `[iOS]` (Adım 08'de elle denemede görüldü, kök neden bulunmadı): Ayarlar'da örnek veri üretip Sağlık uygulamasına gidip dönünce Antrenman sekmesinde bir kez "Henüz rutin yok" görüldü; antrenman bitirince rutinler göründü. Gözlem kodu (`observeRoutines`, `.task`) doğru görünüyor. Adım 10'da yeniden üretilemedi (bellek içi DB ile 5 senaryo: arka plana alma, Sağlık'a gidip dönme, iki kez üretme). Aday neden (kanıtsız): gözlem okuma hatasında sessizce bitiyor ve liste `.task` yeniden başlayana kadar eskimiş kalıyor; gerçek uygulama `DatabasePool`, testler `DatabaseQueue` kullanıyor. Adım 10'da bu dala `Logger` hata logu eklendi (kategori `WorkoutStart`); tekrar görülürse Console'dan neden okunup gerekirse ReminderRunner'daki gibi yeniden deneme eklenecek
-- `[iOS]` Dinlenme sayacının bitiş zamanını kalıcılaştırma (uygulama öldürülse de sürsün)
-- `[A]` Sayaç başlayınca/atlanınca eski "Dinlenme bitti" bildirimini kaldırma; exact alarm izni sonradan verilince çalışan alarmı exact'e çevirme (`ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`)
-- `[A+iOS]` Uygulama ön plana dönünce (Android'de ayrıca HC'den dışarıdan izin verilince) senkron tetiği; Android'de şu an yalnızca açılış, ayar açma ve kuyruk değişikliği
-- `[iOS]` İzin Sağlık uygulamasından verilip Ayarlar dışında bir sekmeye dönülünce kuyruğun hemen senkronlanması (şu an Ayarlar açılınca veya sonraki kuyruk girişinde) — ön plana dönüş tetiğiyle birlikte çözülür
-- `[A+iOS]` İlerleme özetinde "bugün"ün gece yarısı/hafta dönümünde yeniden hesaplanması (şu an yalnızca DB değişince)
-- `[iOS]` Hatırlatıcıyı uygulama öne geldiğinde de yeniden kurma (14 günlük pencere daha sık tazelensin; izin sistem Ayarları'ndan sonradan verilirse hemen planlansın)
-- `[iOS]` Bugünün bitmiş antrenmanı Geçmiş'ten silinince bugünün hatırlatıcısını hemen geri getirme (şimdi bir sonraki tetikte: açılış, ayar veya saat değişimi; Android bildirim anında kontrol ediyor)
-- `[A+iOS]` Hatırlatıcı açıkken bildirim izni sistemden kaldırılırsa Ayarlar'da uyarı
-- `[A]` `WorkoutDao.observeFinished*` sorgularına ikincil sıralama (`, id DESC`) — aynı başlangıçlı antrenmanlarda Geçmiş sırası kararlı olsun (Spec §7)
-- `[A]` Ayarlar snackbar'ı: `SettingsMessage.GenericError` `data object` → aynı hata art arda gelirse ikincisi gösterilmez (egzersiz kütüphanesindeki id yaklaşımı; Spec §4)
+- `[A]` Süreç arka planda başladıysa (hatırlatıcı worker'ı, alarm) kullanıcının uygulamayı ilk açışı "ön plana dönüş" sayılmıyor ve senkron tetiklemiyor (Spec §9'dan dar bir sapma, Adım 11'de bilerek bırakıldı: her `ON_START`'ı saymak soğuk açılışta çift senkron yapar). **Kullanıcı kararı gerekli:** çift senkronu kabul edip her açılışı saymak ya da böyle bırakmak
+- `[iOS]` Set tamamlama yazması başarısız olursa tik geri alınıyor ama dinlenme sayacı başlamış kalıyor (Android'de sayaç yazma başarılı olunca başlıyor). **Kullanıcı kararı gerekli:** iOS'ta sayaç yazmadan sonra mı başlasın, hata olunca mı dursun
+- `[iOS]` **İzleniyor, şu an yapılacak iş yok** (Adım 08'de elle denemede görüldü, kök neden bulunmadı): Ayarlar'da örnek veri üretip Sağlık uygulamasına gidip dönünce Antrenman sekmesinde bir kez "Henüz rutin yok" görüldü; antrenman bitirince rutinler göründü. Gözlem kodu (`observeRoutines`, `.task`) doğru görünüyor. Adım 10'da yeniden üretilemedi (bellek içi DB ile 5 senaryo: arka plana alma, Sağlık'a gidip dönme, iki kez üretme). Aday neden (kanıtsız): gözlem okuma hatasında sessizce bitiyor ve liste `.task` yeniden başlayana kadar eskimiş kalıyor; gerçek uygulama `DatabasePool`, testler `DatabaseQueue` kullanıyor. Adım 10'da bu dala `Logger` hata logu eklendi (kategori `WorkoutStart`); tekrar görülürse Console'dan neden okunup gerekirse ReminderRunner'daki gibi yeniden deneme eklenecek
 
 ## 2. Küçük, kullanıcının gördüğü iyileştirmeler
 Her biri küçük iş; günlük kullanımda fark edilir. Mağazaya çıkılacaksa iki yedekleme kararı 1. gruba alınmalı.
 
-- `[A+iOS]` Tamamlanmış seti olan egzersizi antrenmandan çıkarırken onay sorulması
 - `[A]` Yedekleme kuralları (`dataExtractionRules` / `fullBackupContent`) kararı
 - `[A]` Android Auto Backup'a DataStore ayarlarının dahil edilmesi kararı
 - `[A+iOS]` Süre girişi için dk/sn ayrı alanlar (Android'de alternatif: ":" yazılabilen klavye; sayı klavyesinde ":" yok, şu an saniye giriliyor)
@@ -43,6 +31,8 @@ Her biri küçük iş; günlük kullanımda fark edilir. Mağazaya çıkılacaks
 - `[A+iOS]` RESISTANCE_BAND ekipmanlı hazır egzersizler (seed'de yok)
 - `[iOS]` Kutlamada başarı titreşimi (`sensoryFeedback(.success)`)
 - `[A+iOS]` 1RM grafiğinde veri değişince animasyon (Android: `CartesianChartModelProducer`)
+- `[A+iOS]` Dinlenme sayacının bitiş zamanını kalıcılaştırma (uygulama öldürülse de banner sürsün; bildirim zaten geliyor, sayaç iki platformda da bellek içi — Spec §5 bunu kabul ediyor)
+- `[iOS]` Egzersiz çıkarma onayı (`confirmationDialog`) ekran köküne bağlı: iPad'de popover "…" menüsüne değil ekrana çapalanıyor (simülatörde doğrulanmadı)
 
 ## 3. Yeni özellikler
 Kapsamı büyük işler; küçükten büyüğe.
@@ -64,6 +54,7 @@ Kapsamı büyük işler; küçükten büyüğe.
 ## 4. CI ve sürüm altyapısı
 İlk `android-v*` / `ios-v*` sürümünden önce ilk iki madde.
 
+- `[iOS]` CI'da `HistoryTests.testHistoryAndDetailScreenshots` bir kez 5 dk sınırını aştı (2026-12-17, PR #1'in ikinci turu): uygulama dokunuşlara yanıt veriyordu ama XCUITest "App animations complete notification not received" diye her adımda 60 sn bekledi; aynı kodla önceki ve sonraki koşuda geçti, kodda sürekli döngü bulunamadı. Tekrarlarsa: o anda ekranda hangi animasyonun sürdüğüne bak (xcresult), gerekirse `-retry-tests-on-failure`
 - `[A+iOS]` Release iş akışları: tag'in main üzerinde olması şartı, aynı tag yeniden çalışınca `gh release upload --clobber`, sürüm kodu artış kontrolü (Android: `versionCode` · iOS: build numarası)
 - `[A+iOS]` Tek repoda iki platformun sürümü olunca README'lerdeki `releases/latest` bağlantıları ve "Latest release" rozeti yanlış platformu gösterebilir; platforma göre süzülen bağlantıya çevir (ilk `android-v*` / `ios-v*` sürümünde)
 - `[A+iOS]` CI'da hata durumunda raporları artifact olarak yükleme (Android: `android/app/build/reports/**` · iOS: `.xcresult` paketi)
@@ -75,6 +66,9 @@ Kapsamı büyük işler; küçükten büyüğe.
 ## 5. Teknik borç, testler ve araçlar
 Kullanıcının görmediği işler; fırsat oldukça ya da ilgili koda dokunulunca.
 
+- `[A+iOS]` Ön plana dönüş kablolamasının uçtan uca testi (Android: `ProcessForegroundReturns` ve `ExactAlarmPermissionReceiver` için Robolectric · iOS: arka plana alıp dönen XCUITest); şu an sinyal fake ile, geçiş mantığı birim testle sınanıyor
+- `[A]` `WorkoutRepository.finishWorkout` ve `addExercise` Adım 11'den sonra yalnızca impl içinden ve testlerden çağrılıyor → arayüzden çıkar (test kurulumları bunları kullanıyor)
+- `[iOS]` `ReminderRunner` bugünün antrenmanı silindi mi diye bütün bitmiş antrenmanları (setleriyle) gözlüyor → yalnızca bugünün aralığını gözle
 - `[A]` `workout.started_at` index'i (geçmiş tarih aralığı sorgusu için; şema değişikliği gerekir)
 - `[A]` `SaveAsRoutineDialog` workout ve history'de neredeyse aynı → `ui/components`'te tek bileşen (Spec §6)
 - `[A]` Cihaz testi (`FitnessLogAppTest`) için HiltTestRunner + in-memory DB (`androidx.test:runner` gerekir); şu an gerçek uygulama grafiğiyle salt okuma yapan duman testi, kritik akış Robolectric'te

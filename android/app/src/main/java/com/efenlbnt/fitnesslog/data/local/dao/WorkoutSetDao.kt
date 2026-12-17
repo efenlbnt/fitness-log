@@ -36,6 +36,15 @@ abstract class WorkoutSetDao {
     @Query("DELETE FROM workout_set WHERE id = :id")
     abstract suspend fun deleteById(id: Long)
 
+    /** Deletes the sets of the workout's exercises that are not completed. */
+    @Query(
+        """
+        DELETE FROM workout_set WHERE completed = 0 AND workout_exercise_id IN
+            (SELECT id FROM workout_exercise WHERE workout_id = :workoutId)
+        """,
+    )
+    abstract suspend fun deleteNotCompletedSetsOf(workoutId: Long)
+
     /**
      * For each of [exerciseIds]: the completed sets of that exercise from the most recently started finished
      * workout in which it has at least one completed set. Ordered by exercise id, then by the position of the

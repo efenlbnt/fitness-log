@@ -58,6 +58,14 @@
         <receiver
             android:name=".data.restalarm.RestOverReceiver"
             android:exported="false" />
+        <!-- Rest alarm: sets it again once the user allows exact alarms (system broadcast, API 31+). -->
+        <receiver
+            android:name=".data.restalarm.ExactAlarmPermissionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
         <!-- Workout reminder: plans it again after a time zone or clock change. Not exported: these protected
              broadcasts come from the system, which still reaches non-exported receivers. -->
         <receiver

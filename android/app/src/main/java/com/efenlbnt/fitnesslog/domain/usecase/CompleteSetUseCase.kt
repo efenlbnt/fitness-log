@@ -69,8 +69,9 @@ class CompleteSetUseCase @Inject constructor(
      * a running timer is stopped instead.
      */
     suspend fun save(completed: WorkoutSet, restSec: Int?) {
-        repository.updateSet(completed)
+        // Read before writing: if reading fails nothing is stored, so the caller can take the set back.
         val rest = restSec ?: settingsRepository.settings.first().defaultRestSec
+        repository.updateSet(completed)
         if (rest > 0) restTimer.start(rest) else restTimer.skip()
     }
 }

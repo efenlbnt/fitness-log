@@ -5,8 +5,11 @@ import SwiftUI
 /// saat.
 struct ReminderSection: View {
     let reminder: ReminderSettings
+    /// Bildirim izni reddedilmiş: anahtarın altında uyarı ve "Ayarlar'ı aç" eylemi.
+    var needsPermission = false
     let onEvent: (SettingsUiEvent) -> Void
 
+    @Environment(\.openURL) private var openURL
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
 
@@ -18,6 +21,9 @@ struct ReminderSection: View {
                 isOn: reminder.isEnabled,
                 accessibilityIdentifier: "settings.reminder.toggle"
             ) { onEvent(.reminderToggled($0)) }
+            if reminder.isEnabled, needsPermission {
+                permissionWarning
+            }
             if reminder.isEnabled {
                 days
                 DatePicker(selection: time, displayedComponents: .hourAndMinute) {
@@ -27,6 +33,42 @@ struct ReminderSection: View {
                 .accessibilityIdentifier("settings.reminder.time")
             }
         }
+    }
+
+    /// Hatırlatıcı açık ama bildirim izni yok: bildirimler gelmez; izin verilince kendiliğinden çalışır.
+    private var permissionWarning: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label {
+                Text("settings.reminder.permission.warning.title", bundle: .module)
+                    .font(.subheadline.weight(.semibold))
+            } icon: {
+                // Yanındaki metin aynı şeyi söyler.
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .accessibilityHidden(true)
+            }
+            Text("settings.reminder.permission.warning.message", bundle: .module)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let notificationSettingsURL {
+                Button {
+                    openURL(notificationSettingsURL)
+                } label: {
+                    Text("settings.reminder.permission.openSettings", bundle: .module)
+                        .font(.subheadline.weight(.semibold))
+                }
+                .buttonStyle(.borderedProminent)
+                // Büyük kontrol boyutu sistem düğmesini en az 44 pt yüksekliğe getirir.
+                .controlSize(.large)
+                .tint(Palette.accent)
+                .foregroundStyle(Palette.onAccent)
+                .accessibilityIdentifier("settings.reminder.warning.openSettings")
+            }
+        }
+        .padding(.vertical, 8)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("settings.reminder.permissionWarning")
     }
 
     private var days: some View {
