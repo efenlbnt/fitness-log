@@ -54,7 +54,7 @@ Kapsamı büyük işler; küçükten büyüğe.
 ## 4. CI ve sürüm altyapısı
 İlk `android-v*` / `ios-v*` sürümünden önce ilk iki madde.
 
-- `[iOS]` CI'da `HistoryTests.testHistoryAndDetailScreenshots` bir kez 5 dk sınırını aştı (2026-12-17, PR #1'in ikinci turu): uygulama dokunuşlara yanıt veriyordu ama XCUITest "App animations complete notification not received" diye her adımda 60 sn bekledi; aynı kodla önceki ve sonraki koşuda geçti, kodda sürekli döngü bulunamadı. Tekrarlarsa: o anda ekranda hangi animasyonun sürdüğüne bak (xcresult), gerekirse `-retry-tests-on-failure`
+- `[iOS]` CI'da UI testleri aralıklı olarak 5 dk sınırını aştı (2026-12-17, PR #1: `HistoryTests.testHistoryAndDetailScreenshots` ve `RoutineTests.testCreateRoutinesAndStartWorkoutFromOne`, ikisi de klavyede "Done" sonrası): XCUITest "App animations complete notification not received" diye her adımda 60 sn bekledi. Şüpheli, `App` düzeyinde `scenePhase` okuyup her `.active`'de `@State` yazmaktı; `willEnterForegroundNotification`'a geçilince art arda 3 koşuda görülmedi, ama neden kanıtlanmış değil. Tekrarlarsa: o anda ekranda hangi animasyonun sürdüğüne bak (xcresult), gerekirse `-retry-tests-on-failure`
 - `[A+iOS]` Release iş akışları: tag'in main üzerinde olması şartı, aynı tag yeniden çalışınca `gh release upload --clobber`, sürüm kodu artış kontrolü (Android: `versionCode` · iOS: build numarası)
 - `[A+iOS]` Tek repoda iki platformun sürümü olunca README'lerdeki `releases/latest` bağlantıları ve "Latest release" rozeti yanlış platformu gösterebilir; platforma göre süzülen bağlantıya çevir (ilk `android-v*` / `ios-v*` sürümünde)
 - `[A+iOS]` CI'da hata durumunda raporları artifact olarak yükleme (Android: `android/app/build/reports/**` · iOS: `.xcresult` paketi)
