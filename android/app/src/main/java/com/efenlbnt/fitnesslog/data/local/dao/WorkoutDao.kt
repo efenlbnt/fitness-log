@@ -24,16 +24,16 @@ abstract class WorkoutDao {
     abstract fun observeActive(): Flow<WorkoutWithExercises?>
 
     @Transaction
-    @Query("SELECT * FROM workout WHERE finished_at IS NOT NULL ORDER BY started_at DESC")
+    @Query("SELECT * FROM workout WHERE finished_at IS NOT NULL ORDER BY started_at DESC, id DESC")
     abstract fun observeFinished(): Flow<List<WorkoutWithExercises>>
 
-    /** Finished workouts with `started_at` in `[from, until)`, newest first. */
+    /** Finished workouts with `started_at` in `[from, until)`, newest first (ties by id, newest first). */
     @Transaction
     @Query(
         """
         SELECT * FROM workout
         WHERE finished_at IS NOT NULL AND started_at >= :from AND started_at < :until
-        ORDER BY started_at DESC
+        ORDER BY started_at DESC, id DESC
         """,
     )
     abstract fun observeFinishedBetween(from: Instant, until: Instant): Flow<List<WorkoutWithExercises>>
@@ -81,6 +81,15 @@ abstract class WorkoutDao {
             ),
         )
     }
+
+    /** Deletes the workout's exercises that have no sets. */
+    @Query(
+        """
+        DELETE FROM workout_exercise
+        WHERE workout_id = :workoutId AND id NOT IN (SELECT workout_exercise_id FROM workout_set)
+        """,
+    )
+    abstract suspend fun deleteExercisesWithoutSets(workoutId: Long)
 
     /** Also deletes its sets (CASCADE). */
     @Query("DELETE FROM workout_exercise WHERE id = :id")

@@ -1,6 +1,5 @@
 package com.efenlbnt.fitnesslog.domain.usecase
 
-import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
 import com.efenlbnt.fitnesslog.domain.repository.WorkoutRepository
 import javax.inject.Inject
 
@@ -8,11 +7,8 @@ import javax.inject.Inject
 class AddExercisesToWorkoutUseCase @Inject constructor(
     private val repository: WorkoutRepository,
 ) {
-    /** Appends [exerciseIds] in the given order to the end of the workout with [workoutId]. */
+    /** Appends [exerciseIds] in the given order to the end of the workout with [workoutId], all or none. */
     suspend operator fun invoke(workoutId: Long, exerciseIds: List<Long>) {
-        exerciseIds.forEach { exerciseId ->
-            val workoutExerciseId = repository.addExercise(workoutId, exerciseId)
-            repository.addSet(workoutExerciseId, WorkoutSet(order = 0))
-        }
+        repository.addExercisesWithEmptySet(workoutId, exerciseIds)
     }
 }

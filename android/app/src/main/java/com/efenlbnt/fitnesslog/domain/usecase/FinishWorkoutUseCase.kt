@@ -41,14 +41,7 @@ class FinishWorkoutUseCase @Inject constructor(
     }
 
     private suspend fun finish(workout: Workout) {
-        workout.exercises.forEach { exercise ->
-            if (exercise.sets.none { it.completed }) {
-                repository.removeExercise(exercise.id)
-            } else {
-                exercise.sets.filterNot { it.completed }.forEach { repository.deleteSet(it.id) }
-            }
-        }
-        repository.finishWorkout(workout.id, clock.instant())
+        repository.finishWorkoutKeepingCompletedSets(workout.id, clock.instant())
         restTimer.skip()
     }
 }

@@ -1,17 +1,18 @@
 package com.efenlbnt.fitnesslog.ui.routines
 
 import com.efenlbnt.fitnesslog.domain.model.DEFAULT_REST_SEC
+import com.efenlbnt.fitnesslog.domain.model.RoutineLimits
 import com.efenlbnt.fitnesslog.ui.components.RoutineNameError
 
 /** Allowed target sets per routine exercise; a newly added exercise gets [DEFAULT_TARGET_SETS]. */
-internal val TARGET_SETS_RANGE = 1..10
+internal val TARGET_SETS_RANGE = RoutineLimits.TARGET_SETS
 internal const val DEFAULT_TARGET_SETS = 3
 
 /** Allowed target reps; an empty field means "no target". */
-internal val TARGET_REPS_RANGE = 1..100
+internal val TARGET_REPS_RANGE = RoutineLimits.TARGET_REPS
 
 /** Allowed rest time in seconds; an empty field means the default rest time from the settings. */
-internal val REST_SEC_RANGE = 0..600
+internal val REST_SEC_RANGE = RoutineLimits.REST_SEC
 
 private const val MAX_NUMBER_DIGITS = 3
 

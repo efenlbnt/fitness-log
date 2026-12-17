@@ -445,7 +445,7 @@ class ActiveWorkoutViewModelTest : WorkoutTabTestBase() {
         val fake = FakeWorkoutRepository(exercises = listOf(bench, pullUp, plank))
         createViewModels(
             object : WorkoutRepository by fake {
-                override suspend fun finishWorkout(workoutId: Long, finishedAt: Instant) {
+                override suspend fun finishWorkoutKeepingCompletedSets(workoutId: Long, finishedAt: Instant) {
                     error("Disk full")
                 }
             },

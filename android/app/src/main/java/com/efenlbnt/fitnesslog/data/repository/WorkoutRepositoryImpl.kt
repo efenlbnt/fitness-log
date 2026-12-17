@@ -9,6 +9,7 @@ import com.efenlbnt.fitnesslog.data.local.entity.WorkoutEntity
 import com.efenlbnt.fitnesslog.data.mapper.toDomain
 import com.efenlbnt.fitnesslog.data.mapper.toEntity
 import com.efenlbnt.fitnesslog.data.mapper.toValues
+import com.efenlbnt.fitnesslog.domain.model.Routine
 import com.efenlbnt.fitnesslog.domain.model.Workout
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
 import com.efenlbnt.fitnesslog.domain.repository.WorkoutRepository
@@ -48,6 +49,28 @@ class WorkoutRepositoryImpl @Inject constructor(
     override suspend fun createWorkout(startedAt: Instant, name: String?): Long =
         workoutDao.insertWorkout(WorkoutEntity(startedAt = startedAt, finishedAt = null, note = null, name = name))
 
+    override suspend fun createWorkoutFromRoutine(startedAt: Instant, routine: Routine): Long =
+        database.withTransaction {
+            val workoutId = createWorkout(startedAt, routine.name)
+            routine.exercises.forEach { routineExercise ->
+                val workoutExerciseId = addExercise(
+                    workoutId = workoutId,
+                    exerciseId = routineExercise.exercise.id,
+                    targetReps = routineExercise.targetReps,
+                    restSec = routineExercise.restSec,
+                )
+                repeat(routineExercise.targetSets) { addSet(workoutExerciseId, WorkoutSet(order = it)) }
+            }
+            workoutId
+        }
+
+    override suspend fun finishWorkoutKeepingCompletedSets(workoutId: Long, finishedAt: Instant) =
+        database.withTransaction {
+            workoutSetDao.deleteNotCompletedSetsOf(workoutId)
+            workoutDao.deleteExercisesWithoutSets(workoutId)
+            finishWorkout(workoutId, finishedAt)
+        }
+
     override suspend fun finishWorkout(workoutId: Long, finishedAt: Instant) = database.withTransaction {
         workoutDao.finish(workoutId, finishedAt)
         queueForHealthSync(workoutId)
@@ -71,6 +94,13 @@ class WorkoutRepositoryImpl @Inject constructor(
 
     override suspend fun addExercise(workoutId: Long, exerciseId: Long, targetReps: Int?, restSec: Int?): Long =
         workoutDao.addExercise(workoutId, exerciseId, targetReps, restSec)
+
+    override suspend fun addExercisesWithEmptySet(workoutId: Long, exerciseIds: List<Long>) =
+        database.withTransaction {
+            exerciseIds.forEach { exerciseId ->
+                addSet(addExercise(workoutId, exerciseId), WorkoutSet(order = 0))
+            }
+        }
 
     override suspend fun removeExercise(workoutExerciseId: Long) =
         workoutDao.deleteWorkoutExercise(workoutExerciseId)

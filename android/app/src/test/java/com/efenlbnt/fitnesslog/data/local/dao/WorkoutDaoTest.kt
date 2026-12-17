@@ -76,6 +76,20 @@ class WorkoutDaoTest {
     }
 
     @Test
+    fun observeFinished_andBetween_withEqualStartedAt_areSortedByIdDescending() = runTest {
+        val first = dao.insertWorkout(workoutEntity(startedAtMillis = 1_000, finishedAtMillis = 1_500))
+        val second = dao.insertWorkout(workoutEntity(startedAtMillis = 1_000, finishedAtMillis = 1_600))
+        val third = dao.insertWorkout(workoutEntity(startedAtMillis = 1_000, finishedAtMillis = 1_700))
+
+        assertEquals(listOf(third, second, first), dao.observeFinished().first().map { it.workout.id })
+        assertEquals(
+            listOf(third, second, first),
+            dao.observeFinishedBetween(Instant.ofEpochMilli(0), Instant.ofEpochMilli(2_000)).first()
+                .map { it.workout.id },
+        )
+    }
+
+    @Test
     fun addExercise_appendsAtMaxPlusOne_perWorkout() = runTest {
         val workoutId = dao.insertWorkout(workoutEntity(startedAtMillis = 1_000))
         val otherWorkoutId = dao.insertWorkout(workoutEntity(startedAtMillis = 2_000))

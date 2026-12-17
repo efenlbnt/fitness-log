@@ -1,5 +1,6 @@
 package com.efenlbnt.fitnesslog.domain.repository
 
+import com.efenlbnt.fitnesslog.domain.model.Routine
 import com.efenlbnt.fitnesslog.domain.model.Workout
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
 import java.time.Instant
@@ -38,8 +39,21 @@ interface WorkoutRepository {
     /** Creates an empty in-progress workout started at [startedAt] with the given [name] and returns its id. */
     suspend fun createWorkout(startedAt: Instant, name: String? = null): Long
 
+    /**
+     * In one transaction, creates an in-progress workout started at [startedAt] named after [routine] with the
+     * routine's exercises in order, each with its target reps, rest time and `targetSets` empty sets, and returns
+     * the workout id. Writes nothing if it fails (e.g. an exercise no longer exists).
+     */
+    suspend fun createWorkoutFromRoutine(startedAt: Instant, routine: Routine): Long
+
     /** Marks the workout with [workoutId] as finished at [finishedAt]. */
     suspend fun finishWorkout(workoutId: Long, finishedAt: Instant)
+
+    /**
+     * In one transaction, deletes the not completed sets of the workout with [workoutId] and the exercises left
+     * without sets, marks it as finished at [finishedAt] and queues it for Health Connect. Writes nothing if it fails.
+     */
+    suspend fun finishWorkoutKeepingCompletedSets(workoutId: Long, finishedAt: Instant)
 
     /** Deletes the workout with [workoutId] together with its exercises and sets. */
     suspend fun deleteWorkout(workoutId: Long)
@@ -64,6 +78,13 @@ interface WorkoutRepository {
      * and returns the new workout-exercise id.
      */
     suspend fun addExercise(workoutId: Long, exerciseId: Long, targetReps: Int? = null, restSec: Int? = null): Long
+
+    /**
+     * In one transaction, appends the exercises with [exerciseIds] in the given order to the end of the workout
+     * (the same exercise may occur more than once), each with one empty set. Writes nothing if it fails
+     * (e.g. an exercise no longer exists).
+     */
+    suspend fun addExercisesWithEmptySet(workoutId: Long, exerciseIds: List<Long>)
 
     /** Removes the workout exercise with [workoutExerciseId] together with its sets. */
     suspend fun removeExercise(workoutExerciseId: Long)
