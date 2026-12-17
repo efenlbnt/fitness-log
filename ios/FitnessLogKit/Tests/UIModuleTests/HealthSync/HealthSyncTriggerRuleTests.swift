@@ -13,6 +13,11 @@ struct HealthSyncTriggerRuleTests {
         return changes.map { rule.apply($0) }
     }
 
+    @Test func foregroundTriggersOnlyWhileSyncIsOn() {
+        #expect(triggers(.foreground, .enabled(true), .pending([]), .foreground) == [false, false, true, true])
+        #expect(triggers(.enabled(false), .pending([]), .foreground) == [false, false, false])
+    }
+
     @Test func startWithSyncOnTriggersOnceBothSourcesHaveEmitted() {
         #expect(triggers(.enabled(true), .pending([])) == [false, true])
         #expect(triggers(.pending([entry]), .enabled(true)) == [false, true])

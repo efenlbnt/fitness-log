@@ -4,7 +4,9 @@ import OSLog
 
 /// Hatırlatıcıları güncel tutan, uygulama ömrü boyunca tek çalıştırıcı (spec §10). `RescheduleReminders`'ı açılışta,
 /// hatırlatıcı ayarı değişince, devam eden antrenman değişince (bugün başlatılan antrenman bugünün hatırlatıcısını
-/// kaldırır) ve `timeChangeNotifications`'tan biri gelince (saat dilimi, gün dönümü, saat değişimi) çalıştırır.
+/// kaldırır), bitmiş antrenman kümesi değişince (bugünün antrenmanı silinirse bugünün hatırlatıcısı geri gelir,
+/// geri alınırsa yine kalkar), uygulama öne gelince (`foreground()`) ve `timeChangeNotifications`'tan biri gelince
+/// (saat dilimi, gün dönümü, saat değişimi) çalıştırır.
 /// DataLayer'a bağlı değildir; kompozisyon kökü kurar ve `run()`'ı uygulama açılışında başlatır.
 public final class ReminderRunner: Sendable {
     private static let logger = Logger(subsystem: "com.efenlbnt.fitnesslog", category: "Reminder")
@@ -16,6 +18,8 @@ public final class ReminderRunner: Sendable {
     private let notificationCenter: NotificationCenter
     private let timeChangeNotifications: [Notification.Name]
     private let readRetryDelay: Duration
+    private let foregroundStream: AsyncStream<Void>
+    private let foregroundContinuation: AsyncStream<Void>.Continuation
 
     /// `calendar`: hatırlatıcı günleri ve saati bu takvimin saat dilimindedir (`.autoupdatingCurrent` sistemdeki
     /// değişikliği izler). `readRetryDelay`: devam eden antrenman gözlenemezse yeniden abone olmadan önceki bekleme.
@@ -35,6 +39,13 @@ public final class ReminderRunner: Sendable {
         self.notificationCenter = notificationCenter
         self.timeChangeNotifications = timeChangeNotifications
         self.readRetryDelay = readRetryDelay
+        (foregroundStream, foregroundContinuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+    }
+
+    /// Uygulama ön plana döndü (spec §10): bir yeniden kurma tetikler. `run()` çalışmıyorsa tek bir bekleyen tetik
+    /// saklanır.
+    public func foreground() {
+        foregroundContinuation.yield()
     }
 
     /// İptal edilene kadar çalışır. Çalıştırmalar çakışmaz; bir çalıştırma sırasında gelen tetikler ardından tek bir
@@ -47,6 +58,10 @@ public final class ReminderRunner: Sendable {
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await self.forwardReminderChanges(into: continuation) }
             group.addTask { await self.forwardActiveWorkoutChanges(into: continuation) }
+            group.addTask { await self.forwardFinishedWorkoutChanges(into: continuation) }
+            group.addTask {
+                for await _ in self.foregroundStream { continuation.yield() }
+            }
             for name in timeChangeNotifications {
                 group.addTask { await self.forwardNotifications(named: name, into: continuation) }
             }
@@ -93,6 +108,32 @@ public final class ReminderRunner: Sendable {
                 guard !Task.isCancelled else { return }
                 Self.logger.error(
                     "Could not read the active workout: \(String(describing: error), privacy: .public)"
+                )
+                try? await Task.sleep(for: readRetryDelay)
+            }
+        }
+    }
+
+    /// Bitmiş antrenman kümesinin (kimlik + başlangıç) her değişimi bir tetiktir; ilk değer değildir. Bugünün
+    /// antrenmanının silinmesi/geri alınması burada yakalanır. Gözlem hata verirse loglar, bekler, yeniden abone olur.
+    private func forwardFinishedWorkoutChanges(into triggers: AsyncStream<Void>.Continuation) async {
+        struct Key: Hashable {
+            let id: Int64
+            let startedAt: Date
+        }
+        var previous: Set<Key>?
+        while !Task.isCancelled {
+            do {
+                for try await workouts in workoutRepository.observeFinishedWorkouts() {
+                    let current = Set(workouts.map { Key(id: $0.id, startedAt: $0.startedAt) })
+                    if let previous, previous != current { triggers.yield() }
+                    previous = current
+                }
+                return  // Gözlem bitti (ör. iptal).
+            } catch {
+                guard !Task.isCancelled else { return }
+                Self.logger.error(
+                    "Could not read the finished workouts: \(String(describing: error), privacy: .public)"
                 )
                 try? await Task.sleep(for: readRetryDelay)
             }

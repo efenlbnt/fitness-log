@@ -36,9 +36,45 @@ struct HealthSyncRunnerTests {
     }
 
     private func startRunner() -> Task<Void, Never> {
-        let syncHealth = SyncHealth(healthSync: healthSync, gateway: gateway, workoutRepository: workouts)
+        startRunner(HealthSyncRunner(healthSync: healthSync, syncHealth: syncHealth, readRetryDelay: .milliseconds(10)))
+    }
+
+    private var syncHealth: SyncHealth {
+        SyncHealth(healthSync: healthSync, gateway: gateway, workoutRepository: workouts)
+    }
+
+    private func startRunner(_ runner: HealthSyncRunner) -> Task<Void, Never> {
+        Task { await runner.run() }
+    }
+
+    @Test func foregroundWithSyncOnRunsAgainAndRetriesFailedEntries() async throws {
+        try await healthSync.setEnabled(true)
+        let id = try await finishedWorkout()
+        gateway.writeFailures = [id: TestError()]
         let runner = HealthSyncRunner(healthSync: healthSync, syncHealth: syncHealth, readRetryDelay: .milliseconds(10))
-        return Task { await runner.run() }
+        let task = startRunner(runner)
+        defer { task.cancel() }
+        try await eventually { runs == 1 }
+        #expect(healthSync.queued == [PendingHealthSync(workoutId: id, version: version)])
+
+        gateway.writeFailures = [:]
+        runner.foreground()
+
+        try await eventually { healthSync.queued.isEmpty }
+        #expect(runs == 2)
+    }
+
+    @Test func foregroundWithSyncOffDoesNotRun() async throws {
+        _ = try await finishedWorkout()
+        let runner = HealthSyncRunner(healthSync: healthSync, syncHealth: syncHealth, readRetryDelay: .milliseconds(10))
+        let task = startRunner(runner)
+        defer { task.cancel() }
+        try await Task.sleep(for: .milliseconds(100))
+
+        runner.foreground()
+        try await Task.sleep(for: .milliseconds(100))
+
+        #expect(runs == 0)
     }
 
     @Test func startedWithSyncOnRunsOnceAndMarkingEntriesSyncedDoesNotRunAgain() async throws {
