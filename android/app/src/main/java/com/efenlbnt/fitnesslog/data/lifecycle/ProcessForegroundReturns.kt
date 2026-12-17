@@ -12,25 +12,18 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flowOn
 
 /**
- * Based on [ProcessLifecycleOwner]: a return is a process `ON_START` after an `ON_STOP`. The first start is not
- * emitted: the work done when the app starts (e.g. the Health Connect sync at app start) already covers it.
+ * Based on [ProcessLifecycleOwner]: every process `ON_START` counts as the app coming to the foreground, also the
+ * first one (the process may have been started in the background, e.g. by a worker or an alarm). A collector that
+ * subscribes while the app is already started gets that `ON_START` replayed at once; on a normal cold start this
+ * makes the Health Connect sync run twice, which is accepted on purpose (if the first run succeeded, the second
+ * finds nothing to write).
  */
 class ProcessForegroundReturns @Inject constructor() : ForegroundReturns {
 
     // Observers of ProcessLifecycleOwner must be added and removed on the main thread.
     override val returns: Flow<Unit> = callbackFlow {
-        var stopped = false
         val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_STOP -> stopped = true
-
-                Lifecycle.Event.ON_START -> if (stopped) {
-                    stopped = false
-                    trySend(Unit)
-                }
-
-                else -> Unit
-            }
+            if (event == Lifecycle.Event.ON_START) trySend(Unit)
         }
         val lifecycle = ProcessLifecycleOwner.get().lifecycle
         lifecycle.addObserver(observer)

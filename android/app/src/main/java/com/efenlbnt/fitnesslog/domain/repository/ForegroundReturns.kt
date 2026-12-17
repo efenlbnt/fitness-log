@@ -2,8 +2,8 @@ package com.efenlbnt.fitnesslog.domain.repository
 
 import kotlinx.coroutines.flow.Flow
 
-/** Signals that the user comes back to the app after it had been in the background. */
+/** Signals that the app comes to the foreground. */
 interface ForegroundReturns {
-    /** Emits once per return to the foreground; the first start of the process is not a return. */
+    /** Emits on every start of the app to the foreground, including the first one of the process. */
     val returns: Flow<Unit>
 }

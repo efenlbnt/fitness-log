@@ -9,9 +9,8 @@
 ## 1. Doğruluk ve veri bütünlüğü
 Yanlış davranış, veri kaybı riski ve kullanıcının güvendiği şeylerin (sayaç, hatırlatıcı, senkron) sessizce bozulması.
 
-- `[A]` Süreç arka planda başladıysa (hatırlatıcı worker'ı, alarm) kullanıcının uygulamayı ilk açışı "ön plana dönüş" sayılmıyor ve senkron tetiklemiyor (Spec §9'dan dar bir sapma, Adım 11'de bilerek bırakıldı: her `ON_START`'ı saymak soğuk açılışta çift senkron yapar). **Kullanıcı kararı gerekli:** çift senkronu kabul edip her açılışı saymak ya da böyle bırakmak
-- `[iOS]` Set tamamlama yazması başarısız olursa tik geri alınıyor ama dinlenme sayacı başlamış kalıyor (Android'de sayaç yazma başarılı olunca başlıyor). **Kullanıcı kararı gerekli:** iOS'ta sayaç yazmadan sonra mı başlasın, hata olunca mı dursun
 - `[iOS]` **İzleniyor, şu an yapılacak iş yok** (Adım 08'de elle denemede görüldü, kök neden bulunmadı): Ayarlar'da örnek veri üretip Sağlık uygulamasına gidip dönünce Antrenman sekmesinde bir kez "Henüz rutin yok" görüldü; antrenman bitirince rutinler göründü. Gözlem kodu (`observeRoutines`, `.task`) doğru görünüyor. Adım 10'da yeniden üretilemedi (bellek içi DB ile 5 senaryo: arka plana alma, Sağlık'a gidip dönme, iki kez üretme). Aday neden (kanıtsız): gözlem okuma hatasında sessizce bitiyor ve liste `.task` yeniden başlayana kadar eskimiş kalıyor; gerçek uygulama `DatabasePool`, testler `DatabaseQueue` kullanıyor. Adım 10'da bu dala `Logger` hata logu eklendi (kategori `WorkoutStart`); tekrar görülürse Console'dan neden okunup gerekirse ReminderRunner'daki gibi yeniden deneme eklenecek
+- `[iOS]` Dar yarış (inceleme bulgusu, çalıştırılarak doğrulanmadı): bitir/iptal onayından hemen sonra, antrenman gözlemi boşalmadan bir set tiklenirse tamamlama yazması bitir/iptalden sonra koşar ve dinlenme sayacını antrenman yokken başlatabilir (Spec §5 "Finish/Discard sayacı durdurur"). Çözüm adayı: bitir/iptal başarılı olunca bir bayrak, sayaç guard'ı ona baksın
 
 ## 2. Küçük, kullanıcının gördüğü iyileştirmeler
 Her biri küçük iş; günlük kullanımda fark edilir. Mağazaya çıkılacaksa iki yedekleme kararı 1. gruba alınmalı.
@@ -54,7 +53,7 @@ Kapsamı büyük işler; küçükten büyüğe.
 ## 4. CI ve sürüm altyapısı
 İlk `android-v*` / `ios-v*` sürümünden önce ilk iki madde.
 
-- `[iOS]` CI'da UI testleri aralıklı olarak 5 dk sınırını aştı (2026-12-17, PR #1: `HistoryTests.testHistoryAndDetailScreenshots` ve `RoutineTests.testCreateRoutinesAndStartWorkoutFromOne`, ikisi de klavyede "Done" sonrası): XCUITest "App animations complete notification not received" diye her adımda 60 sn bekledi. Şüpheli, `App` düzeyinde `scenePhase` okuyup her `.active`'de `@State` yazmaktı; `willEnterForegroundNotification`'a geçilince art arda 3 koşuda görülmedi, ama neden kanıtlanmış değil. Tekrarlarsa: o anda ekranda hangi animasyonun sürdüğüne bak (xcresult), gerekirse `-retry-tests-on-failure`
+- `[iOS]` CI'da UI testleri aralıklı olarak 5 dk sınırını aştı (2026-12-17, PR #1: `HistoryTests.testHistoryAndDetailScreenshots` ve `RoutineTests.testCreateRoutinesAndStartWorkoutFromOne`, ikisi de klavyede "Done" sonrası): XCUITest "App animations complete notification not received" diye her adımda 60 sn bekledi. Şüpheli, `App` düzeyinde `scenePhase` okuyup her `.active`'de `@State` yazmaktı; `willEnterForegroundNotification`'a geçilince art arda 3 koşuda görülmedi, ama PR #2'nin ilk turunda üçüncü bir testte (`CriticalFlowTests.testLogWorkoutSeeItInHistoryThenBeatItAndSeeTheRecordInProgress`, yine "Done" sonrası) yeniden görüldü: o hipotez yanlış ya da eksik, kök neden bilinmiyor. Adım 11 öncesindeki 8 koşuda hiç yoktu. Tekrarlarsa: o anda ekranda hangi animasyonun sürdüğüne bak (xcresult), gerekirse `-retry-tests-on-failure`
 - `[A+iOS]` Release iş akışları: tag'in main üzerinde olması şartı, aynı tag yeniden çalışınca `gh release upload --clobber`, sürüm kodu artış kontrolü (Android: `versionCode` · iOS: build numarası)
 - `[A+iOS]` Tek repoda iki platformun sürümü olunca README'lerdeki `releases/latest` bağlantıları ve "Latest release" rozeti yanlış platformu gösterebilir; platforma göre süzülen bağlantıya çevir (ilk `android-v*` / `ios-v*` sürümünde)
 - `[A+iOS]` CI'da hata durumunda raporları artifact olarak yükleme (Android: `android/app/build/reports/**` · iOS: `.xcresult` paketi)
@@ -66,7 +65,7 @@ Kapsamı büyük işler; küçükten büyüğe.
 ## 5. Teknik borç, testler ve araçlar
 Kullanıcının görmediği işler; fırsat oldukça ya da ilgili koda dokunulunca.
 
-- `[A+iOS]` Ön plana dönüş kablolamasının uçtan uca testi (Android: `ProcessForegroundReturns` ve `ExactAlarmPermissionReceiver` için Robolectric · iOS: arka plana alıp dönen XCUITest); şu an sinyal fake ile, geçiş mantığı birim testle sınanıyor
+- `[A+iOS]` Ön plana dönüş kablolamasının uçtan uca testi (Android: `ProcessForegroundReturns` ve `ExactAlarmPermissionReceiver` için Robolectric · iOS: arka plana alıp dönen XCUITest); şu an sinyal fake ile sınanıyor, Android'de her `ON_START`'ın yayılması ve abonelik anındaki yeniden oynatma hiçbir testte yok
 - `[A]` `WorkoutRepository.finishWorkout` ve `addExercise` Adım 11'den sonra yalnızca impl içinden ve testlerden çağrılıyor → arayüzden çıkar (test kurulumları bunları kullanıyor)
 - `[iOS]` `ReminderRunner` bugünün antrenmanı silindi mi diye bütün bitmiş antrenmanları (setleriyle) gözlüyor → yalnızca bugünün aralığını gözle
 - `[A]` `workout.started_at` index'i (geçmiş tarih aralığı sorgusu için; şema değişikliği gerekir)

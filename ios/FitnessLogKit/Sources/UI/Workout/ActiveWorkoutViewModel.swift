@@ -164,8 +164,9 @@ final class ActiveWorkoutViewModel {
         save(updated)
     }
 
-    /// Seti tamamlar ya da tamamlanmasını geri alır. Dinlenme sayacı tamamlama yazmasının sonucunu beklemeden
-    /// başlar (iyimser, Android gibi); yazma başarısız olursa genel hata mesajı gösterilir.
+    /// Seti tamamlar ya da tamamlanmasını geri alır. Tik iyimser işaretlenir; dinlenme sayacı yalnızca tamamlama
+    /// yazması başarılı olunca (Android gibi) ve set hâlâ tamamlanmış, antrenmanda duruyorsa başlar. Yazma
+    /// başarısız olursa tik geri alınır, sayaç başlamaz ve genel hata mesajı gösterilir.
     private func toggleCompleted(setId: Int64) {
         guard let set = sets[setId], let active = current, let (workoutExercise, index) = active.locate(setId: setId)
         else { return }
@@ -184,13 +185,17 @@ final class ActiveWorkoutViewModel {
             sets[setId] = completed
             inputs[setId] = SetInputText(completed, unit: weightUnit, locale: locale)
             missingFields[setId] = nil
+            // Süre tike basıldığı andaki egzersiz ve ayarlarla hesaplanır.
+            let defaultRestSec = settingsRepository?.current.defaultRestSec ?? RestTimerState.defaultRestSec
+            let restSec = RestTimerState.restSec(for: workoutExercise, defaultRestSec: defaultRestSec)
             write(
                 { [repository] in
                     _ = try await CompleteSet(repository: repository)(set, type: type, hint: hint)
                     self.persisted[setId] = completed
+                    // Yazma sürerken tik kaldırıldıysa ya da egzersiz/antrenman gittiyse sayaç başlamaz.
+                    guard self.sets[setId]?.completed == true, self.current?.locate(setId: setId) != nil else { return }
+                    self.restTimer.start(durationSec: restSec)
                 }, onFailure: { self.revertSet(setId, ifStill: completed) })
-            let defaultRestSec = settingsRepository?.current.defaultRestSec ?? RestTimerState.defaultRestSec
-            restTimer.start(durationSec: RestTimerState.restSec(for: workoutExercise, defaultRestSec: defaultRestSec))
         case .completed:
             missingFields[setId] = unparsable
         case .missingValues(let fields):

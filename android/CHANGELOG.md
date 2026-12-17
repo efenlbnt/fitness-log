@@ -28,8 +28,8 @@ Correctness fixes; no new features and no database changes.
   so an interrupted write can no longer leave a half-written workout.
 - Saving a workout as a routine keeps sets, reps and rest within the routine limits (for example 12 sets become 10).
 - Workouts with the same start time keep a stable order in the history.
-- Health Connect sync also runs when the app returns to the foreground, so pending workouts are written right after
-  the permission is granted.
+- Health Connect sync also runs every time the app comes to the foreground, so pending workouts are written right
+  after the permission is granted, also when the process was started in the background by a reminder or an alarm.
 - The "rest is over" notification is removed when a new rest timer starts or the timer is skipped, and a running
   timer switches to an exact alarm as soon as the permission is granted.
 - When saving a set fails, the row goes back to the stored values instead of showing an unsaved value as saved, and

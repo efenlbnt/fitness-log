@@ -30,7 +30,8 @@ Correctness fixes; no new features and no database changes.
 - Workout reminders are rescheduled when the app returns to the foreground, and today's reminder comes back right
   away when today's workout is deleted.
 - When saving a set fails, the row goes back to the stored values instead of showing an unsaved value as saved, and
-  the same value can be entered again.
+  the same value can be entered again. The rest timer starts only after the completed set is saved, so a failed
+  save no longer leaves a timer running.
 - The progress summary and charts follow the calendar: they are recomputed when the day changes.
 
 ## [1.0.0] - 2026-12-11
