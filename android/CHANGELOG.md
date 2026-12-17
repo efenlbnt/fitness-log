@@ -7,10 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-17
+
+Correctness fixes; no new features and no database changes.
+
+### Added
+
+- Removing an exercise that has completed sets from the workout in progress asks for confirmation first.
+- Settings warn when the workout reminder is on but notifications are turned off, with a shortcut to the
+  notification settings.
+
 ### Changed
 
 - The project moved into the `android/` folder of the repository, which now also holds the iOS app (`ios/`).
   Release tags are prefixed from now on: `android-vX.Y.Z`.
+
+### Fixed
+
+- Adding exercises, finishing a workout and starting one from a routine are each written in a single transaction,
+  so an interrupted write can no longer leave a half-written workout.
+- Saving a workout as a routine keeps sets, reps and rest within the routine limits (for example 12 sets become 10).
+- Workouts with the same start time keep a stable order in the history.
+- Health Connect sync also runs when the app returns to the foreground, so pending workouts are written right after
+  the permission is granted.
+- The "rest is over" notification is removed when a new rest timer starts or the timer is skipped, and a running
+  timer switches to an exact alarm as soon as the permission is granted.
+- When saving a set fails, the row goes back to the stored values instead of showing an unsaved value as saved, and
+  the same value can be entered again.
+- The same error shown twice in a row in the settings is shown both times.
+- The progress summary and charts follow the calendar: they are recomputed when the day changes.
 
 ## [1.0.0] - 2026-12-05
 
@@ -43,5 +68,6 @@ First public release.
 - A clear error message instead of a crash when saving fails.
 - Signed release APK published to GitHub Releases on version tags.
 
-[Unreleased]: https://github.com/efenlbnt/fitness-log/compare/android-v1.0.0...HEAD
+[Unreleased]: https://github.com/efenlbnt/fitness-log/compare/android-v1.0.1...HEAD
+[1.0.1]: https://github.com/efenlbnt/fitness-log/compare/android-v1.0.0...android-v1.0.1
 [1.0.0]: https://github.com/efenlbnt/fitness-log/releases/tag/v1.0.0

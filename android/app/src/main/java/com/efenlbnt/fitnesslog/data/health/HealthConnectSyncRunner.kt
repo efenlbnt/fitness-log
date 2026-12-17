@@ -1,8 +1,8 @@
 package com.efenlbnt.fitnesslog.data.health
 
 import android.util.Log
-import com.efenlbnt.fitnesslog.data.lifecycle.ForegroundReturns
 import com.efenlbnt.fitnesslog.domain.model.PendingHealthSync
+import com.efenlbnt.fitnesslog.domain.repository.ForegroundReturns
 import com.efenlbnt.fitnesslog.domain.repository.HealthSyncRepository
 import com.efenlbnt.fitnesslog.domain.usecase.SyncHealthConnectUseCase
 import javax.inject.Inject
@@ -51,7 +51,7 @@ class HealthConnectSyncRunner @Inject constructor(
                 val trigger = current.enabled && (
                     !previous.enabled ||
                         !previous.pending.containsAll(current.pending) ||
-                        previous.returns != current.returns
+                        current.returns > previous.returns
                     )
                 previous = current
                 trigger

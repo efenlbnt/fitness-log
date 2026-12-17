@@ -1,6 +1,6 @@
 package com.efenlbnt.fitnesslog.data.restalarm
 
-import com.efenlbnt.fitnesslog.data.lifecycle.ForegroundReturns
+import com.efenlbnt.fitnesslog.domain.repository.ForegroundReturns
 import com.efenlbnt.fitnesslog.domain.repository.RestTimer
 import java.time.Clock
 import javax.inject.Inject

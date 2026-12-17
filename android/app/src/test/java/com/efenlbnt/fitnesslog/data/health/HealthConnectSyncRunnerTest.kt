@@ -16,6 +16,9 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -153,6 +156,34 @@ class HealthConnectSyncRunnerTest {
         assertEquals(1, runs)
         assertEquals(listOf("upsert(1, ${entry.version})"), upserts)
         assertTrue(job.isActive)
+    }
+
+    @Test
+    fun resubscribingAfterAReadFailure_doesNotStartAnExtraRun() = runTest {
+        val healthSync = FakeHealthSyncRepository(enabled = true)
+        healthSync.enqueue(1)
+        val poke = MutableSharedFlow<Unit>()
+        var failOnPoke = false
+        val failingOnPoke = object : HealthSyncRepository by healthSync {
+            override val pending: Flow<List<PendingHealthSync>> = merge(
+                healthSync.pending,
+                poke.map {
+                    if (failOnPoke) throw IOException("Could not read the queue")
+                    emptyList()
+                },
+            )
+        }
+        startRunner(failingOnPoke)
+        foreground.returnToForeground()
+        runCurrent()
+        assertEquals(2, runs)
+        failOnPoke = true
+
+        poke.emit(Unit)
+        advanceTimeBy(1.minutes)
+        runCurrent()
+
+        assertEquals(2, runs)
     }
 
     @Test

@@ -34,7 +34,10 @@ class FakeWorkoutRepository(
         state.map { all -> all.filter { it.finishedAt == null }.maxByOrNull { it.startedAt } }
 
     override fun observeFinishedWorkouts(): Flow<List<Workout>> =
-        state.map { all -> all.filter { it.finishedAt != null }.sortedByDescending { it.startedAt } }
+        state.map { all ->
+            all.filter { it.finishedAt != null }
+                .sortedWith(compareByDescending<Workout> { it.startedAt }.thenByDescending { it.id })
+        }
 
     override fun observeFinishedWorkouts(from: Instant, until: Instant): Flow<List<Workout>> =
         observeFinishedWorkouts().map { finished -> finished.filter { it.startedAt >= from && it.startedAt < until } }

@@ -3,18 +3,13 @@ package com.efenlbnt.fitnesslog.data.lifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ProcessLifecycleOwner
+import com.efenlbnt.fitnesslog.domain.repository.ForegroundReturns
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flowOn
-
-/** Signals that the user comes back to the app after it had been in the background. */
-interface ForegroundReturns {
-    /** Emits once per return to the foreground; the first start of the process is not a return. */
-    val returns: Flow<Unit>
-}
 
 /**
  * Based on [ProcessLifecycleOwner]: a return is a process `ON_START` after an `ON_STOP`. The first start is not

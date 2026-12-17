@@ -28,6 +28,7 @@ import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.WeightChanged
 import com.efenlbnt.fitnesslog.ui.workout.WorkoutStartUiEvent.StartClicked
 import java.time.Instant
 import java.util.Locale
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -516,6 +517,32 @@ class ActiveWorkoutViewModelTest : WorkoutTabTestBase() {
     }
 
     @Test
+    fun failedUpdate_keepsANewerQueuedEditOfTheSet_andWritesIt() = runTest {
+        val fake = FakeWorkoutRepository(exercises = listOf(bench, pullUp, plank))
+        val firstWrite = CompletableDeferred<Unit>()
+        var updates = 0
+        createViewModels(
+            object : WorkoutRepository by fake {
+                override suspend fun updateSet(set: WorkoutSet) {
+                    if (updates++ == 0) firstWrite.await()
+                    fake.updateSet(set)
+                }
+            },
+        )
+        startViewModel.onEvent(StartClicked)
+        activeViewModel.onEvent(ExercisesPicked(listOf(bench.id)))
+        val id = setId()
+        activeViewModel.onEvent(WeightChanged(id, "60"))
+        activeViewModel.onEvent(WeightChanged(id, "70"))
+
+        firstWrite.completeExceptionally(IllegalStateException("Disk full"))
+
+        assertTrue(active.writeFailed)
+        assertEquals(SetInput(weight = "70"), activeViewModel.setInputs[id])
+        assertEquals(70.0, stored(id).weightKg)
+    }
+
+    @Test
     fun failedCompletion_unchecksTheSet_andCompletingAgainRetries() = runTest {
         val fake = FakeWorkoutRepository(exercises = listOf(bench, pullUp, plank))
         var failUpdates = false
@@ -540,6 +567,7 @@ class ActiveWorkoutViewModelTest : WorkoutTabTestBase() {
         assertFalse(sets().single().completed)
         assertFalse(stored(id).completed)
         assertEquals(SetInput(weight = "80", reps = "5"), activeViewModel.setInputs[id])
+        assertNull(restTimer.state.value)
 
         failUpdates = false
         activeViewModel.onEvent(SetCheckToggled(id))

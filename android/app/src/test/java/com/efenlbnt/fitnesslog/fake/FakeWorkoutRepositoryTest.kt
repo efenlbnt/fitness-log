@@ -67,6 +67,16 @@ class FakeWorkoutRepositoryTest {
     }
 
     @Test
+    fun observeFinishedWorkouts_withEqualStartedAt_ordersByIdDescending() = runTest {
+        val first = repository.createWorkout(Instant.ofEpochSecond(100))
+        repository.finishWorkout(first, Instant.ofEpochSecond(150))
+        val second = repository.createWorkout(Instant.ofEpochSecond(100))
+        repository.finishWorkout(second, Instant.ofEpochSecond(160))
+
+        assertEquals(listOf(second, first), repository.observeFinishedWorkouts().first().map { it.id })
+    }
+
+    @Test
     fun addExerciseAndAddSet_appendToEnd_andIgnoreGivenOrder() = runTest {
         val workoutId = repository.createWorkout(Instant.ofEpochSecond(100))
         val benchEntry = repository.addExercise(workoutId, bench.id)

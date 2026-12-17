@@ -1,5 +1,6 @@
 package com.efenlbnt.fitnesslog.data.lifecycle
 
+import com.efenlbnt.fitnesslog.domain.repository.ForegroundReturns
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 

@@ -2,11 +2,11 @@ package com.efenlbnt.fitnesslog.ui.progress
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.efenlbnt.fitnesslog.data.lifecycle.ForegroundReturns
 import com.efenlbnt.fitnesslog.domain.model.PersonalRecords
 import com.efenlbnt.fitnesslog.domain.model.ProgressRange
 import com.efenlbnt.fitnesslog.domain.model.RecordValue
 import com.efenlbnt.fitnesslog.domain.model.displayName
+import com.efenlbnt.fitnesslog.domain.repository.ForegroundReturns
 import com.efenlbnt.fitnesslog.domain.usecase.ExerciseProgress
 import com.efenlbnt.fitnesslog.domain.usecase.ObserveExerciseProgressUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.ObserveProgressOverviewUseCase

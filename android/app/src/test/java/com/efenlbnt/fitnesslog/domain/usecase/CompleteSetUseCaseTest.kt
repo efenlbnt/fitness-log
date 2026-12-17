@@ -5,18 +5,22 @@ import com.efenlbnt.fitnesslog.domain.model.DEFAULT_REST_SEC
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.RestTimerState
 import com.efenlbnt.fitnesslog.domain.model.SetField
+import com.efenlbnt.fitnesslog.domain.model.UserSettings
 import com.efenlbnt.fitnesslog.domain.model.Workout
 import com.efenlbnt.fitnesslog.domain.model.WorkoutExercise
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
+import com.efenlbnt.fitnesslog.domain.repository.SettingsRepository
 import com.efenlbnt.fitnesslog.fake.FakeSettingsRepository
 import com.efenlbnt.fitnesslog.fake.FakeWorkoutRepository
 import com.efenlbnt.fitnesslog.testutil.MutableClock
 import java.time.Duration
 import java.time.Instant
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CompleteSetUseCaseTest {
@@ -47,6 +51,20 @@ class CompleteSetUseCaseTest {
 
     private val defaultRest =
         RestTimerState(endsAt = now.plusSeconds(DEFAULT_REST_SEC.toLong()), totalSec = DEFAULT_REST_SEC)
+
+    @Test
+    fun save_failingSettingsRead_writesNothing() = runTest {
+        val failingSettings = object : SettingsRepository by settings {
+            override val settings: StateFlow<UserSettings> get() = error("Could not read the settings")
+        }
+        val useCase = CompleteSetUseCase(repository, restTimer, failingSettings)
+
+        val failure = runCatching { useCase.save(benchSet.copy(weightKg = 60.0, reps = 8, completed = true), null) }
+
+        assertTrue(failure.isFailure)
+        assertEquals(benchSet, stored(benchSet.id))
+        assertNull(restTimer.state.value)
+    }
 
     // WEIGHT_REPS
 

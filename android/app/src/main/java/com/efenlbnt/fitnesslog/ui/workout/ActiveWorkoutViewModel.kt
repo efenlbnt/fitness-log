@@ -197,8 +197,8 @@ class ActiveWorkoutViewModel internal constructor(
      * discarded), an error message of its writes is not shown anymore.
      */
     private fun syncSets(active: ActiveWorkout?) {
-        val format = weightFormat.value
         val stored = active?.workout?.exercises.orEmpty().flatMap { it.sets }
+        val format = weightFormat.value
         stored.filter { it.id !in sets }.forEach { set ->
             sets[set.id] = set
             persisted[set.id] = set
