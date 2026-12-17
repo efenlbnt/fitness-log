@@ -26,11 +26,46 @@ extension ActiveWorkoutViewModelStateTests {
         viewModel.onEvent(.setTextChanged(setId: setId, field: .weight, text: "60"))
         viewModel.onEvent(.setTextChanged(setId: setId, field: .reps, text: "5"))
         viewModel.onEvent(.completeTapped(setId: setId))
+        await viewModel.lastWrite?.value
 
         let expected = expectedSec.map {
             RestTimerState(endsAt: now.addingTimeInterval(TimeInterval($0)), totalSec: $0)
         }
         #expect(restTimer.state == expected)
+    }
+
+    @Test func failedCompletionStartsNoRestTimer() async throws {
+        let repository = StubWorkoutRepository(base: workouts)
+        let viewModel = makeViewModel(repository: repository)
+        let observation = try await activeSession(viewModel, picking: [addBenchPress()])
+        defer { observation.cancel() }
+        let setId = try #require(firstSet(viewModel)?.id)
+        viewModel.onEvent(.setTextChanged(setId: setId, field: .weight, text: "60"))
+        viewModel.onEvent(.setTextChanged(setId: setId, field: .reps, text: "5"))
+        await viewModel.lastWrite?.value
+
+        repository.setFailsWrites(true)
+        viewModel.onEvent(.completeTapped(setId: setId))
+        await viewModel.lastWrite?.value
+
+        #expect(viewModel.uiState.message?.kind == .genericError)
+        #expect(firstSet(viewModel)?.completed == false)
+        #expect(restTimer.state == nil)
+    }
+
+    @Test func untickingBeforeTheCompletionWriteFinishesStartsNoRestTimer() async throws {
+        let viewModel = makeViewModel()
+        let observation = try await activeSession(viewModel, picking: [addBenchPress()])
+        defer { observation.cancel() }
+        try completeFirstSet(viewModel)
+        let setId = try #require(firstSet(viewModel)?.id)
+
+        // Yazma kuyrukta beklerken (henüz çalışmadı) tik kaldırılır.
+        viewModel.onEvent(.completeTapped(setId: setId))
+        await viewModel.lastWrite?.value
+
+        #expect(firstSet(viewModel)?.completed == false)
+        #expect(restTimer.state == nil)
     }
 
     // MARK: - Bitir / iptal
@@ -40,6 +75,7 @@ extension ActiveWorkoutViewModelStateTests {
         let observation = try await activeSession(viewModel, picking: [addBenchPress()])
         defer { observation.cancel() }
         try completeFirstSet(viewModel)
+        await viewModel.lastWrite?.value
         let workoutId = try #require(active(viewModel)?.workoutId)
         #expect(restTimer.state != nil)
 
