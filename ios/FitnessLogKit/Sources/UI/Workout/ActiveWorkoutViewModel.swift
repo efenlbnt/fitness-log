@@ -36,6 +36,8 @@ final class ActiveWorkoutViewModel {
     private var messageAfterCelebration: WorkoutMessage.Kind?
     private var nextMessageId = 0
     private var weightUnit: WeightUnit = .kg
+    /// Bitirilen ya da iptal edilen son antrenman; gözlem onu hâlâ gösterirken tamamlanan set sayaç başlatmaz.
+    private var endedWorkoutId: Int64?
 
     /// Sıradaki son yazma; testler bekleyebilsin diye okunabilir.
     @ObservationIgnored private(set) var lastWrite: Task<Void, Never>?
@@ -192,8 +194,11 @@ final class ActiveWorkoutViewModel {
                 { [repository] in
                     _ = try await CompleteSet(repository: repository)(set, type: type, hint: hint)
                     self.persisted[setId] = completed
-                    // Yazma sürerken tik kaldırıldıysa ya da egzersiz/antrenman gittiyse sayaç başlamaz.
-                    guard self.sets[setId]?.completed == true, self.current?.locate(setId: setId) != nil else { return }
+                    // Yazma sürerken tik kaldırıldıysa ya da egzersiz/antrenman gittiyse (bitti, iptal edildi) sayaç
+                    // başlamaz.
+                    guard self.sets[setId]?.completed == true, let current = self.current,
+                        current.locate(setId: setId) != nil, current.workout.id != self.endedWorkoutId
+                    else { return }
                     self.restTimer.start(durationSec: restSec)
                 }, onFailure: { self.revertSet(setId, ifStill: completed) })
         case .completed:
@@ -235,6 +240,7 @@ final class ActiveWorkoutViewModel {
         write { [repository, clock] in
             switch try await FinishWorkout(repository: repository, clock: clock)(workoutId: workoutId) {
             case .finished:
+                self.endedWorkoutId = workoutId
                 self.restTimer.skip()
                 // Antrenman kaydedildi; rekorlar tespit edilemezse yalnızca kutlama atlanır. Kutlama yalnız 1RM
                 // rekorunda (Android ile aynı); yoksa mesaj hemen gelir.
@@ -275,6 +281,7 @@ final class ActiveWorkoutViewModel {
         guard let workoutId = current?.workout.id else { return }
         write { [repository] in
             try await DiscardWorkout(repository: repository)(workoutId: workoutId)
+            self.endedWorkoutId = workoutId
             self.restTimer.skip()
         }
     }

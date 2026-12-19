@@ -109,7 +109,7 @@ Durum: **=** aynı · **→** iOS karşılığıyla · **✕** iOS'ta geçersiz 
 | Plaka hesaplayıcı | B |
 | Süperset ve drop set | B |
 | Sekmeler için özel vector ikonlar | ✕ (SF Symbols) |
-| Yedekleme kuralları kararı | Adım 02'de sorulacak (iOS yedeğe dahil etme) |
+| Yedekleme kuralları kararı | ✓ Eş: iki platformda da veritabanı yedeğe dahil (iOS Adım 02 kararı; Android 2026-12-19, açık kural dosyaları) |
 | detekt 2.x, Compose detekt kuralları | ✕ |
 | CI hata raporlarını artifact olarak yükleme | B (`xcresult` artifact) |
 | Hilt / Kotlin 2.5 | ✕ |
@@ -142,7 +142,7 @@ Durum: **=** aynı · **→** iOS karşılığıyla · **✕** iOS'ta geçersiz 
 | `observeFinished*` ikincil sıralama | → Baştan (Spec §7) |
 | CSV'de gece yarısını geçen antrenman bitiş tarihi | B |
 | Hatırlatıcının gerçek WorkManager testi | ✕ (iOS'ta karşılığı: planlayıcı fake + `nextReminderAt` testleri) |
-| Auto Backup'a ayarların dahil edilmesi | Adım 02 yedekleme kararıyla birlikte |
+| Auto Backup'a ayarların dahil edilmesi | ✓ Eş: Android'de DataStore dosyası dahil (2026-12-19); iOS'ta `UserDefaults` sistem yedeğine zaten girer |
 | Aynı hata mesajı art arda gösterilmiyor | → Baştan (Spec §4: mesajlara benzersiz id) |
 | Tablette NavigationRail, detayda alt bar gizleme | B (iPad'de `sidebarAdaptable` TabView) |
 | Egzersiz seçici yatay telefonda dar | → Adım 10 T1 yatay düzen turunda kontrol |

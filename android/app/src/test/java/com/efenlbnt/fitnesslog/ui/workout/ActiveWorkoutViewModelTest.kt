@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -449,6 +450,67 @@ class ActiveWorkoutViewModelTest : WorkoutTabTestBase() {
         assertTrue(repository.observeFinishedWorkouts().first().isEmpty())
     }
 
+    @Test
+    fun setCompletedRightAfterFinishConfirmed_doesNotRestartTheRestTimer() = runTest {
+        val openSet = startQueuedWorkoutWithACompletedAndAnOpenSet()
+
+        // The tick arrives before the finished workout has left the screen; its write runs after finishing.
+        activeViewModel.onEvent(FinishConfirmed)
+        activeViewModel.onEvent(SetCheckToggled(openSet))
+        advanceUntilIdle()
+
+        assertEquals(ActiveWorkoutUiState.NoActiveWorkout, state)
+        assertNull(restTimer.state.value)
+    }
+
+    @Test
+    fun setCompletedRightAfterDiscardConfirmed_doesNotRestartTheRestTimer() = runTest {
+        val openSet = startQueuedWorkoutWithACompletedAndAnOpenSet()
+
+        activeViewModel.onEvent(DiscardConfirmed)
+        activeViewModel.onEvent(SetCheckToggled(openSet))
+        advanceUntilIdle()
+
+        assertEquals(ActiveWorkoutUiState.NoActiveWorkout, state)
+        assertNull(restTimer.state.value)
+    }
+
+    @Test
+    fun setCompletedRightAfterFinishConfirmed_withoutCompletedSets_startsTheRestTimer() = runTest {
+        val openSet = startQueuedWorkoutWithACompletedAndAnOpenSet()
+        activeViewModel.onEvent(SetCheckToggled(setId(setIndex = 0)))
+        advanceUntilIdle()
+        restTimer.skip()
+
+        // Finishing changes nothing (no completed set), so the workout goes on.
+        activeViewModel.onEvent(FinishConfirmed)
+        activeViewModel.onEvent(SetCheckToggled(openSet))
+        advanceUntilIdle()
+
+        assertEquals(WorkoutDialog.NoCompletedSets, active.dialog)
+        assertTrue(stored(openSet).completed)
+        assertNotNull(restTimer.state.value)
+    }
+
+    @Test
+    fun setCompletedRightAfterAFailedDiscard_startsTheRestTimer() = runTest {
+        val fake = FakeWorkoutRepository(exercises = listOf(bench, pullUp, plank))
+        val openSet = startQueuedWorkoutWithACompletedAndAnOpenSet(
+            object : WorkoutRepository by fake {
+                override suspend fun deleteWorkout(workoutId: Long): Unit = error("Disk full")
+            },
+        )
+        restTimer.skip()
+
+        activeViewModel.onEvent(DiscardConfirmed)
+        activeViewModel.onEvent(SetCheckToggled(openSet))
+        advanceUntilIdle()
+
+        assertTrue(active.writeFailed)
+        assertTrue(stored(openSet).completed)
+        assertNotNull(restTimer.state.value)
+    }
+
     // endregion
 
     // region Write errors
@@ -597,6 +659,30 @@ class ActiveWorkoutViewModelTest : WorkoutTabTestBase() {
     }
 
     // endregion
+
+    /**
+     * Starts a bench press workout whose first set is completed and whose second set has values but is open, and
+     * returns the open set's id. Events are queued (not handled inside `onEvent`), so two events sent in a row are
+     * both handled before any of their writes runs.
+     */
+    private fun TestScope.startQueuedWorkoutWithACompletedAndAnOpenSet(
+        repository: WorkoutRepository = FakeWorkoutRepository(exercises = listOf(bench, pullUp, plank)),
+    ): Long {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        createViewModels(repository)
+        startViewModel.onEvent(StartClicked)
+        advanceUntilIdle()
+        activeViewModel.onEvent(ExercisesPicked(listOf(bench.id)))
+        advanceUntilIdle()
+        activeViewModel.onEvent(AddSetClicked(active.exercises[0].workoutExerciseId))
+        advanceUntilIdle()
+        completeBenchSet(setId(setIndex = 0))
+        val openSet = setId(setIndex = 1)
+        activeViewModel.onEvent(WeightChanged(openSet, "80"))
+        activeViewModel.onEvent(RepsChanged(openSet, "5"))
+        advanceUntilIdle()
+        return openSet
+    }
 
     private fun completeBenchSet(id: Long) {
         activeViewModel.onEvent(WeightChanged(id, "80"))

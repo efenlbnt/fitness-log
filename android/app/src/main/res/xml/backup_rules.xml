@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backup (Android 11 and lower): the workouts and the settings. Only what is listed is copied; keep in step with
+     data_extraction_rules.xml (Android 12+). -->
+<full-backup-content>
+    <!-- Room: the whole folder, so the database travels with its write-ahead log (-wal, -shm). -->
+    <include domain="database" path="." />
+    <!-- DataStore: the app's only preferences file (DataStoreModule). -->
+    <include domain="file" path="datastore/settings.preferences_pb" />
+    <!-- In-app language as AppCompat stores it; the settings hold only a copy. -->
+    <include domain="file" path="androidx.appcompat.app.AppCompatDelegate.application_locales_record_file" />
+</full-backup-content>
