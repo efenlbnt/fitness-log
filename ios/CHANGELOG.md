@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Ticking a set right after confirming Finish or Discard no longer restarts the rest timer for a workout that
+  has ended.
+
 ## [1.0.1] - 2026-12-17
 
 Correctness fixes; no new features and no database changes.
