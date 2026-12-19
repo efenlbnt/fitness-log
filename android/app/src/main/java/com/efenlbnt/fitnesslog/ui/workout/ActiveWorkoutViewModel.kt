@@ -140,6 +140,9 @@ class ActiveWorkoutViewModel internal constructor(
     private val writeFailed = MutableStateFlow(false)
     private val writeMutex = Mutex()
 
+    /** Id of the workout last finished or discarded here; read and written only inside the write queue. */
+    private var endedWorkoutId: Long? = null
+
     private val finished = Channel<WorkoutFinished>(Channel.BUFFERED)
 
     /** Workouts finished here, once each; to be passed to [WorkoutStartViewModel]. */
@@ -260,7 +263,12 @@ class ActiveWorkoutViewModel internal constructor(
         if (stored.completed) save(stored.copy(completed = false)) else complete(stored)
     }
 
-    /** Updates [sets] and the texts right away, like [save], so later edits build on the completed set. */
+    /**
+     * Updates [sets] and the texts right away, like [save], so later edits build on the completed set.
+     *
+     * A set can be ticked after finishing or discarding was confirmed but before the workout has left the screen.
+     * Its write then runs after the workout has ended and is dropped, so the rest timer is not started again.
+     */
     private fun complete(set: WorkoutSet) {
         val active = current ?: return
         val (workoutExercise, index) = active.locate(set.id) ?: return
@@ -270,7 +278,9 @@ class ActiveWorkoutViewModel internal constructor(
                 sets[set.id] = result.set
                 inputs[set.id] = result.set.toInput(weightFormat.value)
                 missingFields.update { it - set.id }
-                writeSet(result.set) { completeSet.save(result.set, workoutExercise.restSec) }
+                writeSet(result.set) {
+                    if (active.workout.id != endedWorkoutId) completeSet.save(result.set, workoutExercise.restSec)
+                }
             }
 
             is CompleteSetResult.MissingValues -> missingFields.update { it + (set.id to result.fields) }
@@ -292,7 +302,10 @@ class ActiveWorkoutViewModel internal constructor(
         dialog.value = null
         write {
             when (finishWorkout(workout.id)) {
-                FinishWorkoutResult.FINISHED -> finished.send(WorkoutFinished(workout.id, workout.name))
+                FinishWorkoutResult.FINISHED -> {
+                    endedWorkoutId = workout.id
+                    finished.send(WorkoutFinished(workout.id, workout.name))
+                }
 
                 FinishWorkoutResult.NO_COMPLETED_SETS -> dialog.value = WorkoutDialog.NoCompletedSets
 
@@ -305,7 +318,10 @@ class ActiveWorkoutViewModel internal constructor(
     private fun discard() {
         val workoutId = current?.workout?.id ?: return
         dialog.value = null
-        write { discardWorkout(workoutId) }
+        write {
+            discardWorkout(workoutId)
+            endedWorkoutId = workoutId
+        }
     }
 
     private fun save(set: WorkoutSet) {
