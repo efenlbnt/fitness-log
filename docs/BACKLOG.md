@@ -15,7 +15,6 @@ Yanlış davranış, veri kaybı riski ve kullanıcının güvendiği şeylerin 
 ## 2. Küçük, kullanıcının gördüğü iyileştirmeler
 Her biri küçük iş; günlük kullanımda fark edilir.
 
-- `[A+iOS]` Süre girişi için dk/sn ayrı alanlar (Android'de alternatif: ":" yazılabilen klavye; sayı klavyesinde ":" yok, şu an saniye giriliyor)
 - `[A+iOS]` Geçmişte düzenlemede egzersiz ekleme ve antrenman tarih/saatini değiştirme
 - `[A]` 1RM grafiğinde gerçek zaman ekseni (şu an index tabanlı, noktalar eşit aralıklı)
 - `[A+iOS]` CSV'de gece yarısını geçen antrenman için bitiş tarihi sütunu (şu an `end_time` yalnızca saat, `duration_min` doğru)
@@ -51,8 +50,9 @@ Kapsamı büyük işler; küçükten büyüğe.
 ## 4. CI ve sürüm altyapısı
 İlk `android-v*` / `ios-v*` sürümünden önce ilk iki madde.
 
-- `[iOS]` CI'da UI testleri aralıklı olarak 5 dk sınırını aştı (2026-12-17, PR #1: `HistoryTests.testHistoryAndDetailScreenshots` ve `RoutineTests.testCreateRoutinesAndStartWorkoutFromOne`, ikisi de klavyede "Done" sonrası): XCUITest "App animations complete notification not received" diye her adımda 60 sn bekledi. Şüpheli, `App` düzeyinde `scenePhase` okuyup her `.active`'de `@State` yazmaktı; `willEnterForegroundNotification`'a geçilince art arda 3 koşuda görülmedi, ama PR #2'nin ilk turunda üçüncü bir testte (`CriticalFlowTests.testLogWorkoutSeeItInHistoryThenBeatItAndSeeTheRecordInProgress`, yine "Done" sonrası) yeniden görüldü: o hipotez yanlış ya da eksik, kök neden bilinmiyor. Adım 11 öncesindeki 8 koşuda hiç yoktu. Tekrarlarsa: o anda ekranda hangi animasyonun sürdüğüne bak (xcresult), gerekirse `-retry-tests-on-failure`
+- `[iOS]` CI'da UI testleri aralıklı olarak 5 dk sınırını aştı (2026-12-17, PR #1: `HistoryTests.testHistoryAndDetailScreenshots` ve `RoutineTests.testCreateRoutinesAndStartWorkoutFromOne`, ikisi de klavyede "Done" sonrası): XCUITest "App animations complete notification not received" diye her adımda 60 sn bekledi. Şüpheli, `App` düzeyinde `scenePhase` okuyup her `.active`'de `@State` yazmaktı; `willEnterForegroundNotification`'a geçilince art arda 3 koşuda görülmedi, ama PR #2'nin ilk turunda üçüncü bir testte (`CriticalFlowTests.testLogWorkoutSeeItInHistoryThenBeatItAndSeeTheRecordInProgress`, yine "Done" sonrası) yeniden görüldü: o hipotez yanlış ya da eksik, kök neden bilinmiyor. Adım 11 öncesindeki 8 koşuda hiç yoktu. 2026-12-19'da PR #3'te dördüncü kez görüldü (yine `RoutineTests.testCreateRoutinesAndStartWorkoutFromOne`; yeniden çalıştırıldı). Tekrarlarsa: o anda ekranda hangi animasyonun sürdüğüne bak (xcresult), gerekirse `-retry-tests-on-failure`
 - `[iOS]` `SettingsTests.testReminderAboutAndLicensesWithScreenshots` bir kez düştü (2026-12-17, `ios-v1.0.1` sürüm akışı; yeniden çalıştırınca geçti): hatırlatıcı anahtarına koordinatla dokunuştan sonra anahtar açılmadı (satır 99). Neden bilinmiyor (dokunuş ıskalamış olabilir). Tekrarlarsa: koordinat yerine anahtarın kendisine dokunmanın yolunu ara, xcresult ekran görüntüsüne bak
+- `[iOS]` `SettingsTests.testPoundsShowInProgress` bir kez düştü (2026-12-22, PR #3'ün ikinci denemesi; ilk denemede geçmişti): `generateSampleData()` içinde "Sample data written" mesajı 30 sn'de görülmedi (satır 168). Neden bilinmiyor; adaylar: onay dokunuşunun kaybolması (ikinci dokunuş yalnız düğme dokunulabilirse yapılıyor) ya da 3 sn'lik toast'un beklemeden önce kapanması. Tekrarlarsa: xcresult ekran görüntüsüne bak, toast yerine kalıcı bir sonucu (ör. rutin kartlarını) bekle
 - `[iOS]` CI'da macOS koşucusu atanamayan işler (2026-12-17'de 3 koşuda: "The job was not acquired by Runner of type hosted"); GitHub tarafı, yalnızca yeniden çalıştırmayla geçti. Sıklaşırsa sürüm akışında başlamayan işler için otomatik yeniden deneme düşün
 - `[A+iOS]` Release iş akışları: tag'in main üzerinde olması şartı, aynı tag yeniden çalışınca `gh release upload --clobber`, sürüm kodu artış kontrolü (Android: `versionCode` · iOS: build numarası)
 - `[A+iOS]` Tek repoda iki platformun sürümü olunca README'lerdeki `releases/latest` bağlantıları ve "Latest release" rozeti yanlış platformu gösterebilir; platforma göre süzülen bağlantıya çevir (ilk `android-v*` / `ios-v*` sürümünde)
@@ -76,6 +76,7 @@ Kullanıcının görmediği işler; fırsat oldukça ya da ilgili koda dokunulun
 - `[A]` `HealthConnectGatewayImpl.availability()` testi (NOT_INSTALLED dalı yalnızca API 28–33'te; Robolectric'e ek SDK jar'ı gerekir) — iOS'ta uygunluk dalları fake ile test ediliyor
 - `[A]` Hatırlatıcı worker'ının gerçek WorkManager ile testi (`WorkManagerTestInitHelper` + `TestDriver`; şu an fake + Hilt testi)
 - `[iOS]` Ayarlar'daki Sağlık bölümü için XCUITest (izin kartı dahil; şimdilik ViewModel testleri + elle uçtan uca)
+- `[A+iOS]` Süre girişi (dk + sn alanları) için kalıcı UI testi: aktif antrenman ve Geçmiş'te düzenleme (Android: Robolectric Compose — 4. hanenin ve harfin reddi, iki alanda birlikte hata işareti · iOS: XCUITest; 2026-12-22'de geçici testle simülatörde denendi, Geçmiş düzenleme denenmedi)
 - `[A]` AboutLibraries lisans metinlerini repoya koyup (`configPath`) build'i ağdan bağımsız yapma
 - `[A]` MockK version catalog'da ve `testImplementation`'da var ama hiçbir testte kullanılmıyor → kaldır ya da kullan (`android/CLAUDE.md`'deki "JUnit5/JUnit4, MockK" ifadesi de gerçekte JUnit 4)
 - `[A]` Testlerdeki `ExperimentalCoroutinesApi` opt-in uyarıları (`ReminderWorkerHiltTest` vb.)

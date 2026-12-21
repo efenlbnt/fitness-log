@@ -54,7 +54,8 @@ Bu belge, Android **Fitness Log v1.0.0** (`android/`, commit `b0d81a0`) gelişti
   - Boş `reps`, `targetReps` ile dolar; hiçbir kaynak yoksa yalnızca `reps = targetReps`.
   - "Önceki" sütunu süreyi `m:ss` gösterir.
 - Tike basınca boş alanlar **alan bazında** ipucundan dolar ("ekranda ne görünüyorsa o kaydedilir").
-- Girdi: ağırlıkta `,` ve `.` kabul, en fazla 2 ondalık; süre alanı saniye ("1:30" da ayrıştırılır). **Her değişiklik hemen DB'ye yazılır.**
+- Girdi: ağırlıkta `,` ve `.` kabul, en fazla 2 ondalık. **Her değişiklik hemen DB'ye yazılır.**
+- **Süre girişi** (DURATION egzersizleri; aktif antrenman ve Geçmiş'te düzenleme): yan yana iki sayı alanı, **dakika** ve **saniye** (yalnız rakam, her biri en fazla 3 hane). Saklanan değer `durationSec = dakika × 60 + saniye`; boş alan 0 sayılır; ikisi de boşsa değer yok; toplam 0 geçerli bir süre değildir (eksik sayılır). Saniye alanına 59'dan büyük değer yazılabilir (ör. yalnız "90"); olduğu gibi toplanır. Alanlar yeniden yazıldığında (set tamamlanınca, düzenleme açılınca) değer düzeltilmiş gösterilir: 90 sn → dakika "1", saniye "30"; dakika 0 ise dakika alanı boş, saniye her zaman dolu (tam dakikada "0"). İpucu iki alana aynı kuralla bölünerek gösterilir; ipucu yalnızca iki alan da boşken uygulanır (alanlardan biri doluysa boş olan 0'dır). Eksik/geçersiz sürede iki alan birlikte işaretlenir.
 - **Egzersiz çıkarma**: egzersizin en az bir **tamamlanmış** seti varsa onay sorulur (aktif antrenmanda geri alma yok); yoksa hemen çıkarılır.
 - **Bitir** her zaman onay sorar. Tamamlanmamış setler uyarıyla silinir, setsiz egzersiz çıkar; hiç tamamlanmış set yoksa bitirilmez, iptal önerilir. İptal de onay sorar.
 - Bitir/iptal yarışında antrenman bulunamazsa (`NOT_FOUND`) mesaj ve "rutin olarak kaydet" seçeneği gösterilmez; çökme yok.
