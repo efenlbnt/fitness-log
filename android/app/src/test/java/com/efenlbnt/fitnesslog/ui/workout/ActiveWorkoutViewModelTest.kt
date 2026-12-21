@@ -3,6 +3,7 @@ package com.efenlbnt.fitnesslog.ui.workout
 import com.efenlbnt.fitnesslog.domain.model.SetField
 import com.efenlbnt.fitnesslog.domain.model.WeightUnit
 import com.efenlbnt.fitnesslog.domain.model.Workout
+import com.efenlbnt.fitnesslog.domain.model.WorkoutExercise
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
 import com.efenlbnt.fitnesslog.domain.repository.WorkoutRepository
 import com.efenlbnt.fitnesslog.domain.usecase.bench
@@ -15,7 +16,8 @@ import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.DeleteSetClicked
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.DialogDismissed
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.DiscardClicked
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.DiscardConfirmed
-import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.DurationChanged
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.DurationMinutesChanged
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.DurationSecondsChanged
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.ErrorShown
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.ExercisesPicked
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.FinishClicked
@@ -178,12 +180,31 @@ class ActiveWorkoutViewModelTest : WorkoutTabTestBase() {
 
         activeViewModel.onEvent(WeightChanged(benchSet, "82,5"))
         activeViewModel.onEvent(RepsChanged(benchSet, "8"))
-        activeViewModel.onEvent(DurationChanged(plankSet, "1:30"))
+        activeViewModel.onEvent(DurationSecondsChanged(plankSet, "90"))
 
         assertEquals(SetInput(weight = "82,5", reps = "8"), activeViewModel.setInputs[benchSet])
-        assertEquals(SetInput(duration = "1:30"), activeViewModel.setInputs[plankSet])
+        assertEquals(SetInput(durationSeconds = "90"), activeViewModel.setInputs[plankSet])
         assertEquals(WorkoutSet(id = benchSet, order = 0, weightKg = 82.5, reps = 8), stored(benchSet))
         assertEquals(90, stored(plankSet).durationSec)
+    }
+
+    @Test
+    fun typedDuration_isSavedAsMinutesTimesSixtyPlusSeconds_anEmptyFieldCountsAsZero() = runTest {
+        createActiveWorkout(plank.id)
+        val id = setId()
+
+        activeViewModel.onEvent(DurationMinutesChanged(id, "2"))
+        assertEquals(120, stored(id).durationSec)
+
+        activeViewModel.onEvent(DurationSecondsChanged(id, "15"))
+        assertEquals(135, stored(id).durationSec)
+        assertEquals(SetInput(durationMinutes = "2", durationSeconds = "15"), activeViewModel.setInputs[id])
+
+        activeViewModel.onEvent(DurationMinutesChanged(id, ""))
+        assertEquals(15, stored(id).durationSec)
+
+        activeViewModel.onEvent(DurationSecondsChanged(id, ""))
+        assertNull(stored(id).durationSec)
     }
 
     @Test
@@ -299,15 +320,114 @@ class ActiveWorkoutViewModelTest : WorkoutTabTestBase() {
         assertEquals(SetInput(weight = "60", reps = "10"), activeViewModel.setInputs[id])
     }
 
+    /** A finished workout with one completed plank set of [durationSec]. */
+    private fun finishedPlank(durationSec: Int) = Workout(
+        id = 100,
+        startedAt = Instant.EPOCH,
+        finishedAt = Instant.EPOCH.plusSeconds(3_600),
+        exercises = listOf(
+            WorkoutExercise(
+                id = 100,
+                exercise = plank,
+                order = 0,
+                sets = listOf(WorkoutSet(id = 100, order = 0, durationSec = durationSec, completed = true)),
+            ),
+        ),
+    )
+
     @Test
-    fun completedDuration_isWrittenBackInSeconds() = runTest {
+    fun completedDuration_isWrittenBackNormalizedToMinutesAndSeconds() = runTest {
         createActiveWorkout(plank.id)
         val id = setId()
-        activeViewModel.onEvent(DurationChanged(id, "1:30"))
+        activeViewModel.onEvent(DurationSecondsChanged(id, "90"))
 
         activeViewModel.onEvent(SetCheckToggled(id))
 
-        assertEquals(SetInput(duration = "90"), activeViewModel.setInputs[id])
+        assertEquals(90, stored(id).durationSec)
+        assertTrue(stored(id).completed)
+        assertEquals(SetInput(durationMinutes = "1", durationSeconds = "30"), activeViewModel.setInputs[id])
+    }
+
+    @Test
+    fun completedDuration_belowOneMinuteLeavesMinutesEmpty_andAFullMinuteShowsZeroSeconds() = runTest {
+        createActiveWorkout(plank.id)
+        val workoutExerciseId = active.exercises[0].workoutExerciseId
+        activeViewModel.onEvent(AddSetClicked(workoutExerciseId))
+        val (short, fullMinutes) = sets().map { it.setId }
+        activeViewModel.onEvent(DurationMinutesChanged(short, "0"))
+        activeViewModel.onEvent(DurationSecondsChanged(short, "45"))
+        activeViewModel.onEvent(DurationMinutesChanged(fullMinutes, "2"))
+
+        activeViewModel.onEvent(SetCheckToggled(short))
+        activeViewModel.onEvent(SetCheckToggled(fullMinutes))
+
+        assertEquals(SetInput(durationSeconds = "45"), activeViewModel.setInputs[short])
+        assertEquals(SetInput(durationMinutes = "2", durationSeconds = "0"), activeViewModel.setInputs[fullMinutes])
+    }
+
+    @Test
+    fun completeDuration_withBothFieldsEmpty_takesTheHint() = runTest {
+        createActiveWorkout(plank.id, history = listOf(finishedPlank(90)))
+        val id = setId()
+        assertEquals(90, sets().single().hint?.durationSec)
+
+        activeViewModel.onEvent(SetCheckToggled(id))
+
+        assertEquals(WorkoutSet(id = id, order = 0, durationSec = 90, completed = true), stored(id))
+        assertEquals(SetInput(durationMinutes = "1", durationSeconds = "30"), activeViewModel.setInputs[id])
+    }
+
+    @Test
+    fun completeDuration_withOneFieldFilled_doesNotTakeTheHint() = runTest {
+        createActiveWorkout(plank.id, history = listOf(finishedPlank(90)))
+        val id = setId()
+        activeViewModel.onEvent(DurationMinutesChanged(id, "2"))
+
+        activeViewModel.onEvent(SetCheckToggled(id))
+
+        // The empty seconds field is 0, not the 30 of the hint.
+        assertEquals(WorkoutSet(id = id, order = 0, durationSec = 120, completed = true), stored(id))
+    }
+
+    @Test
+    fun completeDuration_withZeroInTotal_isRejectedAndMarked_evenWithAHint() = runTest {
+        createActiveWorkout(plank.id, history = listOf(finishedPlank(90)))
+        val id = setId()
+        activeViewModel.onEvent(DurationSecondsChanged(id, "0"))
+
+        activeViewModel.onEvent(SetCheckToggled(id))
+
+        assertFalse(sets().single().completed)
+        assertEquals(setOf(SetField.DURATION), sets().single().missingFields)
+        assertEquals(WorkoutSet(id = id, order = 0), stored(id))
+        assertEquals(SetInput(durationSeconds = "0"), activeViewModel.setInputs[id])
+        assertNull(restTimer.state.value)
+
+        // Editing either field clears the mark of both.
+        activeViewModel.onEvent(DurationMinutesChanged(id, "1"))
+        assertEquals(emptySet<SetField>(), sets().single().missingFields)
+    }
+
+    @Test
+    fun completeDuration_withBothFieldsEmptyAndNoHint_isMarkedMissing() = runTest {
+        createActiveWorkout(plank.id)
+
+        activeViewModel.onEvent(SetCheckToggled(setId()))
+
+        assertFalse(sets().single().completed)
+        assertEquals(setOf(SetField.DURATION), sets().single().missingFields)
+    }
+
+    @Test
+    fun zeroingTheDurationOfACompletedSet_uncompletesIt() = runTest {
+        createActiveWorkout(plank.id)
+        val id = setId()
+        activeViewModel.onEvent(DurationSecondsChanged(id, "30"))
+        activeViewModel.onEvent(SetCheckToggled(id))
+
+        activeViewModel.onEvent(DurationSecondsChanged(id, "0"))
+
+        assertEquals(WorkoutSet(id = id, order = 0), stored(id))
     }
 
     @Test

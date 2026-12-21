@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
@@ -110,6 +111,7 @@ internal fun SetValueField(
     label: String,
     keyboardType: KeyboardType,
     modifier: Modifier = Modifier,
+    inputTransformation: InputTransformation? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface, textAlign = TextAlign.Center)
@@ -123,6 +125,7 @@ internal fun SetValueField(
                 contentDescription = label
                 if (isError) error(errorText)
             },
+        inputTransformation = inputTransformation,
         textStyle = textStyle,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Next),
         lineLimits = TextFieldLineLimits.SingleLine,
@@ -156,5 +159,47 @@ internal fun SetValueField(
                 }
             }
         },
+    )
+}
+
+/** Rejects edits that are not [isDurationPartText], so the duration fields never show them. */
+private val DurationPartInputTransformation = InputTransformation {
+    if (!isDurationPartText(asCharSequence())) revertAllChanges()
+}
+
+/**
+ * The minutes and the seconds field of a duration, side by side, each with [fieldModifier]. [hintSec] is shown as
+ * [durationPlaceholders]; [isError] marks both fields.
+ */
+@Composable
+internal fun DurationFields(
+    input: SetInput,
+    onMinutesChange: (String) -> Unit,
+    onSecondsChange: (String) -> Unit,
+    hintSec: Int?,
+    isError: Boolean,
+    setNumber: Int,
+    fieldModifier: Modifier,
+) {
+    val hint = input.durationPlaceholders(hintSec)
+    SetValueField(
+        value = input.durationMinutes,
+        onValueChange = onMinutesChange,
+        placeholder = hint?.minutes?.ifEmpty { null },
+        isError = isError,
+        label = stringResource(R.string.workout_field_duration_minutes, setNumber),
+        keyboardType = KeyboardType.Number,
+        modifier = fieldModifier,
+        inputTransformation = DurationPartInputTransformation,
+    )
+    SetValueField(
+        value = input.durationSeconds,
+        onValueChange = onSecondsChange,
+        placeholder = hint?.seconds,
+        isError = isError,
+        label = stringResource(R.string.workout_field_duration_seconds, setNumber),
+        keyboardType = KeyboardType.Number,
+        modifier = fieldModifier,
+        inputTransformation = DurationPartInputTransformation,
     )
 }

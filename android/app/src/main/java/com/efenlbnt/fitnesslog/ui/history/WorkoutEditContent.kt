@@ -37,7 +37,9 @@ import com.efenlbnt.fitnesslog.R
 import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.SetField
 import com.efenlbnt.fitnesslog.ui.components.CenteredLazyColumn
+import com.efenlbnt.fitnesslog.ui.components.DurationFields
 import com.efenlbnt.fitnesslog.ui.components.ExerciseMenu
+import com.efenlbnt.fitnesslog.ui.components.SetInputField
 import com.efenlbnt.fitnesslog.ui.components.SetTableRow
 import com.efenlbnt.fitnesslog.ui.components.SetValueField
 import com.efenlbnt.fitnesslog.ui.components.rememberSyncedTextFieldState
@@ -51,7 +53,7 @@ import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.SetValueChanged
 
 private val DeleteSetWidth = 48.dp
 
-/** Edit mode: name and note fields, and per exercise the set values (seconds for durations). */
+/** Edit mode: name and note fields, and per exercise the set values (minutes and seconds for durations). */
 @Composable
 internal fun WorkoutEditContent(
     edit: WorkoutEditState,
@@ -125,11 +127,7 @@ private fun EditExerciseCard(
                 onRemoveClick = { onEvent(RemoveExerciseClicked(exercise.workoutExerciseId)) },
             )
         }
-        SetTableHeader(
-            type = exercise.type,
-            durationLabel = R.string.workout_column_duration,
-            trailingWidth = DeleteSetWidth,
-        )
+        SetTableHeader(type = exercise.type, splitDuration = true, trailingWidth = DeleteSetWidth)
         exercise.sets.forEachIndexed { index, set ->
             // Keyed so a row's field state (focus, cursor) stays with its set when a set above is removed.
             key(set.key) {
@@ -173,7 +171,7 @@ private fun EditSetRowContent(
             ExerciseType.WEIGHT_REPS, ExerciseType.BODYWEIGHT_REPS -> {
                 SetValueField(
                     value = set.input.weight,
-                    onValueChange = { onEvent(SetValueChanged(set.key, SetField.WEIGHT, it)) },
+                    onValueChange = { onEvent(SetValueChanged(set.key, SetInputField.WEIGHT, it)) },
                     placeholder = null,
                     isError = SetField.WEIGHT in missingFields,
                     label = weightFieldLabel(type, number),
@@ -182,7 +180,7 @@ private fun EditSetRowContent(
                 )
                 SetValueField(
                     value = set.input.reps,
-                    onValueChange = { onEvent(SetValueChanged(set.key, SetField.REPS, it)) },
+                    onValueChange = { onEvent(SetValueChanged(set.key, SetInputField.REPS, it)) },
                     placeholder = null,
                     isError = SetField.REPS in missingFields,
                     label = stringResource(R.string.workout_field_reps, number),
@@ -191,14 +189,14 @@ private fun EditSetRowContent(
                 )
             }
 
-            ExerciseType.DURATION -> SetValueField(
-                value = set.input.duration,
-                onValueChange = { onEvent(SetValueChanged(set.key, SetField.DURATION, it)) },
-                placeholder = null,
+            ExerciseType.DURATION -> DurationFields(
+                input = set.input,
+                onMinutesChange = { onEvent(SetValueChanged(set.key, SetInputField.DURATION_MINUTES, it)) },
+                onSecondsChange = { onEvent(SetValueChanged(set.key, SetInputField.DURATION_SECONDS, it)) },
+                hintSec = null,
                 isError = SetField.DURATION in missingFields,
-                label = stringResource(R.string.workout_field_duration, number),
-                keyboardType = KeyboardType.Number,
-                modifier = Modifier.weight(1f),
+                setNumber = number,
+                fieldModifier = Modifier.weight(1f),
             )
         }
         IconButton(onClick = { onEvent(DeleteSetClicked(set.key)) }, modifier = Modifier.size(DeleteSetWidth)) {

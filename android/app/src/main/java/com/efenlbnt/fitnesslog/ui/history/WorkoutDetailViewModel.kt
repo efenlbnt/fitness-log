@@ -24,6 +24,7 @@ import com.efenlbnt.fitnesslog.domain.usecase.SaveEditedWorkoutUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.SaveWorkoutAsRoutineUseCase
 import com.efenlbnt.fitnesslog.ui.components.AppLocale
 import com.efenlbnt.fitnesslog.ui.components.SetInput
+import com.efenlbnt.fitnesslog.ui.components.SetInputField
 import com.efenlbnt.fitnesslog.ui.components.WeightInputFormat
 import com.efenlbnt.fitnesslog.ui.components.formatWeight
 import com.efenlbnt.fitnesslog.ui.components.parseDurationSec
@@ -32,6 +33,7 @@ import com.efenlbnt.fitnesslog.ui.components.parseWeightKg
 import com.efenlbnt.fitnesslog.ui.components.runWrite
 import com.efenlbnt.fitnesslog.ui.components.toInput
 import com.efenlbnt.fitnesslog.ui.components.validateRoutineName
+import com.efenlbnt.fitnesslog.ui.components.with
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.AddSetClicked
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.CancelEditClicked
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.DeleteSetClicked
@@ -237,32 +239,22 @@ class WorkoutDetailViewModel internal constructor(
         initialEdit = initialEdit.copy(rows = initialEdit.rows.map { row -> row.rewrite { storedSets[it]?.weightKg } })
     }
 
-    private fun changeSetValue(setKey: Long, field: SetField, text: String) {
+    private fun changeSetValue(setKey: Long, field: SetInputField, text: String) {
         val index = rows.indexOfFirst { row -> row.sets.any { it.key == setKey } }
         if (index < 0) return
-        if (field == SetField.WEIGHT) {
+        if (field == SetInputField.WEIGHT) {
             val storedKg = editBase?.exercises?.flatMap { it.sets }?.find { it.id == setKey }?.weightKg
             weightKgByKey[setKey] = editedWeightKg(text, storedKg, editFormat)
         }
         rows[index] = rows[index].let { row ->
             row.copy(
                 sets = row.sets.map { set ->
-                    if (set.key != setKey) {
-                        set
-                    } else {
-                        set.copy(
-                            input = when (field) {
-                                SetField.WEIGHT -> set.input.copy(weight = text)
-                                SetField.REPS -> set.input.copy(reps = text)
-                                SetField.DURATION -> set.input.copy(duration = text)
-                            },
-                        )
-                    }
+                    if (set.key != setKey) set else set.copy(input = set.input.with(field, text))
                 },
             )
         }
         updateMissingFields { missing ->
-            val remaining = missing[setKey].orEmpty() - field
+            val remaining = missing[setKey].orEmpty() - field.setField
             if (remaining.isEmpty()) missing - setKey else missing + (setKey to remaining)
         }
     }
@@ -422,7 +414,7 @@ class WorkoutDetailViewModel internal constructor(
  */
 private fun SetInput.applyTo(set: WorkoutSet, type: ExerciseType, weightKg: Double?): WorkoutSet = when (type) {
     ExerciseType.WEIGHT_REPS, ExerciseType.BODYWEIGHT_REPS -> set.copy(weightKg = weightKg, reps = parseReps(reps))
-    ExerciseType.DURATION -> set.copy(durationSec = parseDurationSec(duration))
+    ExerciseType.DURATION -> set.copy(durationSec = parseDurationSec(durationMinutes, durationSeconds))
 }
 
 /**

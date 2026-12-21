@@ -21,13 +21,16 @@ import com.efenlbnt.fitnesslog.domain.usecase.FinishWorkoutUseCase
 import com.efenlbnt.fitnesslog.domain.usecase.ObserveActiveWorkoutUseCase
 import com.efenlbnt.fitnesslog.ui.components.AppLocale
 import com.efenlbnt.fitnesslog.ui.components.SetInput
+import com.efenlbnt.fitnesslog.ui.components.SetInputField
 import com.efenlbnt.fitnesslog.ui.components.WeightInputFormat
 import com.efenlbnt.fitnesslog.ui.components.formatWeight
+import com.efenlbnt.fitnesslog.ui.components.isDurationEmpty
 import com.efenlbnt.fitnesslog.ui.components.parseDurationSec
 import com.efenlbnt.fitnesslog.ui.components.parseReps
 import com.efenlbnt.fitnesslog.ui.components.parseWeightKg
 import com.efenlbnt.fitnesslog.ui.components.runWrite
 import com.efenlbnt.fitnesslog.ui.components.toInput
+import com.efenlbnt.fitnesslog.ui.components.with
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.AddSetClicked
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.DeleteSetClicked
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.DialogDismissed
@@ -236,23 +239,23 @@ class ActiveWorkoutViewModel internal constructor(
         }
     }
 
-    private fun changeInput(setId: Long, field: SetField, text: String) {
+    private fun changeInput(setId: Long, inputField: SetInputField, text: String) {
         val stored = sets[setId] ?: return
         val type = current?.locate(setId)?.first?.exercise?.type ?: return
-        val input = inputs[setId] ?: SetInput()
-        inputs[setId] = when (field) {
-            SetField.WEIGHT -> input.copy(weight = text)
-            SetField.REPS -> input.copy(reps = text)
-            SetField.DURATION -> input.copy(duration = text)
-        }
+        val input = (inputs[setId] ?: SetInput()).with(inputField, text)
+        inputs[setId] = input
+        val field = inputField.setField
         missingFields.update { missing ->
             val remaining = missing[setId].orEmpty() - field
             if (remaining.isEmpty()) missing - setId else missing + (setId to remaining)
         }
         val updated = when (field) {
             SetField.WEIGHT -> stored.copy(weightKg = parseWeightKg(text, weightFormat.value.unit))
+
             SetField.REPS -> stored.copy(reps = parseReps(text))
-            SetField.DURATION -> stored.copy(durationSec = parseDurationSec(text))
+
+            SetField.DURATION ->
+                stored.copy(durationSec = parseDurationSec(input.durationMinutes, input.durationSeconds))
         }
         val clearedRequired = field in type.requiredFields() && updated.valueOf(field) == null
         save(if (clearedRequired) updated.copy(completed = false) else updated)
@@ -268,12 +271,17 @@ class ActiveWorkoutViewModel internal constructor(
      *
      * A set can be ticked after finishing or discarding was confirmed but before the workout has left the screen.
      * Its write then runs after the workout has ended and is dropped, so the rest timer is not started again.
+     *
+     * The hint stands in for a duration only while both of its fields are empty: with a text in either, the empty
+     * one is 0, and a total of 0 is a missing duration.
      */
     private fun complete(set: WorkoutSet) {
         val active = current ?: return
         val (workoutExercise, index) = active.locate(set.id) ?: return
-        val hint = active.hintFor(workoutExercise, index)
-        when (val result = completeSet.prepare(set, workoutExercise.exercise.type, hint)) {
+        val type = workoutExercise.exercise.type
+        val typedDuration = type == ExerciseType.DURATION && inputs[set.id]?.isDurationEmpty == false
+        val hint = if (typedDuration) null else active.hintFor(workoutExercise, index)
+        when (val result = completeSet.prepare(set, type, hint)) {
             is CompleteSetResult.Completed -> {
                 sets[set.id] = result.set
                 inputs[set.id] = result.set.toInput(weightFormat.value)

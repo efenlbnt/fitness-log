@@ -1,6 +1,6 @@
 package com.efenlbnt.fitnesslog.ui.history
 
-import com.efenlbnt.fitnesslog.domain.model.SetField
+import com.efenlbnt.fitnesslog.ui.components.SetInputField
 
 /**
  * User actions on the workout detail screen. Deleting is a navigation result, not an event: see
@@ -16,8 +16,11 @@ sealed interface WorkoutDetailUiEvent {
     /** Cut off at [WORKOUT_NOTE_MAX_LENGTH]; an empty note is saved as no note. */
     data class NoteChanged(val text: String) : WorkoutDetailUiEvent
 
-    /** The text of a set field changed; it is only parsed when saving. Clears the field's missing-value error. */
-    data class SetValueChanged(val setKey: Long, val field: SetField, val text: String) : WorkoutDetailUiEvent
+    /**
+     * The text of a set field changed; it is only parsed when saving. Clears the missing-value error of the field's
+     * value (of both duration fields).
+     */
+    data class SetValueChanged(val setKey: Long, val field: SetInputField, val text: String) : WorkoutDetailUiEvent
 
     /** Appends an empty set to the exercise. */
     data class AddSetClicked(val workoutExerciseId: Long) : WorkoutDetailUiEvent
