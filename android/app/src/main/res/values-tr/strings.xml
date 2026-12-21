@@ -92,13 +92,15 @@
     <string name="workout_column_set">Set</string>
     <string name="workout_column_previous">Önceki</string>
     <string name="workout_column_reps">Tekrar</string>
-    <string name="workout_column_duration">Süre (sn)</string>
+    <string name="workout_column_minutes">dk</string>
+    <string name="workout_column_seconds">sn</string>
     <string name="workout_add_set">Set ekle</string>
     <string name="workout_set_options">Set %1$d seçenekleri</string>
     <string name="workout_delete_set">Seti sil</string>
     <string name="workout_complete_set">Set %1$d tamamla</string>
     <string name="workout_field_reps">Set %1$d tekrar</string>
-    <string name="workout_field_duration">Set %1$d süre</string>
+    <string name="workout_field_duration_minutes">Set %1$d dakika</string>
+    <string name="workout_field_duration_seconds">Set %1$d saniye</string>
     <string name="workout_field_required">Gerekli</string>
     <plurals name="workout_previous_reps">
         <item quantity="one">%1$d tekrar</item>

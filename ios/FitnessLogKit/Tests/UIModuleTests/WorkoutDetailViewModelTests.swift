@@ -191,7 +191,8 @@ struct WorkoutDetailViewModelTests {
         let original = try #require(try await stored(id))
         let edit = try startEditing(viewModel)
         viewModel.onEvent(.addSetTapped(workoutExerciseId: edit.exercises[0].id))
-        viewModel.onEvent(.setTextChanged(setId: edit.exercises[1].sets[0].id, field: .duration, text: ""))
+        viewModel.onEvent(.setTextChanged(setId: edit.exercises[1].sets[0].id, field: .minutes, text: ""))
+        viewModel.onEvent(.setTextChanged(setId: edit.exercises[1].sets[0].id, field: .seconds, text: ""))
 
         viewModel.onEvent(.saveTapped)
         await viewModel.lastTask?.value

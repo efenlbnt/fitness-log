@@ -94,13 +94,15 @@
     <string name="workout_column_set">Set</string>
     <string name="workout_column_previous">Previous</string>
     <string name="workout_column_reps">Reps</string>
-    <string name="workout_column_duration">Time (s)</string>
+    <string name="workout_column_minutes">min</string>
+    <string name="workout_column_seconds">sec</string>
     <string name="workout_add_set">Add set</string>
     <string name="workout_set_options">Set %1$d options</string>
     <string name="workout_delete_set">Delete set</string>
     <string name="workout_complete_set">Complete set %1$d</string>
     <string name="workout_field_reps">Set %1$d reps</string>
-    <string name="workout_field_duration">Set %1$d time</string>
+    <string name="workout_field_duration_minutes">Set %1$d minutes</string>
+    <string name="workout_field_duration_seconds">Set %1$d seconds</string>
     <string name="workout_field_required">Required</string>
     <string name="workout_previous_none" translatable="false">—</string>
     <plurals name="workout_previous_reps">

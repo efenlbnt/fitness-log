@@ -25,22 +25,27 @@ public enum SetInputFormat {
         return reps
     }
 
-    /// Saniye ("90") veya dakika:saniye ("1:30"; saniye iki hane, 00–59) olarak verilen pozitif süreyi saniye
-    /// olarak ayrıştırır; aksi halde `nil`.
-    public static func parseDurationSec(_ text: String) -> Int? {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let seconds: Int?
-        if trimmed.wholeMatch(of: /[0-9]+/) != nil {
-            seconds = Int(trimmed)
-        } else if let match = trimmed.wholeMatch(of: /([0-9]+):([0-5][0-9])/), let minutes = Int(match.1),
-            let secs = Int(match.2)
-        {
-            seconds = minutes * secondsPerMinute + secs
-        } else {
-            seconds = nil
-        }
-        guard let seconds, seconds > 0 else { return nil }
-        return seconds
+    /// Dakika ve saniye alanlarının metnini (yalnız rakam) saniye olarak ayrıştırır: `dakika × 60 + saniye`; boş
+    /// alan 0 sayılır, saniye 59'u aşabilir ("" + "90" → 90). İkisi de boşsa, toplam 0 ise ya da metin rakam
+    /// dışı karakter içeriyorsa `nil`.
+    public static func parseDurationSec(minutes: String, seconds: String) -> Int? {
+        guard !(minutes.isEmpty && seconds.isEmpty), let mins = durationPart(minutes), let secs = durationPart(seconds)
+        else { return nil }
+        let (minuteSeconds, multiplyOverflow) = mins.multipliedReportingOverflow(by: secondsPerMinute)
+        let (total, addOverflow) = minuteSeconds.addingReportingOverflow(secs)
+        guard !multiplyOverflow, !addOverflow, total > 0 else { return nil }
+        return total
+    }
+
+    private static func durationPart(_ text: String) -> Int? {
+        text.wholeMatch(of: /[0-9]*/) == nil ? nil : (text.isEmpty ? 0 : Int(text))
+    }
+
+    /// Sürenin dakika ve saniye alanlarında gösterilecek metni: 90 → "1" / "30". Dakika 0 ise dakika boştur;
+    /// saniye her zaman doludur (120 → "2" / "0").
+    public static func durationParts(_ seconds: Int) -> (minutes: String, seconds: String) {
+        let minutes = seconds / secondsPerMinute
+        return (minutes == 0 ? "" : "\(minutes)", "\(seconds % secondsPerMinute)")
     }
 
     /// `unit` biriminde, en fazla 2 ondalıklı, gereksiz ondalıksız ağırlık; ondalık ayırıcı `locale`'inki: "80",

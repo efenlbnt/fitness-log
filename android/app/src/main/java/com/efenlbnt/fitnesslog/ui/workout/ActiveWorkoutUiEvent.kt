@@ -1,29 +1,36 @@
 package com.efenlbnt.fitnesslog.ui.workout
 
-import com.efenlbnt.fitnesslog.domain.model.SetField
+import com.efenlbnt.fitnesslog.ui.components.SetInputField
 
 /** User actions on the workout in progress. */
 sealed interface ActiveWorkoutUiEvent {
     /** Exercises chosen in the exercise picker, in the order they should be appended. */
     data class ExercisesPicked(val exerciseIds: List<Long>) : ActiveWorkoutUiEvent
 
-    /** The text of a set field changed; it is parsed and saved right away (`null` if it cannot be parsed). */
+    /**
+     * The text of a set field changed; its value is parsed and saved right away (`null` if it cannot be parsed).
+     * The two duration fields are parsed together.
+     */
     sealed interface SetValueChanged : ActiveWorkoutUiEvent {
         val setId: Long
         val text: String
-        val field: SetField
+        val field: SetInputField
     }
 
     data class WeightChanged(override val setId: Long, override val text: String) : SetValueChanged {
-        override val field get() = SetField.WEIGHT
+        override val field get() = SetInputField.WEIGHT
     }
 
     data class RepsChanged(override val setId: Long, override val text: String) : SetValueChanged {
-        override val field get() = SetField.REPS
+        override val field get() = SetInputField.REPS
     }
 
-    data class DurationChanged(override val setId: Long, override val text: String) : SetValueChanged {
-        override val field get() = SetField.DURATION
+    data class DurationMinutesChanged(override val setId: Long, override val text: String) : SetValueChanged {
+        override val field get() = SetInputField.DURATION_MINUTES
+    }
+
+    data class DurationSecondsChanged(override val setId: Long, override val text: String) : SetValueChanged {
+        override val field get() = SetInputField.DURATION_SECONDS
     }
 
     /** Completes the set (filling empty fields from its hint) or, if it is completed, un-completes it. */

@@ -320,7 +320,7 @@ private val previewEditRows = listOf(
         workoutExerciseId = 3,
         name = "Plank",
         type = ExerciseType.DURATION,
-        sets = listOf(EditSetRow(key = 6, input = SetInput(duration = "90"))),
+        sets = listOf(EditSetRow(key = 6, input = SetInput(durationMinutes = "1", durationSeconds = "30"))),
     ),
 )
 

@@ -20,6 +20,7 @@ import com.efenlbnt.fitnesslog.fake.FakeWorkoutRepository
 import com.efenlbnt.fitnesslog.testutil.MainDispatcherRule
 import com.efenlbnt.fitnesslog.ui.components.RoutineNameError
 import com.efenlbnt.fitnesslog.ui.components.SetInput
+import com.efenlbnt.fitnesslog.ui.components.SetInputField
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.AddSetClicked
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.CancelEditClicked
 import com.efenlbnt.fitnesslog.ui.history.WorkoutDetailUiEvent.DeleteSetClicked
@@ -208,7 +209,13 @@ class WorkoutDetailViewModelTest {
                         EditSetRow(key = 101, input = SetInput(weight = "62,5", reps = "6")),
                     ),
                 ),
-                EditExerciseRow(11, "Plank", ExerciseType.DURATION, listOf(EditSetRow(110, SetInput(duration = "60")))),
+                EditExerciseRow(
+                    11,
+                    "Plank",
+                    ExerciseType.DURATION,
+                    // 60 s: a full minute still shows its 0 seconds.
+                    listOf(EditSetRow(110, SetInput(durationMinutes = "1", durationSeconds = "0"))),
+                ),
                 EditExerciseRow(
                     12,
                     "Pull-up",
@@ -227,13 +234,13 @@ class WorkoutDetailViewModelTest {
 
         viewModel.onEvent(NameChanged("  Leg Day  "))
         viewModel.onEvent(NoteChanged(""))
-        viewModel.onEvent(SetValueChanged(100, SetField.WEIGHT, "65,5"))
+        viewModel.onEvent(SetValueChanged(100, SetInputField.WEIGHT, "65,5"))
         viewModel.onEvent(DeleteSetClicked(101))
         viewModel.onEvent(RemoveExerciseClicked(11))
         viewModel.onEvent(AddSetClicked(12))
         val addedKey = viewModel.exercises.last().sets.last().key
-        viewModel.onEvent(SetValueChanged(addedKey, SetField.WEIGHT, "2,5"))
-        viewModel.onEvent(SetValueChanged(addedKey, SetField.REPS, "8"))
+        viewModel.onEvent(SetValueChanged(addedKey, SetInputField.WEIGHT, "2,5"))
+        viewModel.onEvent(SetValueChanged(addedKey, SetInputField.REPS, "8"))
         viewModel.onEvent(SaveClicked)
 
         assertEquals(
@@ -268,8 +275,8 @@ class WorkoutDetailViewModelTest {
 
         viewModel.onEvent(AddSetClicked(10))
         val addedKey = viewModel.exercises.first().sets.last().key
-        viewModel.onEvent(SetValueChanged(110, SetField.DURATION, ""))
-        viewModel.onEvent(SetValueChanged(120, SetField.REPS, "0"))
+        viewModel.onEvent(SetValueChanged(110, SetInputField.DURATION_MINUTES, ""))
+        viewModel.onEvent(SetValueChanged(120, SetInputField.REPS, "0"))
         viewModel.onEvent(SaveClicked)
 
         assertEquals(
@@ -285,7 +292,7 @@ class WorkoutDetailViewModelTest {
         assertEquals(pushDay, stored())
 
         // Editing a field clears its error; removing a set or an exercise clears the errors of its sets.
-        viewModel.onEvent(SetValueChanged(addedKey, SetField.WEIGHT, "50"))
+        viewModel.onEvent(SetValueChanged(addedKey, SetInputField.WEIGHT, "50"))
         assertEquals(setOf(SetField.REPS), edit?.missingFields?.get(addedKey))
         viewModel.onEvent(DeleteSetClicked(addedKey))
         viewModel.onEvent(RemoveExerciseClicked(11))
@@ -293,6 +300,58 @@ class WorkoutDetailViewModelTest {
 
         viewModel.onEvent(MessageShown)
         assertNull(loaded.message)
+    }
+
+    @Test
+    fun editedDuration_isSavedAsMinutesTimesSixtyPlusSeconds() = runTest {
+        createViewModel()
+        viewModel.onEvent(EditClicked)
+
+        viewModel.onEvent(SetValueChanged(110, SetInputField.DURATION_MINUTES, "2"))
+        viewModel.onEvent(SetValueChanged(110, SetInputField.DURATION_SECONDS, "75"))
+        viewModel.onEvent(SaveClicked)
+
+        assertEquals(195, stored()!!.exercises[1].sets.single().durationSec)
+        assertNull(edit)
+
+        // Opening the editor again shows the saved value normalized.
+        viewModel.onEvent(EditClicked)
+        assertEquals(
+            SetInput(durationMinutes = "3", durationSeconds = "15"),
+            viewModel.exercises[1].sets.single().input,
+        )
+    }
+
+    @Test
+    fun editedDuration_withAnEmptyFieldCountsItAsZero_andBelowOneMinuteOpensWithEmptyMinutes() = runTest {
+        createViewModel()
+        viewModel.onEvent(EditClicked)
+
+        viewModel.onEvent(SetValueChanged(110, SetInputField.DURATION_MINUTES, ""))
+        viewModel.onEvent(SetValueChanged(110, SetInputField.DURATION_SECONDS, "45"))
+        viewModel.onEvent(SaveClicked)
+
+        assertEquals(45, stored()!!.exercises[1].sets.single().durationSec)
+        viewModel.onEvent(EditClicked)
+        assertEquals(SetInput(durationSeconds = "45"), viewModel.exercises[1].sets.single().input)
+    }
+
+    @Test
+    fun saveWithADurationOfZeroInTotal_marksItAndSavesNothing() = runTest {
+        createViewModel()
+        viewModel.onEvent(EditClicked)
+
+        // Stored as 60 s, shown as "1" / "0": without the minute the total is 0.
+        viewModel.onEvent(SetValueChanged(110, SetInputField.DURATION_MINUTES, ""))
+        viewModel.onEvent(SaveClicked)
+
+        assertEquals(mapOf(110L to setOf(SetField.DURATION)), edit?.missingFields)
+        assertEquals(WorkoutDetailMessage.MISSING_VALUES, loaded.message)
+        assertEquals(pushDay, stored())
+
+        // Editing either field clears the mark of both.
+        viewModel.onEvent(SetValueChanged(110, SetInputField.DURATION_SECONDS, "30"))
+        assertEquals(emptyMap<Long, Set<SetField>>(), edit?.missingFields)
     }
 
     @Test
@@ -328,8 +387,8 @@ class WorkoutDetailViewModelTest {
         // Changed and changed back.
         viewModel.onEvent(NameChanged("Other"))
         viewModel.onEvent(NameChanged("Push Day"))
-        viewModel.onEvent(SetValueChanged(100, SetField.WEIGHT, "61"))
-        viewModel.onEvent(SetValueChanged(100, SetField.WEIGHT, "60"))
+        viewModel.onEvent(SetValueChanged(100, SetInputField.WEIGHT, "61"))
+        viewModel.onEvent(SetValueChanged(100, SetInputField.WEIGHT, "60"))
         viewModel.onEvent(SaveClicked)
 
         assertNull(edit)
@@ -377,7 +436,7 @@ class WorkoutDetailViewModelTest {
         viewModel.onEvent(EditClicked)
         assertEquals(listOf("132,28", "137,79"), viewModel.exercises[0].sets.map { it.input.weight })
 
-        viewModel.onEvent(SetValueChanged(100, SetField.REPS, "9"))
+        viewModel.onEvent(SetValueChanged(100, SetInputField.REPS, "9"))
         viewModel.onEvent(SaveClicked)
 
         val benchSets = stored()!!.exercises[0].sets
@@ -390,7 +449,7 @@ class WorkoutDetailViewModelTest {
         createViewModel()
         viewModel.onEvent(EditClicked)
 
-        viewModel.onEvent(SetValueChanged(100, SetField.WEIGHT, "135"))
+        viewModel.onEvent(SetValueChanged(100, SetInputField.WEIGHT, "135"))
         viewModel.onEvent(SaveClicked)
         viewModel.onEvent(EditClicked)
 
@@ -427,7 +486,7 @@ class WorkoutDetailViewModelTest {
     fun changingTheUnitWhileEditing_convertsATypedWeight() = runTest {
         createViewModel()
         viewModel.onEvent(EditClicked)
-        viewModel.onEvent(SetValueChanged(101, SetField.WEIGHT, "70"))
+        viewModel.onEvent(SetValueChanged(101, SetInputField.WEIGHT, "70"))
 
         settings.setWeightUnit(WeightUnit.LB)
 
@@ -440,7 +499,7 @@ class WorkoutDetailViewModelTest {
         settings.setWeightUnit(WeightUnit.LB)
         createViewModel()
         viewModel.onEvent(EditClicked)
-        viewModel.onEvent(SetValueChanged(101, SetField.WEIGHT, "135"))
+        viewModel.onEvent(SetValueChanged(101, SetInputField.WEIGHT, "135"))
 
         settings.setWeightUnit(WeightUnit.KG)
         assertEquals("61,23", viewModel.exercises[0].sets[1].input.weight)

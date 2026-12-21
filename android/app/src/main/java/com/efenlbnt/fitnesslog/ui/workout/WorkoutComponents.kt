@@ -46,6 +46,7 @@ import com.efenlbnt.fitnesslog.domain.model.ExerciseType
 import com.efenlbnt.fitnesslog.domain.model.SetField
 import com.efenlbnt.fitnesslog.domain.model.WeightUnit
 import com.efenlbnt.fitnesslog.domain.model.WorkoutSet
+import com.efenlbnt.fitnesslog.ui.components.DurationFields
 import com.efenlbnt.fitnesslog.ui.components.ExerciseMenu
 import com.efenlbnt.fitnesslog.ui.components.HeaderCell
 import com.efenlbnt.fitnesslog.ui.components.LocalWeightUnit
@@ -59,7 +60,8 @@ import com.efenlbnt.fitnesslog.ui.components.weightFieldLabel
 import com.efenlbnt.fitnesslog.ui.components.weightText
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.AddSetClicked
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.DeleteSetClicked
-import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.DurationChanged
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.DurationMinutesChanged
+import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.DurationSecondsChanged
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.RemoveExerciseClicked
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.RepsChanged
 import com.efenlbnt.fitnesslog.ui.workout.ActiveWorkoutUiEvent.SetCheckToggled
@@ -69,7 +71,6 @@ import java.util.Locale
 /** Column widths of the set table; the "Previous" column takes the remaining space. */
 private val SetNumberWidth = 48.dp
 private val FieldWidth = 64.dp
-private val DurationFieldWidth = FieldWidth * 2 + 8.dp
 private val CheckWidth = 48.dp
 
 private const val COMPLETED_ROW_ALPHA = 0.5f
@@ -132,10 +133,16 @@ private fun SetTableHeader(type: ExerciseType) {
                 HeaderCell(text = stringResource(R.string.workout_column_reps), modifier = Modifier.width(FieldWidth))
             }
 
-            ExerciseType.DURATION -> HeaderCell(
-                text = stringResource(R.string.workout_column_duration),
-                modifier = Modifier.width(DurationFieldWidth),
-            )
+            ExerciseType.DURATION -> {
+                HeaderCell(
+                    text = stringResource(R.string.workout_column_minutes),
+                    modifier = Modifier.width(FieldWidth),
+                )
+                HeaderCell(
+                    text = stringResource(R.string.workout_column_seconds),
+                    modifier = Modifier.width(FieldWidth),
+                )
+            }
         }
         Box(modifier = Modifier.width(CheckWidth))
     }
@@ -188,14 +195,14 @@ private fun SetRow(
                 )
             }
 
-            ExerciseType.DURATION -> SetValueField(
-                value = input.duration,
-                onValueChange = { onEvent(DurationChanged(set.setId, it)) },
-                placeholder = set.hint?.durationSec?.toString(),
+            ExerciseType.DURATION -> DurationFields(
+                input = input,
+                onMinutesChange = { onEvent(DurationMinutesChanged(set.setId, it)) },
+                onSecondsChange = { onEvent(DurationSecondsChanged(set.setId, it)) },
+                hintSec = set.hint?.durationSec,
                 isError = SetField.DURATION in set.missingFields,
-                label = stringResource(R.string.workout_field_duration, set.number),
-                keyboardType = KeyboardType.Number,
-                modifier = Modifier.width(DurationFieldWidth),
+                setNumber = set.number,
+                fieldModifier = Modifier.width(FieldWidth),
             )
         }
         FilledIconToggleButton(

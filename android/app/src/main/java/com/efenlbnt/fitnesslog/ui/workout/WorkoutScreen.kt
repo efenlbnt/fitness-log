@@ -291,7 +291,7 @@ private val previewExercises = listOf(
 private val previewInputs = mapOf(
     1L to SetInput(weight = "82.5", reps = "8"),
     2L to SetInput(weight = "82.5"),
-    6L to SetInput(duration = "75"),
+    6L to SetInput(durationMinutes = "1", durationSeconds = "15"),
 )
 
 /** [WorkoutScreen] with no-op callbacks, for previews. */

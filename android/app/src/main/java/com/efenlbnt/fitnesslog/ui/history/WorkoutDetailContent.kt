@@ -1,6 +1,5 @@
 package com.efenlbnt.fitnesslog.ui.history
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -157,7 +156,7 @@ private fun DetailExerciseCard(exercise: DetailExerciseUi) {
                 )
             }
         }
-        SetTableHeader(type = exercise.type, durationLabel = R.string.workout_detail_column_duration)
+        SetTableHeader(type = exercise.type)
         exercise.sets.forEachIndexed { index, set ->
             DetailSetRow(number = index + 1, set = set, type = exercise.type)
         }
@@ -166,11 +165,12 @@ private fun DetailExerciseCard(exercise: DetailExerciseUi) {
 }
 
 /**
- * Header of a set table: "Set", then "kg"/"+kg" (or lb) and "Reps" or the duration column, then [trailingWidth] of
- * empty space for row actions.
+ * Header of a set table: "Set", then "kg"/"+kg" (or lb) and "Reps" or the duration (one column, or with
+ * [splitDuration] the minutes and seconds columns of the editor), then [trailingWidth] of empty space for row
+ * actions.
  */
 @Composable
-internal fun SetTableHeader(type: ExerciseType, @StringRes durationLabel: Int, trailingWidth: Dp = 0.dp) {
+internal fun SetTableHeader(type: ExerciseType, splitDuration: Boolean = false, trailingWidth: Dp = 0.dp) {
     SetTableRow {
         HeaderCell(
             text = stringResource(R.string.workout_column_set),
@@ -182,7 +182,15 @@ internal fun SetTableHeader(type: ExerciseType, @StringRes durationLabel: Int, t
                 HeaderCell(text = stringResource(R.string.workout_column_reps), modifier = Modifier.weight(1f))
             }
 
-            ExerciseType.DURATION -> HeaderCell(text = stringResource(durationLabel), modifier = Modifier.weight(1f))
+            ExerciseType.DURATION -> if (splitDuration) {
+                HeaderCell(text = stringResource(R.string.workout_column_minutes), modifier = Modifier.weight(1f))
+                HeaderCell(text = stringResource(R.string.workout_column_seconds), modifier = Modifier.weight(1f))
+            } else {
+                HeaderCell(
+                    text = stringResource(R.string.workout_detail_column_duration),
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
         if (trailingWidth > 0.dp) Spacer(modifier = Modifier.width(trailingWidth))
     }

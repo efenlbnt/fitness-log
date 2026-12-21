@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Timed exercises take their duration as minutes and seconds in two fields instead of seconds only; seconds
+  above 59 are accepted and shown normalized once the set is completed.
+
 ### Fixed
 
 - Ticking a set right after confirming Finish or Discard no longer restarts the rest timer for a workout that
