@@ -2815,19 +2815,19 @@
         }
       }
     },
-    "set.column.duration" : {
+    "set.column.minutes" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Time (s)"
+            "value" : "min"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Süre (sn)"
+            "value" : "dk"
           }
         }
       }
@@ -2862,6 +2862,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tekrar"
+          }
+        }
+      }
+    },
+    "set.column.seconds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sec"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sn"
           }
         }
       }
@@ -2934,19 +2951,19 @@
         }
       }
     },
-    "set.field.duration %lld" : {
+    "set.field.minutes %lld" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Set %lld time in seconds"
+            "value" : "Set %lld minutes"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Set %lld süre, saniye"
+            "value" : "Set %lld dakika"
           }
         }
       }
@@ -2981,6 +2998,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gerekli"
+          }
+        }
+      }
+    },
+    "set.field.seconds %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set %lld seconds"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set %lld saniye"
           }
         }
       }

@@ -132,7 +132,7 @@ final class WorkoutDetailViewModel {
         case .setTextChanged(let setId, let field, let text):
             inputs[setId, default: SetInputText()][field] = text
             if field == .weight { editedWeightsKg[setId] = weightKg(text, stored: storedWeightKg(setId: setId)) }
-            updateSet(setId) { $0.missingFields.remove(field) }
+            updateSet(setId) { $0.missingFields.remove(field.field) }
         case .addSetTapped(let workoutExerciseId):
             guard let index = edit?.exercises.firstIndex(where: { $0.id == workoutExerciseId }) else { return }
             edit?.exercises[index].sets.append(EditSetUi(id: nextAddedSetId))
@@ -293,7 +293,7 @@ extension WorkoutDetailViewModel {
                     set.weightKg = editedWeightsKg[setRow.id]
                     set.reps = SetInputFormat.parseReps(text.reps)
                 case .duration:
-                    set.durationSec = SetInputFormat.parseDurationSec(text.duration)
+                    set.durationSec = text.durationSec
                 }
                 return set
             }

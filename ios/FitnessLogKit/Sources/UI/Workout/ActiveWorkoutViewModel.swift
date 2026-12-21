@@ -92,7 +92,7 @@ final class ActiveWorkoutViewModel {
 
     private func onSetTableEvent(_ event: ActiveWorkoutUiEvent) {
         switch event {
-        case .setTextChanged(let setId, let field, let text): changeText(setId: setId, field: field, text: text)
+        case .setTextChanged(let setId, let field, let text): changeText(setId: setId, part: field, text: text)
         case .completeTapped(let setId): toggleCompleted(setId: setId)
         case .addSetTapped(let workoutExerciseId):
             write { [repository] in _ = try await repository.addSet(workoutExerciseId: workoutExerciseId, set: .empty) }
@@ -156,11 +156,14 @@ final class ActiveWorkoutViewModel {
         return active
     }
 
-    private func changeText(setId: Int64, field: SetField, text: String) {
+    private func changeText(setId: Int64, part: SetInputPart, text: String) {
         guard let stored = sets[setId], let (workoutExercise, _) = current?.locate(setId: setId) else { return }
-        inputs[setId, default: SetInputText()][field] = text
+        var input = inputs[setId] ?? SetInputText()
+        input[part] = text
+        inputs[setId] = input
+        let field = part.field
         missingFields[setId]?.remove(field)
-        var updated = stored.with(field, parsedFrom: text, unit: weightUnit)
+        var updated = stored.with(field, parsedFrom: input, unit: weightUnit)
         // Zorunlu bir alan boşaltılınca set artık tamamlanmış sayılamaz.
         if updated.missingFields(for: workoutExercise.exercise.type).contains(field) { updated.completed = false }
         save(updated)

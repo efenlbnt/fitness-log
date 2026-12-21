@@ -26,15 +26,31 @@ struct SetInputFormatTests {
         #expect(SetInputFormat.parseReps(text) == nil)
     }
 
-    @Test func parseDurationAcceptsSecondsOrMinutesColonSeconds() {
-        #expect(SetInputFormat.parseDurationSec("90") == 90)
-        #expect(SetInputFormat.parseDurationSec("1:30") == 90)
-        #expect(SetInputFormat.parseDurationSec("0:45") == 45)
+    /// Spec §5 "Süre girişi": `durationSec = dakika × 60 + saniye`, boş alan 0; saniye 59'u aşabilir.
+    @Test(arguments: [
+        ("", "90", 90), ("", "45", 45), ("1", "", 60), ("1", "30", 90), ("2", "0", 120), ("1", "90", 150),
+        ("0", "45", 45), ("999", "999", 60_939), ("1000", "30", 60_030),
+    ])
+    func parseDurationAddsMinutesAndSeconds(minutes: String, seconds: String, expected: Int) {
+        #expect(SetInputFormat.parseDurationSec(minutes: minutes, seconds: seconds) == expected)
     }
 
-    @Test(arguments: ["", "0", "0:00", "1:60", "1:5", "1:30:00", "abc"])
-    func parseDurationRejectsInvalidText(text: String) {
-        #expect(SetInputFormat.parseDurationSec(text) == nil)
+    /// İkisi de boş → değer yok; toplam 0 geçerli süre değil; rakam dışı metin geçersiz.
+    @Test(arguments: [
+        ("", ""), ("0", "0"), ("0", ""), ("", "0"), ("1:30", ""), ("", "1:30"), ("a", "5"), ("1", "-5"), (" ", "5"),
+        ("99999999999999999999", "1"), ("9223372036854775807", "1"),
+    ])
+    func parseDurationRejectsEmptyZeroAndNonDigitText(minutes: String, seconds: String) {
+        #expect(SetInputFormat.parseDurationSec(minutes: minutes, seconds: seconds) == nil)
+    }
+
+    /// Düzeltilmiş gösterim: dakika 0 ise dakika boş; saniye her zaman dolu (tam dakikada "0").
+    @Test(arguments: [(90, "1", "30"), (45, "", "45"), (120, "2", "0"), (60, "1", "0"), (605, "10", "5")])
+    func durationPartsSplitSecondsIntoMinutesAndSeconds(durationSec: Int, minutes: String, seconds: String) {
+        let parts = SetInputFormat.durationParts(durationSec)
+
+        #expect(parts.minutes == minutes)
+        #expect(parts.seconds == seconds)
     }
 
     @Test func formatWeightUsesLocaleSeparatorWithoutNeedlessDecimals() {

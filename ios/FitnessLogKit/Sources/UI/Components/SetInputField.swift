@@ -5,12 +5,12 @@ import SwiftUI
 /// vurgular.
 ///
 /// Metnin sahibi çağırandır (`text`); her geçerli düzenleme `onChange` ile hemen bildirilir. Giriş filtresi
-/// (`SetField.accepted(_:previous:)`) alanın kendi durumunda uygulanır: reddedilen düzenlemede alan geçerli metne
+/// (`SetInputPart.accepted(_:previous:)`) alanın kendi durumunda uygulanır: reddedilen düzenlemede alan geçerli metne
 /// döner.
 /// Filtre çağıranın setter'ında uygulansaydı `TextField` reddedilen metni göstermeye devam ederdi (değer
 /// değişmediği için yeniden çizilmez).
 struct SetInputField: View {
-    let field: SetField
+    let field: SetInputPart
     let text: String
     let placeholder: String?
     let isError: Bool
@@ -23,7 +23,7 @@ struct SetInputField: View {
     @FocusState private var isFocused: Bool
 
     init(
-        field: SetField,
+        field: SetInputPart,
         text: String,
         placeholder: String?,
         isError: Bool,
@@ -88,7 +88,7 @@ struct SetInputField: View {
     }
 }
 
-extension SetField {
+extension SetInputPart {
     /// Düzenleme sonrası alanda kalacak metin: geçerliyse `text`; sona ekleme ise (hızlı yazımda birkaç tuş tek
     /// değişiklik olarak gelebilir) `text`'in en uzun geçerli öneki; değilse `previous`.
     func accepted(_ text: String, previous: String) -> String {
@@ -102,7 +102,7 @@ extension SetField {
 
 extension View {
     @ViewBuilder
-    fileprivate func numericKeyboard(_ field: SetField) -> some View {
+    fileprivate func numericKeyboard(_ field: SetInputPart) -> some View {
         #if os(iOS)
             keyboardType(field == .weight ? .decimalPad : .numberPad)
         #else

@@ -40,9 +40,12 @@ struct SetTableHeader: View {
                     .frame(width: hidesPreviousAndCheck ? nil : fieldWidth).frame(
                         maxWidth: hidesPreviousAndCheck ? .infinity : nil)
             case .duration:
-                Text("set.column.duration", bundle: .module)
-                    .frame(width: hidesPreviousAndCheck ? nil : fieldWidth * 2 + SetTableLayout.spacing)
-                    .frame(maxWidth: hidesPreviousAndCheck ? .infinity : nil)
+                Text("set.column.minutes", bundle: .module)
+                    .frame(width: hidesPreviousAndCheck ? nil : fieldWidth).frame(
+                        maxWidth: hidesPreviousAndCheck ? .infinity : nil)
+                Text("set.column.seconds", bundle: .module)
+                    .frame(width: hidesPreviousAndCheck ? nil : fieldWidth).frame(
+                        maxWidth: hidesPreviousAndCheck ? .infinity : nil)
             }
             if !hidesPreviousAndCheck {
                 Color.clear.frame(width: checkWidth, height: 1)
@@ -73,9 +76,10 @@ struct SetRow: View {
     let text: SetInputText
     let missingFields: Set<SetField>
     let completed: Bool
-    /// Alan ve tik tanımlayıcılarının öneki; ör. `set.<workoutExerciseId>.<index>` → `….weight`, `….complete`.
+    /// Alan ve tik tanımlayıcılarının öneki; ör. `set.<workoutExerciseId>.<index>` → `….weight`, `….minutes`,
+    /// `….complete`.
     let identifierPrefix: String
-    let onTextChange: (SetField, String) -> Void
+    let onTextChange: (SetInputPart, String) -> Void
     let onToggleComplete: () -> Void
 
     @Environment(\.locale) private var locale
@@ -172,7 +176,7 @@ struct EditSetRow: View {
     let missingFields: Set<SetField>
     /// Alan tanımlayıcılarının öneki; ör. `editSet.<workoutExerciseId>.<index>` → `….weight`.
     let identifierPrefix: String
-    let onTextChange: (SetField, String) -> Void
+    let onTextChange: (SetInputPart, String) -> Void
 
     @ScaledMetric(relativeTo: .body) private var numberWidth = SetTableLayout.numberWidth
 
@@ -200,7 +204,7 @@ private struct SetValueFields: View {
     let identifierPrefix: String
     /// Alan genişliği; `nil` = alanlar kalan genişliği paylaşır.
     let fieldWidth: CGFloat?
-    let onTextChange: (SetField, String) -> Void
+    let onTextChange: (SetInputPart, String) -> Void
 
     @Environment(\.locale) private var locale
     @Environment(\.weightUnit) private var weightUnit
@@ -218,43 +222,49 @@ private struct SetValueFields: View {
                 .frame(width: fieldWidth)
                 .frame(maxWidth: fieldWidth == nil ? .infinity : nil)
         case .duration:
-            field(.duration, placeholder: hint?.durationSec.map(String.init))
-                .frame(width: fieldWidth.map { $0 * 2 + SetTableLayout.spacing })
+            let placeholders = text.durationPlaceholders(hint: hint)
+            field(.minutes, placeholder: placeholders?.minutes)
+                .frame(width: fieldWidth)
+                .frame(maxWidth: fieldWidth == nil ? .infinity : nil)
+            field(.seconds, placeholder: placeholders?.seconds)
+                .frame(width: fieldWidth)
                 .frame(maxWidth: fieldWidth == nil ? .infinity : nil)
         }
     }
 
-    private func field(_ field: SetField, placeholder: String?) -> some View {
+    private func field(_ field: SetInputPart, placeholder: String?) -> some View {
         SetInputField(
             field: field,
             text: text[field],
             placeholder: placeholder,
-            isError: missingFields.contains(field),
+            isError: missingFields.contains(field.field),
             label: label(for: field),
             onChange: { onTextChange(field, $0) }
         )
         .accessibilityIdentifier("\(identifierPrefix).\(field.identifier)")
     }
 
-    private func label(for field: SetField) -> Text {
+    private func label(for field: SetInputPart) -> Text {
         switch field {
         case .weight where type == .bodyweightReps:
             Text("set.field.addedWeight \(number) \(weightUnit.symbol)", bundle: .module)
         case .weight: Text("set.field.weight \(number) \(weightUnit.symbol)", bundle: .module)
         case .reps: Text("set.field.reps \(number)", bundle: .module)
-        case .duration: Text("set.field.duration \(number)", bundle: .module)
+        case .minutes: Text("set.field.minutes \(number)", bundle: .module)
+        case .seconds: Text("set.field.seconds \(number)", bundle: .module)
         }
     }
 
 }
 
-extension SetField {
+extension SetInputPart {
     /// Erişilebilirlik tanımlayıcısının son parçası.
     fileprivate var identifier: String {
         switch self {
         case .weight: "weight"
         case .reps: "reps"
-        case .duration: "duration"
+        case .minutes: "minutes"
+        case .seconds: "seconds"
         }
     }
 }
@@ -296,7 +306,16 @@ private struct CompleteSetButton: View {
             SetTableHeader(type: .duration)
             SetRow(
                 number: 1, type: .duration, previous: WorkoutSet(position: 0, durationSec: 75), hint: nil,
-                text: SetInputText(), missingFields: [.duration], completed: false, identifierPrefix: "set.2.0",
+                text: SetInputText(WorkoutSet(position: 0, durationSec: 90), unit: .kg, locale: .current),
+                missingFields: [], completed: true, identifierPrefix: "set.2.0", onTextChange: { _, _ in },
+                onToggleComplete: {})
+            SetRow(
+                number: 2, type: .duration, previous: nil, hint: WorkoutSet(position: 1, durationSec: 90),
+                text: SetInputText(), missingFields: [], completed: false, identifierPrefix: "set.2.1",
+                onTextChange: { _, _ in }, onToggleComplete: {})
+            SetRow(
+                number: 3, type: .duration, previous: nil, hint: nil, text: SetInputText(),
+                missingFields: [.duration], completed: false, identifierPrefix: "set.2.2",
                 onTextChange: { _, _ in }, onToggleComplete: {})
         }
     }
@@ -308,6 +327,12 @@ private struct CompleteSetButton: View {
                 number: 1, type: .weightReps, previous: WorkoutSet(position: 0, weightKg: 80, reps: 8), hint: nil,
                 text: SetInputText(WorkoutSet(position: 0, weightKg: 82.5, reps: 8), unit: .kg, locale: .current),
                 missingFields: [], completed: true, identifierPrefix: "set.1.0", onTextChange: { _, _ in },
+                onToggleComplete: {})
+            SetTableHeader(type: .duration)
+            SetRow(
+                number: 1, type: .duration, previous: WorkoutSet(position: 0, durationSec: 75), hint: nil,
+                text: SetInputText(WorkoutSet(position: 0, durationSec: 90), unit: .kg, locale: .current),
+                missingFields: [], completed: true, identifierPrefix: "set.2.0", onTextChange: { _, _ in },
                 onToggleComplete: {})
         }
         .dynamicTypeSize(.accessibility3)

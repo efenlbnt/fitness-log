@@ -102,7 +102,7 @@ enum WorkoutDetailUiEvent {
     case nameChanged(String)
     case noteChanged(String)
     /// Set alanının metni değişti; yalnız kaydederken ayrıştırılır. Alanın eksik değer hatasını temizler.
-    case setTextChanged(setId: Int64, field: SetField, text: String)
+    case setTextChanged(setId: Int64, field: SetInputPart, text: String)
     case addSetTapped(workoutExerciseId: Int64)
     case deleteSetTapped(setId: Int64)
     case removeExerciseTapped(workoutExerciseId: Int64)

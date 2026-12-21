@@ -88,7 +88,7 @@ struct WorkoutMessage: Equatable {
 
 enum ActiveWorkoutUiEvent {
     /// Alanın yeni metni (giriş filtresinden geçmiş); hemen ayrıştırılıp kaydedilir.
-    case setTextChanged(setId: Int64, field: SetField, text: String)
+    case setTextChanged(setId: Int64, field: SetInputPart, text: String)
     /// Seti o an alanlarda görünen değerlerle tamamlar; tamamlanmışsa tamamlamayı geri alır.
     case completeTapped(setId: Int64)
     case addSetTapped(workoutExerciseId: Int64)
