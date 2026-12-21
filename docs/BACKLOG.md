@@ -10,13 +10,11 @@
 Yanlış davranış, veri kaybı riski ve kullanıcının güvendiği şeylerin (sayaç, hatırlatıcı, senkron) sessizce bozulması.
 
 - `[iOS]` **İzleniyor, şu an yapılacak iş yok** (Adım 08'de elle denemede görüldü, kök neden bulunmadı): Ayarlar'da örnek veri üretip Sağlık uygulamasına gidip dönünce Antrenman sekmesinde bir kez "Henüz rutin yok" görüldü; antrenman bitirince rutinler göründü. Gözlem kodu (`observeRoutines`, `.task`) doğru görünüyor. Adım 10'da yeniden üretilemedi (bellek içi DB ile 5 senaryo: arka plana alma, Sağlık'a gidip dönme, iki kez üretme). Aday neden (kanıtsız): gözlem okuma hatasında sessizce bitiyor ve liste `.task` yeniden başlayana kadar eskimiş kalıyor; gerçek uygulama `DatabasePool`, testler `DatabaseQueue` kullanıyor. Adım 10'da bu dala `Logger` hata logu eklendi (kategori `WorkoutStart`); tekrar görülürse Console'dan neden okunup gerekirse ReminderRunner'daki gibi yeniden deneme eklenecek
-- `[iOS]` Dar yarış (inceleme bulgusu, çalıştırılarak doğrulanmadı): bitir/iptal onayından hemen sonra, antrenman gözlemi boşalmadan bir set tiklenirse tamamlama yazması bitir/iptalden sonra koşar ve dinlenme sayacını antrenman yokken başlatabilir (Spec §5 "Finish/Discard sayacı durdurur"). Çözüm adayı: bitir/iptal başarılı olunca bir bayrak, sayaç guard'ı ona baksın
+- `[A+iOS]` Dar pencere (2026-12-19 inceleme bulgusu, çalıştırılarak doğrulanmadı): bitir onayı ile antrenman gözleminin boşalması arasında (milisaniyeler) tamamlanmış bir setin tiki kaldırılır ya da değeri değiştirilirse `updateSet` bitmiş antrenmanın satırına yazar (bitmiş antrenmanda `completed = false` set kalabilir, sağlık kuyruğuna girmez); aynı pencerede "İptal" onaylanırsa bitmiş antrenman silinir. Çözüm adayı: `endedWorkoutId` eşleşince set yazmalarını ve ikinci bitir/iptali de düşür (sayaç için bu guard 2026-12-19'da eklendi)
 
 ## 2. Küçük, kullanıcının gördüğü iyileştirmeler
-Her biri küçük iş; günlük kullanımda fark edilir. Mağazaya çıkılacaksa iki yedekleme kararı 1. gruba alınmalı.
+Her biri küçük iş; günlük kullanımda fark edilir.
 
-- `[A]` Yedekleme kuralları (`dataExtractionRules` / `fullBackupContent`) kararı
-- `[A]` Android Auto Backup'a DataStore ayarlarının dahil edilmesi kararı
 - `[A+iOS]` Süre girişi için dk/sn ayrı alanlar (Android'de alternatif: ":" yazılabilen klavye; sayı klavyesinde ":" yok, şu an saniye giriliyor)
 - `[A+iOS]` Geçmişte düzenlemede egzersiz ekleme ve antrenman tarih/saatini değiştirme
 - `[A]` 1RM grafiğinde gerçek zaman ekseni (şu an index tabanlı, noktalar eşit aralıklı)
@@ -68,6 +66,7 @@ Kapsamı büyük işler; küçükten büyüğe.
 Kullanıcının görmediği işler; fırsat oldukça ya da ilgili koda dokunulunca.
 
 - `[A+iOS]` Ön plana dönüş kablolamasının uçtan uca testi (Android: `ProcessForegroundReturns` ve `ExactAlarmPermissionReceiver` için Robolectric · iOS: arka plana alıp dönen XCUITest); şu an sinyal fake ile sınanıyor, Android'de her `ON_START`'ın yayılması ve abonelik anındaki yeniden oynatma hiçbir testte yok
+- `[A]` Yedekleme kurallarının cihazda denenmesi (`adb shell bmgr backupnow` → kaldır/kur → geri yükle; Android 12+'ta cihazdan cihaza aktarım): kurallar 2026-12-19'da yazıldı, build + lint ile doğrulandı, gerçek yedek/geri yükleme denenmedi
 - `[A]` `WorkoutRepository.finishWorkout` ve `addExercise` Adım 11'den sonra yalnızca impl içinden ve testlerden çağrılıyor → arayüzden çıkar (test kurulumları bunları kullanıyor)
 - `[iOS]` `ReminderRunner` bugünün antrenmanı silindi mi diye bütün bitmiş antrenmanları (setleriyle) gözlüyor → yalnızca bugünün aralığını gözle
 - `[A]` `workout.started_at` index'i (geçmiş tarih aralığı sorgusu için; şema değişikliği gerekir)
