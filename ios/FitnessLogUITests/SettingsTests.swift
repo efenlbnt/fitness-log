@@ -94,9 +94,13 @@ final class SettingsTests: XCTestCase {
         let reminder = app.switches["settings.reminder.toggle"]
         scrollTo(reminder)
         XCTAssertEqual(reminder.value as? String, "0")
-        // Satırın ortası etiket metnine düşer: anahtarın kendisine dokun.
-        reminder.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
-        XCTAssertTrue(reminder.waitFor(NSPredicate(format: "value == '1'")))
+        // Satırın ortası etiket metnine düşer: anahtarın kendisine dokun. Liste kaydırmadan sonra hâlâ yavaşlıyorsa
+        // dokunuş yalnızca kaydırmayı durdurur: anahtar hâlâ kapalıysa yeniden dokun (açıldıysa dokunma).
+        for _ in 0..<3 where reminder.value as? String == "0" {
+            reminder.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+            _ = reminder.waitFor(NSPredicate(format: "value == '1'"))
+        }
+        XCTAssertEqual(reminder.value as? String, "1")
         let time = anyElement("settings.reminder.time")
         XCTAssertTrue(time.waitForExistence(timeout: 5))
         let today = Calendar.current.component(.weekday, from: Date())
@@ -149,23 +153,29 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(segment.waitFor(NSPredicate(format: "isSelected == true")), unit)
     }
 
-    /// Ayarlar → Generate sample data → onay → sonuç mesajı.
+    /// Ayarlar → Generate sample data → onay; üretimin kalıcı sonucu (Antrenman sekmesinde rutin kartları) beklenir.
+    /// Sonuç mesajı 3 sn'lik toast: yavaş makinede (CI) diyaloğun kapanması beklenirken çıkıp kaybolabiliyor. Onay
+    /// dokunuşu boşa gittiyse (kart çıkmadıysa) akış bir kez daha denenir.
     private func generateSampleData() {
-        openSettings()
-        // "Geliştirici" bölümü listenin en altında.
-        let generate = app.buttons["settings.generateSampleData"]
-        scrollTo(generate)
-        generate.tap()
-        // Onay diyaloğundaki düğme erişilebilirlik ağacında iki kez görünüyor: ilki.
-        let confirm = app.buttons["settings.generateSampleData.confirm"].firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-        confirm.tap()
-        // Yük altında diyalog açılırken dokunuş kaybolabiliyor: diyalog kapanmadıysa ve düğme hâlâ dokunulabilirse bir
-        // kez daha dokun (kapanmakta olan düğmeye ikinci dokunuş "not hittable" verir).
-        if !confirm.waitForNonExistence(timeout: 5), confirm.isHittable { confirm.tap() }
-        // Üretim yük altında (CI) uzayabiliyor; mesaj (3 sn'lik toast) üretim bitince çıkar.
-        let written = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Sample data written'"))
-        XCTAssertTrue(written.firstMatch.waitForExistence(timeout: 30))
+        let routineCard = app.buttons["routineCard"].firstMatch
+        for _ in 0..<2 where !routineCard.exists {
+            openSettings()
+            // "Geliştirici" bölümü listenin en altında.
+            let generate = app.buttons["settings.generateSampleData"]
+            scrollTo(generate)
+            generate.tap()
+            // Onay diyaloğundaki düğme erişilebilirlik ağacında iki kez görünüyor: ilki.
+            let confirm = app.buttons["settings.generateSampleData.confirm"].firstMatch
+            XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+            confirm.tap()
+            // Yük altında diyalog açılırken dokunuş kaybolabiliyor: diyalog kapanmadıysa ve düğme hâlâ dokunulabilirse
+            // bir kez daha dokun (kapanmakta olan düğmeye ikinci dokunuş "not hittable" verir).
+            if !confirm.waitForNonExistence(timeout: 5), confirm.isHittable { confirm.tap() }
+            openWorkoutTab()
+            // Üretim yük altında (CI) uzayabiliyor.
+            _ = routineCard.waitForExistence(timeout: 30)
+        }
+        XCTAssertTrue(routineCard.exists, "sample data not generated")
     }
 
     /// `element` görünür ve dokunulabilir olana kadar listeyi kaydırır (en fazla 8 kez); `towardsTop` ise listenin
